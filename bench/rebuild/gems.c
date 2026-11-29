@@ -99,3 +99,116 @@ fail:
     fclose(f);
     return 0;
 }
+
+/* Walls and everything outside the map are solid. */
+int is_blocked(int x, int y)
+{
+    if (x < 0 || y < 0 || x >= MAP_WIDTH || y >= MAP_HEIGHT)
+        return 1;
+    if (map[y][x] == TILE_WALL)
+        return 1;
+    return 0;
+}
+
+void lose_life(void)
+{
+    player_x = start_x;
+    player_y = start_y;
+    lives--;
+    score -= 250;
+    if (lives <= 0)
+        state = LOST;
+}
+
+/* Apply one command character to the player. */
+void move_player(int command)
+{
+    int x, y;
+
+    x = player_x;
+    y = player_y;
+    switch (command) {
+    case 'U':
+        y--;
+        break;
+    case 'D':
+        y++;
+        break;
+    case 'L':
+        x--;
+        break;
+    case 'R':
+        x++;
+        break;
+    case 'Q':
+        state = QUIT;
+        return;
+    default:
+        score--;
+        return;
+    }
+    if (is_blocked(x, y))
+        return;
+    player_x = x;
+    player_y = y;
+    switch (map[y][x]) {
+    case TILE_GEM:
+        map[y][x] = TILE_EMPTY;
+        gems_left--;
+        score += 100 + turn / 4 * 3;
+        break;
+    case TILE_TRAP:
+        lose_life();
+        break;
+    case TILE_EXIT:
+        if (gems_left == 0) {
+            score += lives * 1000L;
+            state = WON;
+        }
+        break;
+    }
+}
+
+void move_enemy(struct enemy *e)
+{
+    int x, y;
+
+    if (e->type == ENEMY_RANDOM) {
+        /* One turn in four: pick a new direction. */
+        if (rnd(4) == 0) {
+            e->dx = rnd(3) - 1;
+            e->dy = e->dx != 0 ? 0 : rnd(2) ? 1 : -1;
+        }
+    } else if (e->type == ENEMY_CHASER && (turn & 1)) {
+        /* Chasers move on odd turns, horizontally first. */
+        e->dx = e->dy = 0;
+        if (player_x != e->x)
+            e->dx = player_x > e->x ? 1 : -1;
+        else if (player_y != e->y)
+            e->dy = player_y > e->y ? 1 : -1;
+    } else if (e->type == ENEMY_CHASER) {
+        return;
+    }
+    x = e->x + e->dx;
+    y = e->y + e->dy;
+    if (is_blocked(x, y)) {
+        e->dx = -e->dx;
+        e->dy = -e->dy;
+    } else {
+        e->x = x;
+        e->y = y;
+    }
+}
+
+/* At most one life is lost, even with several enemies on the player. */
+void check_collision(void)
+{
+    int i;
+
+    for (i = 0; i < enemy_count; i++) {
+        if (enemies[i].x == player_x && enemies[i].y == player_y) {
+            lose_life();
+            return;
+        }
+    }
+}
