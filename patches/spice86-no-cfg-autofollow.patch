@@ -1,0 +1,13 @@
+diff --git a/src/Spice86/ViewModels/CfgCpuViewModel.cs b/src/Spice86/ViewModels/CfgCpuViewModel.cs
+index 24c2a3a8..4c6f319b 100644
+--- a/src/Spice86/ViewModels/CfgCpuViewModel.cs
++++ b/src/Spice86/ViewModels/CfgCpuViewModel.cs
+@@ -76,7 +76,7 @@ public partial class CfgCpuViewModel : ViewModelBase {
+         _uiDispatcher = uiDispatcher;
+         _executionContextManager = executionContextManager;
+         _graphExporter = graphExporter;
+-        AutoFollow = true;
++        AutoFollow = false;
+ 
+         pauseHandler.Paused += () => {
+             if (AutoFollow) {

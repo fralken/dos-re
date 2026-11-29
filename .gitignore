@@ -13,3 +13,5 @@ __pycache__/
 *.o
 *.obj
 .claude/settings.local.json
+# Copies of game files and everything derived from them
+/work/indy500/

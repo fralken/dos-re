@@ -11,6 +11,8 @@ file and folder names, program messages, documentation and commit messages.
 - Ghidra via the `pyghidra-mcp` MCP server (port 8000), Spice86 via `spice86` (port 8081).
 - `scripts/start.sh ghidra [exe...]`, `scripts/start.sh spice86 exe`, `scripts/stop.sh`.
   Spice86 options: `DEBUG=1` (start paused), `ARGS="..."` (DOS arguments).
+- Spice86 is built with `patches/spice86-no-cfg-autofollow.patch` (it aborted on frequent
+  pauses with a window); apply it again after updating. Its output is in `work/logs/`.
 - Spice86 mounts the executable's folder as C:, so work on a copy in `work/`.
 - Open Watcom is in `tools/openwatcom` (`WATCOM`, `PATH=$WATCOM/binl64`, `INCLUDE=$WATCOM/h`);
   `wdis` disassembles object files. DOSBox-X and `ndisasm` are installed system-wide.
@@ -44,3 +46,15 @@ file and folder names, program messages, documentation and commit messages.
   (identify compiler, memory model and options).
 - The original source is off limits: work only inside `dos-re` and do not look for it
   elsewhere (other folders, session histories, temporary files).
+
+## Target: Indianapolis 500: The Simulation (1989)
+Goal: understand and rebuild the **game logic** (physics, opponents, race rules, failures,
+data formats). Recovering the original source or matching bytes is not a goal.
+Personal study only: never publish code or data from the game.
+
+- Facts and findings: `docs/indy500/notes.md`.
+- Original files in `games/` are read-only. Work in `work/indy500/` (ignored by Git).
+- Never commit game files, memory dumps, listings or generated overrides.
+- Mostly assembly: do not assume C calling conventions; check registers and flags.
+- A rebuilt routine is `verified` only after comparing registers and memory with the
+  original in Spice86.

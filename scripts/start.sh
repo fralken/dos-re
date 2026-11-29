@@ -2,13 +2,15 @@
 # Start the MCP servers locally.
 #   start.sh ghidra [executable...]   (executables are imported into the project)
 #   start.sh spice86 executable       (GUI=1 show window, DEBUG=1 start paused,
-#                                      ARGS="..." DOS program arguments)
+#                                      ARGS="..." DOS program arguments,
+#                                      DUMPS=folder for the recorded data,
+#                                      TIME=emulated time multiplier, e.g. 0.5 for half speed)
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 RUN=$ROOT/work/run LOGS=$ROOT/work/logs
 mkdir -p "$RUN" "$LOGS"
 
-usage() { sed -n '2,5p' "$0"; exit 1; }
+usage() { sed -n '2,7p' "$0"; exit 1; }
 [[ $# -ge 1 ]] || usage
 name=$1; shift
 
@@ -31,10 +33,11 @@ case $name in
     [[ ${#files[@]} -eq 1 ]] || usage
     port=8081
     cmd=(dotnet "$ROOT/tools/Spice86/src/Spice86/bin/Release/net10.0/Spice86.dll"
-         -e "${files[0]}" -r "$ROOT/work/dumps"
+         -e "${files[0]}" -r "${DUMPS:-$ROOT/work/dumps}"
          --McpHttpPort $port --GdbPort 0 --HttpApiPort 0)
     [[ ${GUI:-0} == 1 ]] || cmd+=(-h Minimal)
     [[ ${DEBUG:-0} != 1 ]] || cmd+=(--Debug)
+    [[ -z ${TIME:-} ]] || cmd+=(--TimeMultiplier "$TIME")
     [[ -z ${ARGS:-} ]] || cmd+=(-a "$ARGS") ;;
   *) usage ;;
 esac
