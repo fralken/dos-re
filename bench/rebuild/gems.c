@@ -212,3 +212,58 @@ void check_collision(void)
         }
     }
 }
+
+void fill_rect(int x, int y, int width, int height, unsigned char color)
+{
+    int row;
+
+    for (row = 0; row < height; row++)
+        _fmemset(screen + (y + row) * (unsigned)SCREEN_WIDTH + x, color, width);
+}
+
+void draw_screen(void)
+{
+    /* x is reused as enemy index, life index and bar width: separate variables
+     * change the register allocation of the original. */
+    int x, y;
+    unsigned char tile;
+
+    for (y = 0; y < MAP_HEIGHT; y++) {
+        for (x = 0; x < MAP_WIDTH; x++) {
+            tile = map[y][x];
+            fill_rect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE, 0);
+            if (tile == TILE_WALL)
+                fill_rect(x * TILE_SIZE + 1, y * TILE_SIZE + 1, 14, 14, tile_colors[tile]);
+            else if (tile != TILE_EMPTY)
+                fill_rect(x * TILE_SIZE + 4, y * TILE_SIZE + 4, 8, 8, tile_colors[tile]);
+        }
+    }
+    for (x = 0; x < enemy_count; x++)
+        fill_rect(enemies[x].x * TILE_SIZE + 3, enemies[x].y * TILE_SIZE + 3, 10, 10,
+                  enemies[x].type + 12);
+    fill_rect(player_x * TILE_SIZE + 2, player_y * TILE_SIZE + 2, 12, 12, 14);
+    /* Status area: one square per life and a score bar. */
+    for (x = 0; x < lives; x++)
+        fill_rect(x * 8 + 4, 193, 6, 6, 12);
+    x = score / 25;
+    if (x < 0)
+        x = 0;
+    else if (x > MAX_BAR_WIDTH)
+        x = MAX_BAR_WIDTH;
+    fill_rect(36, 194, x, 4, 9);
+}
+
+/* Fold the positions and the score into a running checksum. */
+void update_checksum(void)
+{
+    unsigned sum;
+    int i;
+
+    sum = checksum;
+    sum = (sum << 5) | (sum >> 11);
+    sum ^= (player_y << 8) | player_x;
+    sum += (unsigned)score;
+    for (i = 0; i < enemy_count; i++)
+        sum = sum * 31 + enemies[i].x * MAP_WIDTH + enemies[i].y;
+    checksum = sum;
+}
