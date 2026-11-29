@@ -1,0 +1,14 @@
+# Downloaded tools
+/tools/
+# Games and copyrighted data: never commit
+/games/
+# Generated files
+/logs/
+/work/dumps/
+/work/ghidra/
+/work/logs/
+/work/run/
+__pycache__/
+*.o
+*.obj
+.claude/settings.local.json
