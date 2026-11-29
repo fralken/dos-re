@@ -1,0 +1,199 @@
+# Indianapolis 500: The Simulation, notes
+
+## Files
+- `INDY.EXE`: 159511 bytes, 16-bit MZ, EXEPACK. SHA-256 starts with `8f068e0a31cbccb5`.
+- Unpacked with `deark -m exepack`: `work/indy500/run/INDYU.EXE`, 197008 bytes,
+  317 relocations. SHA-256 starts with `0e91361eb580b13b`.
+- `INDY.1`, `INDY.2`: data archives starting with an offset table (not decoded yet).
+- Started as `INDYU.EXE /ad` (meaning of `/ad` not checked).
+- The copy holds unrelated and later-dated files, so it may differ from the original disks.
+
+## Layout (offsets from the load segment, 017D in Spice86)
+| Range | Content (hypothesis) | Executed in first session |
+|---|---|---|
+| 00000-0CDEF | code | 29148 bytes |
+| 0CDF0-1482F | code and data | 13421 bytes |
+| 14830-2427F | data and stack (DS = 1600 at run time) | none |
+| 24280-2FC6F | unknown: Ghidra sees code-like content | none |
+| beyond image | code placed in memory at run time | 2029 bytes |
+
+## Observations
+- Only 4 of 287 functions found by Ghidra start with `PUSH BP`: mostly assembly (inferred).
+- First session (user played, normal exit): 44598 bytes executed, 17050 instruction
+  addresses (BIOS excluded), one address with two encodings (0CE00, a patched `jmp`).
+- Spice86 dumps also list instructions that were only decoded ahead of time. Executed
+  code is the set of nodes not marked `speculative` in `spice86dumpCfgReload.json`.
+  The `dead` flag of the block dump is not enough: it also covers code that ran.
+- The game is playable in Spice86 (reported by the user).
+
+## Open questions
+- Where do physics, opponents, timing and failures live?
+- What is in the upper area, and what runs beyond the image?
+- Does `REPLAY` store inputs or positions?
+
+## Startup sequence (user report)
+1. Title screen with logo and music.
+2. A key press: animated overhead 3D view.
+3. Another key: copy-protection question (pressing Enter is enough in this copy).
+4. Menu, with no 3D animation behind it.
+
+The `menu` session went through all of these, so it includes 3D code.
+
+## Session comparison (seven sessions)
+Run `scripts/compare_sessions.py`; sessions are in `work/indy500/sessions/`
+(`menu`, `solo-clean`, `solo`, `crash`, `race`, `race2`, `qualify`).
+User reports: `solo` and `crash` had a contact; `solo-clean` and `race2` had none; no
+statement about contacts in `race` and `qualify`. `race` ran at a very low frame rate;
+`qualify` was spent largely in the pits; the view was not changed in either.
+
+20311 instructions seen in at least one session, 14327 in all seven.
+Earlier counts included speculative instructions and are superseded.
+
+All roles below are hypotheses.
+
+| Routine | Seen in | Hypothesis | Notes |
+|---|---|---|---|
+| 0000:4647 | all; the code from 4747 only in solo, crash | intersection of a movement segment with a boundary segment | carry set on a hit |
+| 0000:2F7A-2FB0 | all; 2F9D-2FA3 only in solo, crash | walk over boundary polylines, hit handling | calls 4647, then 44E0 on a hit |
+| 0000:CA63, 9614, 9949, C7E8 | solo, crash, race2 | unknown | NOT contact specific: `race2` had no contact |
+| 0000:96D5, 9AA0 | solo, crash, race2 | object update and comparison | |
+| 0000:44E0 | fully in solo-clean, solo, crash, race2 | vector from magnitude and angle | several uses, one is the hit above |
+| 0000:63EC | solo-clean, solo, crash, race2 | 3D point transform | absent in `race` and `qualify`, reason unknown |
+| 0000:530A, B704, 511D, 5588 | race, race2 | race information or dialogs | |
+| 0CDF:0037-0058 | various | graphics driver entry points | port writes, `DX=03CEh` |
+| 0000:70B4 | driving sessions | recursive scene traversal or draw ordering | |
+
+Contact candidates (`solo` and `crash`, minus the five other sessions): 47 instructions,
+22 of them in 4647.
+
+### Variables around 0000:4647 (DS offsets, hypotheses)
+- `95EA`, `95EC`: start of the boundary segment; `95EE`, `95F0`: its direction.
+- `95F9`, `95FC`: start of the movement; `95E6`, `95E8`: its direction.
+- `95F2`, `95F4`: intersection point; `95D8`, `95DA`, `95DC`: results of a hit.
+- Segment tables are read from DS offsets such as `08D0`, `08EC`, `0912`.
+
+## Live test with breakpoints (session `live1`)
+Breakpoints on 017D:4747 and 017D:4777 while the user drove and was asked to hit a wall:
+neither fired, and the `live1` dump confirms that 4747 and 2F9D never ran. Breakpoints
+do work (checked on a frequently executed address). What the car actually hit in `live1`
+is not confirmed yet.
+
+Consequences (hypotheses):
+- The polyline walk at 2F46-2FAE is NOT the general wall test. Its tables are selected
+  only for a narrow zone (`95D0` below 25E4h), possibly the pit area.
+- 2EAE-2F33 is a two-sided lateral limit on `9594`: below `95D4` (inner, angle `95CA`
+  - 4000h) or above `95D6` (outer, angle `95CA` + 4000h). Past a limit it stores the
+  excess + 2 in `95D8`, derives `95DC` and `95DA`, calls 44E0 and restarts at 2D01.
+- The lower side ran only in `live1`, none of the other eight sessions: consistent with
+  that wall being the one hit there (to be confirmed).
+- The upper side ran in `live1`, `solo-clean`, `solo`, `crash` and `race2`, so it is either
+  not limited to visible crashes or those drives touched it.
+
+## Lateral limits (session `live2`, observed while running)
+Breakpoints on 2EBB and 2ED0 logged and resumed; variables sampled about once a second.
+Log: `work/indy500/live2-limits.jsonl` (not committed).
+
+- User drove clean, then hit the outer wall, then the inner wall.
+- One hit on the upper branch (23:12:14), later three on the lower branch (23:12:46-51),
+  none before. So the upper limit is the **outer** wall and the lower the **inner** wall.
+- Stored excess: `95D8` = distance past the limit + 2.
+- Angle: `95DC` = `95CA` + 4000h (outer) or - 4000h (inner), matching the logged values.
+- `9594`: lateral position. `95D4`: inner limit, `95D6`: outer limit; both vary along the
+  track (straights: 20 with 640 or 580).
+- Hypotheses: `9592` distance along the track (increased steadily); `95CA` heading
+  (full turn = 10000h); `95F9`, `95FC` position in the plane.
+- Not examined: meaning of `95DA`, effect of 44E0 on speed, damage.
+- Open: the upper branch also ran in `race2`, `solo-clean` and `live1`.
+
+## Rebuilt: lateral limit check (`indy500/track_limits.py`)
+- An earlier reading (outer limit = `95D4` + `95D6`) was wrong; the differential test found
+  it. With the correct limit, the only `live2` records past a limit are the logged hits.
+- `indy500/test_track_limits.py`: 1,000,000 generated inputs run on the original bytes in
+  Unicorn 2.1.4 and on the rebuild; same exit, `95D8`, `95DC`, `95DA`, DX, and the same
+  divide faults.
+- `indy500/live_track_limits.py`: comparison inside Spice86 while the game runs.
+- `95DA`: movement along the lap, scaled by depth / lateral movement (sign flipped on the
+  inner side). `95D0`, `95D2`: previous along and lateral position.
+
+## Track geometry (hypothesis from constants in 2D01-2EAB)
+Lap length 9AB0h = 39600 = two straights of 9900, two short chutes of 1980 and four turns
+of 3960 (0F78h). Indianapolis has 3300 ft, 660 ft and 1320 ft sections in a 2.5 mile lap,
+so one unit of `along` would be 1/3 ft. The plane position (`95F9`, `95FC`) counts twice as
+fine on the straights.
+
+## Barriers on the front straight (tables at DS 08D0-094A, from a memory dump)
+User report: the inner wall lies beyond a strip of grass, except on the start straight,
+where a wall separates the pits.
+- Each table: number of polylines, then per polyline the number of segments and the points
+  (x, y). On this straight `along` = 4950 + x / 2 and `lateral` = y - 6722.
+- 08D0: closed thin shape, along 2810-9250, lateral 280-320: consistent with the pit wall.
+  08EC, 0912, 0936 hold parts or variants of it; 08EC also a boundary rising from lateral
+  20 at along 0 to 153 at along 2820; 094A a short shape at along 9540-9560, lateral 0-153.
+- Hypothesis: on this straight the track is above lateral 320 and the pit lane between the
+  limit 20 and the pit wall; the polyline walk (2F36-2FAE) tests these shapes, while the
+  lateral limit check handles the walls elsewhere. Not yet confirmed while running.
+
+## Live comparison, first run (`live3`, log `work/indy500/live3-limits.jsonl`)
+- 481 captured passes: 479 identical (97 outer hits, 6 inner hits, 376 without hit),
+  2 different. In both, the rebuild expected a small outer hit but the exit state shows a
+  lateral position inside the limit: probably entry and exit belong to different passes, or
+  the entry values were read while running. Not proven, so the status stays `hypothesized`.
+- The script now records SP and cycle count and discards pairs that are not one pass.
+- Not covered live: inner hits in turns, hits across the lap seam, the pit wall (no barrier
+  hit was logged and 4747 did not run).
+- Pit exits support the pit lane layout: from lateral about 40 near along 7000 the car
+  crossed lateral 280-320 only after along 9500, past the end of the shape in table 08D0.
+
+## Session `live4` (dump only, the comparison script was not running)
+User touched the inner wall, then the outer wall with a spin, then on the start straight
+the outer wall and the pit wall from the track side.
+- Both limit branches ran; the barrier branch (2F9D, 4747, 4777) ran with table 08D0.
+- Final memory: point `95F2`, `95F4` = (4596, 7042), on the segment of table 08D0 at
+  lateral 320, next to the car position (4581, 7043). Supports 08D0 being the pit wall.
+- The lap seam branches (2EEC-2F05) did not run. The seam is at `along` 0, taken to be
+  the start of the main straight, which need not be the finish line.
+
+## Session `live5` (lost)
+The comparison script was started before Spice86. The emulator aborted (SIGABRT) about
+15 s after startup, during the intro, with frequent MCP requests in progress; no dump and
+no comparisons. Cause not established. The same script, started with the game already on
+track, ran for ten minutes in `live3`.
+
+## Session `live6` (aborted)
+Script started with the car on track; Spice86 ended after about 2 s of comparisons, no
+dump saved (log stops while MCP requests and background compilation were in progress).
+So starting early was not the only condition for the `live5` abort; cause unknown.
+- Two pairs recorded, both identical. The first had 527728 cycles between entry and exit:
+  an entry stop and an exit stop can belong to different passes. This is consistent with
+  the explanation of the two differences in `live3`, without proving it for them.
+
+## Verification state of the lateral limit check
+Done: 1,000,000 generated cases in Unicorn; in Spice86 479 of 481 captured passes
+identical in `live3` (all 103 contacts identical), 2 different as described above.
+Not covered live: inner hits in turns, lap seam, divide faults.
+Status at that point: `hypothesized`; see `live7` below.
+
+## Cause of the Spice86 aborts (fixed locally)
+The error output of `live6` (`work/logs/spice86.log`) shows an unhandled "Collection was
+modified" exception in `CfgCpuViewModel`: with a window, the debugger graph was rebuilt at
+every pause while the resumed emulator kept changing it. `live5` probably failed the same
+way (its output was overwritten). Fix: `patches/spice86-no-cfg-autofollow.patch` turns
+auto-follow off (applied and rebuilt, Spice86 16.1). Stress test with a window: 1640
+breakpoint stops in 90 s, no exception.
+
+## Session `live7` (log `work/indy500/live7-limits.jsonl`)
+No abort. 23 contacts captured, all single passes (27-29 cycles) and all identical in
+`95D8`, `95DC`, `95DA`, AX and DX: 22 outer (turn, short chute, both long straights) and
+1 inner in a turn.
+User report: after the inner wall contact and before the outer one the car also crashed
+into another car. The dump can therefore be used to look for car-to-car collision code
+(not analysed yet).
+
+## Status: lateral limit check 0000:2EAE-2F35 is `verified`
+Evidence: Spice86 comparison in `live3` (479 of 481 identical, 103 contacts) and `live7`
+(23 of 23), plus 1,000,000 identical generated cases in Unicorn.
+Limits of the evidence: the 2 differences in `live3` are attributed to pairs from
+different passes but that is not proven for them; the lap seam branches (2EF2, 2F02) and
+divide faults were covered only in Unicorn; one live inner contact in a turn.
+Not part of this status: the code reached afterwards (44E0) and the names given to the
+variables.
