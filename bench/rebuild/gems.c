@@ -267,3 +267,72 @@ void update_checksum(void)
         sum = sum * 31 + enemies[i].x * MAP_WIDTH + enemies[i].y;
     checksum = sum;
 }
+
+/* Result file: "RES", state, score, lives, turn, checksum, map, then a raw copy
+ * of the screen. Returns 1 if the file could be opened and closed. */
+int write_result(const char *path)
+{
+    unsigned char line[SCREEN_WIDTH];
+    FILE *f;
+    int row;
+
+    f = fopen(path, "wb");
+    if (f == NULL)
+        return 0;
+    fwrite("RES", 1, 3, f);
+    fwrite(&state, sizeof(state), 1, f);
+    fwrite(&score, sizeof(score), 1, f);
+    fwrite(&lives, sizeof(lives), 1, f);
+    fwrite(&turn, sizeof(turn), 1, f);
+    fwrite(&checksum, sizeof(checksum), 1, f);
+    fwrite(map, 1, sizeof(map), f);
+    for (row = 0; row < SCREEN_HEIGHT; row++) {
+        _fmemcpy(line, screen + row * (unsigned)SCREEN_WIDTH, SCREEN_WIDTH);
+        fwrite(line, 1, SCREEN_WIDTH, f);
+    }
+    return fclose(f) == 0;
+}
+
+int main(int argc, char **argv)
+{
+    FILE *f;
+    int command, i, ok;
+
+    if (argc != 4) {
+        puts("usage: GEMS level commands result");
+        return 1;
+    }
+    if (!load_level(argv[1])) {
+        puts("invalid level");
+        return 2;
+    }
+    f = fopen(argv[2], "rb");
+    if (f == NULL) {
+        puts("cannot read commands");
+        return 3;
+    }
+    set_video_mode(0x13);
+    draw_screen();
+    while (state == PLAYING && (command = fgetc(f)) != EOF) {
+        if (command == '\r' || command == '\n')
+            continue;
+        turn++;
+        move_player(command);
+        if (state == PLAYING)
+            check_collision();
+        if (state == PLAYING) {
+            for (i = 0; i < enemy_count; i++)
+                move_enemy(&enemies[i]);
+            check_collision();
+        }
+        update_checksum();
+        draw_screen();
+    }
+    fclose(f);
+    ok = write_result(argv[3]);
+    set_video_mode(3);
+    if (!ok)
+        return 4;
+    printf("score: %ld\n", score);
+    return 0;
+}

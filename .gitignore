@@ -8,6 +8,7 @@
 /work/ghidra/
 /work/logs/
 /work/run/
+/work/fuzz/
 __pycache__/
 *.o
 *.obj

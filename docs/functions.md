@@ -16,6 +16,26 @@ Addresses are offsets in the code segment of the original. Names are our own.
 | 0x03ad | `fill_rect` | verified | identical instructions; `compare.py`: 8/8 given and 1600/1600 random cases identical (screen dump) | `_fmemset` per row on A000:0000 |
 | 0x03f2 | `draw_screen` | verified | 137/144 instructions identical; `compare.py`: 8/8 given and 1600/1600 random cases identical (screen dump) | Only difference: the stack slots of the temporaries `x*16` and `y*16` are swapped |
 | 0x053b | `update_checksum` | verified | identical instructions; `compare.py`: 8/8 given and 1600/1600 random cases identical | 16-bit rolling hash, stored in the result file |
-| 0x059a | `write_result` | unknown | | |
-| 0x0664 | `main` | unknown | | |
+| 0x059a | `write_result` | verified | identical instructions; `compare.py`: 8/8 given and 1600/1600 random cases identical; `check_args.py`: unwritable result | A failing `fwrite` or `fclose` (e.g. disk full) was not tested |
+| 0x0664 | `main` | verified | identical instructions; `compare.py`: 8/8 given and 1600/1600 random cases identical; `check_args.py` 8/8 | Exit codes: 0 ok, 1 usage, 2 level, 3 commands, 4 result |
 
+Library code (Open Watcom run-time) starts at `0x073b`.
+
+## Reproducing the checks
+
+    bench/rebuild/build.sh
+    scripts/funcdiff.py -v
+    scripts/compare.py bench/gems.exe bench/rebuild/rebuilt.exe bench/cases
+    scripts/check_args.py bench/gems.exe bench/rebuild/rebuilt.exe
+    for s in 1 2 3 4 5 6 7 8; do
+        scripts/gen_cases.py work/fuzz/s$s 200 $s
+        scripts/compare.py bench/gems.exe bench/rebuild/rebuilt.exe work/fuzz/s$s --summary
+    done
+
+Branch coverage of the random and given cases was measured once with `gcov` on a
+host build of the source (not of the original): all 132 branches were reached and
+the only outcomes never taken were the four error paths covered by `check_args.py`.
+
+The long case (50001 commands, gems taken after the turn counter wraps) was run
+once with a larger time limit than `compare.py` allows: identical result file,
+text and exit code. It is not stored in `bench/cases`.
