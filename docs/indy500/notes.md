@@ -100,7 +100,7 @@ Log: `work/indy500/live2-limits.jsonl` (not committed).
 - Angle: `95DC` = `95CA` + 4000h (outer) or - 4000h (inner), matching the logged values.
 - `9594`: lateral position. `95D4`: inner limit, `95D6`: outer limit; both vary along the
   track (straights: 20 with 640 or 580).
-- Hypotheses: `9592` distance along the track (increased steadily); `95CA` heading
+- Hypotheses: `9592` distance along the track (increased steadily); `95CA` track direction
   (full turn = 10000h); `95F9`, `95FC` position in the plane.
 - Not examined: meaning of `95DA`, effect of 44E0 on speed, damage.
 - Open: the upper branch also ran in `race2`, `solo-clean` and `live1`.
@@ -197,3 +197,70 @@ different passes but that is not proven for them; the lap seam branches (2EF2, 2
 divide faults were covered only in Unicorn; one live inner contact in a turn.
 Not part of this status: the code reached afterwards (44E0) and the names given to the
 variables.
+
+## Wall response 0000:44E0-4644 (`indy500/wall_response.py`), status `verified`
+Only two near calls in the executable reach it: 2F30 (track limits) and 2FA0 (barriers),
+so the car-to-car crash reported in `live7` is handled elsewhere.
+1. The shift along the wall `95DA` is capped to the depth `95D8`.
+2. Push vector (`95E2`, `95E4`) = depth along the wall normal + half the shift along it.
+3. Impact `95F6` = largest value of (|x| + |y|) * 16.
+4. `9606` (car heading) and `9608` (yaw rate) get two corrections that depend on the
+   angle between heading and wall.
+5. The car is moved by the push, the push * 128 is added to the velocity (`95FE`, `9600`),
+   then speed `9602` and velocity angle `9604` are recomputed.
+6. If `985B` bit 1 is set and impact >= 250: one of two 8-entry tables (`152E`, `1536`
+   from 600 up) selects damage bits by direction, ORed into `9853`; calls 4F52 with 24h
+   (and 20h first if bit 4). Reading: damage option of the game (unconfirmed). This branch
+   did not run in any recorded session.
+
+Related: 4955/49B0 polar to vector (angle 10000h per turn, y axis pointing down), 48DA
+direction of a vector, 487E length. Tables: cosine at DS:0BE6, arctangent at SS:0400.
+After a hit, 2FB0 reads `95F6` and, if not zero, passes it to C8D1 (not analysed).
+
+Test: 200000 random states, the whole 64 KB data segment and the 4F52 calls identical to
+the original bytes in Unicorn (4F52 replaced by `ret`); six deliberate errors in the
+rebuild were each detected. Pending: comparison in Spice86 (`indy500/live_wall_response.py`).
+
+Naming correction: `95CA` is the direction of the track at the car (the wall normal is
+`95CA` -/+ 4000h), now `track_angle` in the rebuild; the car heading is `9606`.
+
+### Session `live8` (log `work/indy500/live8-limits.jsonl`)
+Damage bit set (`985B` = 03h). Three calls captured, one with damage (impact 320, event
+24h). Every byte the routine writes matched in all three. The only differences were in
+`9865`-`9866`, which the original routine does not write (checked in Unicorn with the same
+inputs): changed by other code, probably the timer interrupt.
+The script first discarded two of the pairs because its cycle limit (250) was too low:
+one call runs 456-466 instructions on these inputs; live cycles were 537 and 625.
+Not covered live: impact of 600 or more, event 20h, calls from the barriers (2FA0).
+Status stays `hypothesized` (few calls).
+User report: damage is active only in the 60-lap and 200-lap races. At the start of
+`live8` the car was driven into the outer wall and a tyre burst; the game was then closed
+because it was too slow to control (race, with breakpoints set). Hypothesis: the damage
+bits 0Ah written to `9853` at that hit (direction sector 6), or event 24h, correspond to
+the burst tyre. Which tyre, and which of the two bits, is unknown.
+The burst tyre was the front right one (outer side of the track).
+
+### Damage bits in `9853` (hypothesis from the table layout and this one observation)
+The eight direction entries of the light table form a ring: each side sector sets two of
+the bits 01h-08h, neighbouring sides share one bit, and the diagonal between two sides sets
+the shared bit; the three rear-looking sectors also involve 10h (the bit that sends event
+20h). This fits: 08h front right, 02h rear right, 04h front left, 01h rear left, 10h a rear
+part such as the engine. The `live8` hit set 08h and 02h; only the front right tyre was
+seen to burst. A hit on the left side in a race would test this.
+
+### Session `live9`, practice (log `work/indy500/live9-limits.jsonl`)
+`985B` = 00h (race session `live8`: 03h), consistent with bit 1 being the damage option.
+63 calls captured: 62 single passes, all identical; 1 discarded (109332 cycles between the
+stops, no differing byte). Of the 62, 24 were contacts with the pit wall (calls from the
+barriers, lateral 289-320 along 3200-7600), the others with the track limits. Impact
+32-768, one call at 600 or more.
+The pit wall contacts at lateral 320 confirm in play that the shape in table 08D0 is a
+barrier at that position.
+
+## Status: wall response 0000:44E0-4644 is `verified`
+Evidence: 65 calls identical in Spice86 (`live8` 3, `live9` 62) in every byte the routine
+writes, plus 200000 identical random states in Unicorn on the whole data segment.
+Limits of the evidence: the damage branch ran live only once (`live8`, light table, no
+event 20h); the heavy damage table and event 20h were covered only in Unicorn, where 4F52
+is replaced by `ret`. Not part of this status: 4F52, 4647, the damage bit meanings and the
+variable names.

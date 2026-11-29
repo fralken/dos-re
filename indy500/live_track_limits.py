@@ -19,7 +19,7 @@ from track_limits import INNER, State, check_limits
 
 CS = 0x17D
 CONTACT, HIT_EXIT = 0x2ED6, 0x2F30
-INPUTS = {"heading": 0x95CA, "along": 0x9592, "lateral": 0x9594, "prev_along": 0x95D0,
+INPUTS = {"track_angle": 0x95CA, "along": 0x9592, "lateral": 0x9594, "prev_along": 0x95D0,
           "prev_lateral": 0x95D2, "inner_limit": 0x95D4, "outer_limit": 0x95D6}
 OUTPUTS = (0x95D8, 0x95DC, 0x95DA)
 MAX_CYCLES = 60         # the way from contact to exit has fewer instructions

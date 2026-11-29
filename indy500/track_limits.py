@@ -15,7 +15,7 @@ INNER, OUTER = 0xFFFF, 0x0000   # sign mask the original keeps in DX
 
 @dataclass
 class State:
-    heading: int        # 95CA
+    track_angle: int    # 95CA, direction of the track at the car
     along: int          # 9592, distance along the lap
     lateral: int        # 9594
     prev_along: int     # 95D0
@@ -54,10 +54,10 @@ def check_limits(s):
     """
     if signed(s.lateral) < signed(s.inner_limit):
         side, excess = INNER, (s.inner_limit - s.lateral) & 0xFFFF
-        angle = (s.heading - QUARTER_TURN) & 0xFFFF
+        angle = (s.track_angle - QUARTER_TURN) & 0xFFFF
     elif signed(s.lateral) > signed(s.outer_limit):
         side, excess = OUTER, (s.lateral - s.outer_limit) & 0xFFFF
-        angle = (s.heading + QUARTER_TURN) & 0xFFFF
+        angle = (s.track_angle + QUARTER_TURN) & 0xFFFF
     else:
         return None
     depth = (excess + 2) & 0xFFFF

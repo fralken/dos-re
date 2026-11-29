@@ -13,7 +13,7 @@ from track_limits import INNER, State, check_limits
 
 START, HIT_EXIT, MISS_EXIT = 0x2EAE, 0x2F30, 0x2F36
 DATA = 0x20000
-ADDRESS = {"heading": 0x95CA, "along": 0x9592, "lateral": 0x9594, "prev_along": 0x95D0,
+ADDRESS = {"track_angle": 0x95CA, "along": 0x9592, "lateral": 0x9594, "prev_along": 0x95D0,
            "prev_lateral": 0x95D2, "inner_limit": 0x95D4, "outer_limit": 0x95D6}
 OUTPUTS = (0x95D8, 0x95DC, 0x95DA)
 UNTOUCHED = 0xA5A5
