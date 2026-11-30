@@ -150,6 +150,30 @@ a 2.5 mile lap, so one unit of `along` would be 1/3 ft.
   earlier: the road also slopes along the track where the banking changes.
 - `95C8` is copied with x and y to `9586`-`958A`, probably the camera position.
 
+## Step rate and units (from the code, status `hypothesized`)
+- The timer handler (110F-119D) derives a 60 Hz tick from any programmed rate: `13EE`
+  loses the PIT reload `13EC` at each interrupt and gains 4DAEh (19886, 60.0 Hz) on borrow.
+- Each tick decrements `15A5`; at zero it enters 11F0, which starts a step at 1209. The
+  step sets `15A5` = 4: a new step every 4 ticks, **15 per second**, deferred while
+  `986C` bit 0 is set. Rendering is interrupted by the next step; `9584` counts the steps.
+- Consistent with this: fuel, mass and temperature are updated every 15 steps (1 s).
+- Plane position unit: half a unit of `along`, so 1/6 ft. Position advances by
+  speed / 128 units per step: mph = speed * 15 * 3600 / (128 * 6 * 5280); speed 15289
+  is 204 mph.
+- Not measured while running.
+
+## Driving program (`indy500/drive.py`)
+Top-down view driving only the rebuilt logic at 15 steps per second; starts from a standing
+car recorded in `work/indy500/*.jsonl`. Track edges, grass border and barriers are drawn
+from the rebuilt geometry. Car size on screen and lap timing are additions, not game logic.
+Checked without the window: the inverse used for drawing agrees with 2D01 within 2 units of
+`along` and 1 of lateral; steering left turns toward the infield; 20000 steps of random
+input without a stop of the rebuild (about 3300 steps per second).
+User report after driving it: the car handles well and the track looks right (the straights
+look narrow seen from above, which is hard to judge from the cockpit). The line drawn at
+`along` 0 is not the finish line: in the game it lies past the middle of the main straight,
+at the scoring tower.
+
 ## Barriers and collisions 0000:2EAE-2FAF, 4647-4778 (`indy500/barriers.py`), status `verified`
 Order after the position (2D01): lateral limits, then the barriers; a contact calls 44E0
 and starts again at 2D01, with no bound on the repetitions.
