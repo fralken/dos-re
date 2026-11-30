@@ -174,6 +174,13 @@ look narrow seen from above, which is hard to judge from the cockpit). The line 
 `along` 0 is not the finish line: in the game it lies past the middle of the main straight,
 at the scoring tower.
 
+Lap counting (31BA-32CB, read in the code, status `hypothesized`): a lap is counted when
+`along` crosses 1B13h = 6931 going forward (previous and current at least 1000), 70% of the
+main straight, which agrees with the report; `959C` counts the laps and the crossing time
+is interpolated. `drive.py` draws the line there and times its laps on it. Next to it,
+32D1-32F6: standing with lateral below 75 and `along` 6930-7080 sets `9855` = FFh,
+probably the pit box.
+
 ## Barriers and collisions 0000:2EAE-2FAF, 4647-4778 (`indy500/barriers.py`), status `verified`
 Order after the position (2D01): lateral limits, then the barriers; a contact calls 44E0
 and starts again at 2D01, with no bound on the repetitions.

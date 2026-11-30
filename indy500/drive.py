@@ -37,6 +37,7 @@ SCANCODES = {"left": 0x4B, "right": 0x4D, "up": 0x48, "down": 0x50, "a": 0x1E, "
              "w": 0x11, "n": 0x31, "x": 0x2D, "s": 0x1F, "b": 0x30, "space": 0x30,
              "c": 0x2E}
 CORNER_MIDDLE = 300                         # a lateral inside the asphalt
+FINISH_LINE = 0x1B13                        # `along` where the game counts a lap (31BA)
 
 
 def starting_state(paths):
@@ -86,7 +87,7 @@ class Car:
             self.error = f"the rebuild stopped ({problem}): press R"
             return
         self.steps += 1
-        if before > LAP_LENGTH - 1000 and self.m[ALONG_LAP] < 1000:
+        if 1000 <= before < FINISH_LINE <= self.m[ALONG_LAP]:
             if self.lap_start is not None:
                 self.last_lap = (self.steps - self.lap_start) / STEPS_PER_SECOND
             self.lap_start = self.steps
@@ -220,8 +221,14 @@ class View:
         for index in range(0, len(outer) - 1, 5):       # marks that show the movement
             canvas.create_line(self.screen((grass[index], outer[index])), fill="#77787c",
                                tags="world")
-        canvas.create_line(self.screen((inner[0], outer[0])), fill="white", width=4,
-                           dash=(6, 4), tags="world")
+        line = plane_point(FINISH_LINE)
+        scratch = w.Memory(self.car.m.data)
+        x, y = line(CORNER_MIDDLE)
+        scratch[w.X], scratch[w.Y] = x & 0xFFFF, y & 0xFFFF
+        k.track_position(scratch)
+        ends = [line(signed(scratch[limit])) for limit in (k.LIMIT_INNER, k.LIMIT_OUTER)]
+        canvas.create_line(self.screen(ends), fill="white", width=5, dash=(6, 4),
+                           tags="world")
         for shape in (b.PIT_WALL, b.PIT_ENTRY, b.BOX_SIDE, b.PIT_END, b.LAST_SHAPE):
             for start, end in b.segments(self.car.m, shape):
                 ends = [(signed(x), signed(y)) for x, y in (start, end)]
