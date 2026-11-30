@@ -271,7 +271,7 @@ variable names.
 | Code | Step |
 |---|---|
 | 1297-1334 | steering input to `9598` (steering angle) |
-| 14FC-1645 | track slope and air forces on velocity, yaw and wheel loads (read only) |
+| 14C9-1645 | weight, road slope, air forces, grip from wheel load |
 | 1646-1C3D | every 10 steps, per wheel: tyre temperature, wear, blowout |
 | 1C3E-1D1D | every 40 steps, per wheel: tyre pressure, rolling resistance |
 | 1D1E-2141 | road surface, suspension, wheel loads |
@@ -452,9 +452,31 @@ Behaviour of the code:
 - `97E3`+2n: a value per wheel from base load, spring divisor and tilt, plus a fixed base:
   perhaps the wheel angle (camber).
 
-## Air and banking, read from the code only (14FC-1645)
-Hypotheses, not rebuilt: gravity on the banking (`9620`, `9622`) changes the velocity; air
-drag and downforce grow with speed squared; the grip factor `9750` falls with load (44BD).
+## Weight, slope and air 0000:14C9-1645 (`indy500/air.py`), status `verified`
+Rebuilt and compared with the original bytes in Unicorn: 60000 random states, whole data
+segment (59312 identical, 688 divide faults in both). Planted errors (21) were all
+detected.
+Comparison in Spice86 (`indy500/live_air.py`, session `live16`, one step every two
+seconds): 162 sampled steps identical in every byte the routine writes, none discarded, no
+difference. Covered: speed 1-15334, 59 samples with `95CE` non-zero and 17 with `95CC`
+non-zero (-782 to 653), 6 moving backwards, 11 sliding by more than 5 degrees, loads
+136-4768, damaged wheels in 4. Limit: no wheel loaded enough to lose all grip (covered
+only in Unicorn).
+Behaviour of the code:
+- Gravity (6Eh) times the sine of the road angles `95CC` (along) and `95CE` (across) gives
+  `9622`, `9620`; rotated by the track angle `95CA` it changes the velocity `95FE`, `9600`.
+- Weight = mass * 6Eh / 100h; 30% goes to each rear wheel's base load `9634`+2n, 20% to
+  each front wheel.
+- Speed squared gives body drag (factor 25E4h) plus the drag of two wings (factors `962A`
+  rear, `962E` front). Each wing also adds downforce to its two wheels and to the total
+  `9632`, in proportion to how far the car points forward (none going backwards).
+- Drag slows the car along its velocity; when the car points away from its velocity it
+  also turns it (factor `982B`).
+- Grip factor `9750`+2n = FFFFh - ((load + 2BCh)^2 * 16 >> 16), zero from load + 2BCh =
+  2D41h: each wheel grips less, relatively, as its load grows.
+Seen in the `live15` samples: `95CE` is 0 on most samples and 1664 (9.14 degrees) on 15,
+close to the 9 degree banking of the real Indianapolis turns; factors `962A` 23410, `962E`
+13034, `982B` 120. A few samples have a non-zero `95CC`, not explained yet.
 
 ## Tyres 0000:1646-1D1D (`indy500/tyres.py`), status `verified`
 Rebuilt and compared with the original bytes in Unicorn: 60000 random states, whole data
