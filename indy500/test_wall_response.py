@@ -71,7 +71,7 @@ def random_state(rng):
             (w.PUSH_Y, -100, 100), (w.MOVE_X, -200, 200), (w.MOVE_Y, -200, 200),
             (w.X, -14000, 14000), (w.Y, -9000, 9000), (w.VELOCITY_X, -20000, 20000),
             (w.VELOCITY_Y, -20000, 20000), (w.YAW_RATE, -2000, 2000),
-            (w.SHAKE_A, -2000, 2000), (w.SHAKE_B, -2000, 2000), (w.CLEARED, 0, 100)):
+            (w.SHAKE_A, -2000, 2000), (w.SHAKE_B, -2000, 2000), (w.STEERING, 0, 100)):
         m[address] = word(low, high)
     m[w.WALL_NORMAL] = rng.randrange(0x10000)
     m[w.HEADING] = rng.randrange(0x10000)

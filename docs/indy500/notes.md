@@ -264,3 +264,59 @@ Limits of the evidence: the damage branch ran live only once (`live8`, light tab
 event 20h); the heavy damage table and event 20h were covered only in Unicorn, where 4F52
 is replaced by `ret`. Not part of this status: 4F52, 4647, the damage bit meanings and the
 variable names.
+
+# Car physics (first reading of the code, all hypotheses unless marked)
+
+## Per-frame pipeline (segment 0000, from where the variables are written)
+| Code | Step |
+|---|---|
+| 1297-1334 | steering input to `9598` (steering angle) |
+| 14FC-1657 | reads mass, writes velocity and yaw rate (purpose unknown) |
+| 1CAB-1E60 | per-wheel values `972A` (load or grip?), uses pitch and roll |
+| 2111-220B | velocity of each wheel: angle `9610`, speed `9618` |
+| 220E-2368 | per-wheel slip or rotation state `96FA`, `9702` |
+| 2400-2A2C | tyre forces |
+| 2A30-2ABA | damaged wheel: force replaced by plain drag (43A8) |
+| 2AC0-2B3D | front wheel forces rotated by the steering angle |
+| 2B41-2C2A | sum of forces and torque; velocity, yaw rate, heading |
+| 2C2E-2C85 | position, velocity angle, speed |
+| 2CB0-2CF8 | decay of some values, previous track position |
+| 2D01-2FAE | position on the track and walls (see above) |
+
+## Four wheels
+Arrays of four words, order rear left, rear right, front left, front right, matching the
+bits 01h, 02h, 04h, 08h of `9853`: longitudinal force `970A`, lateral force `9716`,
+wheel velocity angle `9610`, wheel speed `9618`.
+Evidence: the damage branches 2A30-2ABA test bit n and replace the forces of wheel n; the
+sums put wheels 2 and 4 on the side that the yaw torque and the wall normals identify as
+the right one; in `live8` exactly the branches for 02h and 08h ran, with a front right
+tyre seen to burst. This independently supports the damage table reading.
+`960C` and `960E` look like pitch and roll: a damaged wheel adds (+,+), (+,-), (-,+),
+(-,-) to them in wheel order.
+
+## Rigid body step (2AC0-2C7D)
+- Front forces are rotated by `9598`.
+- Body forces: along = sum of the longitudinal ones, across = sum of the lateral ones;
+  rotated by the heading `9606` and divided by `9823` (mass), after a factor 256.
+- Yaw rate += (rear lateral * `9825` - front lateral * `9827` + (right - left
+  longitudinal) * `9829`) / `9823`: lever arms of the rear axle, front axle and half
+  track. Below speed 1000 a change of sign of the yaw rate is damped.
+- Heading += yaw rate. Position (24 bit, `95F8`/`95FB`) += 2 * velocity, ignored for
+  components within +/-12.
+- `9598` is zeroed by the wall response: it is the steering angle.
+
+## Motion step 0000:2AC0-2CCB (`indy500/motion.py`), status `verified`
+Rebuilt and compared with the original bytes in Unicorn: 200000 random states, whole data
+segment; 186892 identical, 13108 divide faults in both.
+Comparison in Spice86 (`indy500/live_motion.py`, session `live10`, free practice): 371
+steps, all identical in the bytes the routine writes; speed 0 to 5752, including 269 steps
+below speed 1000, 3 of them changed by the damping of a yaw reversal. Not covered live:
+steering values below zero (observed 0 to 3200), damage.
+In the same session the car hit the left wall of the pit lane: it acted as the ordinary
+inner limit (limit 20, lateral 22, wall normal `C000`), with repeated contacts.
+
+Details beyond the overview above:
+- Each product with a sine or cosine is truncated separately.
+- When the speed is 12 or less, `96FE` (state of the fourth wheel only) is zeroed.
+- `95E6`, `95E8` = old position minus new position.
+- Every step reduces each velocity component and the yaw rate by one unit toward zero.

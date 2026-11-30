@@ -23,7 +23,7 @@ MAX_CYCLES = 2000       # one call is about 460 instructions, plus timer interru
 WRITTEN = {address + i for address in (
     w.ALONG_SHIFT, w.PUSH_X, w.PUSH_Y, w.MOVE_X, w.MOVE_Y, w.IMPACT, w.HEADING_ERROR,
     w.TURN_AWAY, w.X, w.Y, w.VELOCITY_X, w.VELOCITY_Y, w.SPEED, w.VELOCITY_ANGLE,
-    w.HEADING, w.YAW_RATE, w.SHAKE_A, w.SHAKE_B, w.CLEARED) for i in (0, 1)}
+    w.HEADING, w.YAW_RATE, w.SHAKE_A, w.SHAKE_B, w.STEERING) for i in (0, 1)}
 WRITTEN |= {w.X_FRACTION, w.Y_FRACTION, w.DAMAGE_FLAGS}
 POLL = 0.2              # seconds
 

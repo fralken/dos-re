@@ -15,7 +15,7 @@ X_FRACTION, X, Y_FRACTION, Y = 0x95F8, 0x95F9, 0x95FB, 0x95FC
 VELOCITY_X, VELOCITY_Y = 0x95FE, 0x9600
 SPEED, VELOCITY_ANGLE, HEADING, YAW_RATE = 0x9602, 0x9604, 0x9606, 0x9608
 SHAKE_A, SHAKE_B = 0x960C, 0x960E
-DAMAGE_FLAGS, OPTIONS, CLEARED = 0x9853, 0x985B, 0x9598
+DAMAGE_FLAGS, OPTIONS, STEERING = 0x9853, 0x985B, 0x9598
 DAMAGE_ENABLED = 0x02
 LIGHT_TABLE, HEAVY_TABLE = 0x152E, 0x1536   # eight bytes each, one per direction
 LIGHT_IMPACT, HEAVY_IMPACT = 250, 600
@@ -104,5 +104,5 @@ def respond_to_wall(m):
         if damage & 0x10:
             events.append(0x20)
         events.append(0x24)
-    m[CLEARED] = 0
+    m[STEERING] = 0
     return events
