@@ -271,9 +271,10 @@ variable names.
 | Code | Step |
 |---|---|
 | 1297-1334 | steering input to `9598` (steering angle) |
-| 14FC-1657 | reads mass, writes velocity and yaw rate (purpose unknown) |
-| 1CAB-1E60 | per-wheel values `972A` (load or grip?), uses pitch and roll |
-| 2111-2141 | end of the preceding block (adds to `97E3`-`97E9`) |
+| 14FC-1645 | track slope and air forces on velocity, yaw and wheel loads (read only) |
+| 1646-1C3D | every 10 steps, per wheel: tyre temperature, wear, blowout (read only) |
+| 1C3E-1D1D | every 40 steps, per wheel: tyre pressure, rolling resistance (read only) |
+| 1D1E-2141 | road surface, suspension, wheel loads |
 | 2142-220D | velocity of each wheel: angle `9610`, speed `9618` |
 | 220E-23A7 | velocity of each wheel in its axes, grip, stopping force, sliding sound |
 | 23A8-23E3 | two values `9837`, `9839` from the front wheel speed (use unknown) |
@@ -420,4 +421,42 @@ Behaviour of the code:
   * `97B2`. Below zero: damage bit 10h, event 20h. `97B4` is a warning flag.
 - A broken engine (bit 10h) or an empty tank sets bit 20h (no drive); empty tank sends
   event 1Ch.
+
+## Road surface and suspension 0000:1D1E-2141 (`indy500/suspension.py`), status `verified`
+Rebuilt and compared with the original bytes in Unicorn: 30000 random states, whole data
+segment (29508 identical, 492 divide faults in both), plus 851968 direct calls of the
+surface routine 420A covering every distance along the track. Planted errors were detected
+except one that cannot change the result.
+
+Comparison in Spice86 (`indy500/live_suspension.py`, session `live14`, one step per second):
+99 sampled steps identical in every byte the routine writes, 4 discarded (the exit belonged
+to another pass), no difference. Covered: 102 wheel samples off the asphalt (up to all four
+wheels), 30 on the rough strip near the inner edge, 107 changes of height.
+Limits: only distances 10197-15151 along the lap, lateral position always positive
+(106-640), no wheel with zero load. The surface routine for the other stretches is covered
+only by the Unicorn comparison.
+Behaviour of the code:
+- The four wheels are placed on the track (`9758`+2n along, `9760`+2n across) from the car
+  position and the angle between heading and track.
+- 420A: grass or kerb depends on the distance along the lap; the inner edge of the asphalt
+  moves between stretches. Off the asphalt the height comes from a bump table (DS:09E6);
+  near the inner edge it alternates +/-80h every 80h of distance.
+- Off the asphalt: grip factor `9750`+2n times 6666h (about 0.4), rolling resistance
+  `9728`+2n + 8F5h; flags in `9863`.
+- A change of height is added to the wheel's base load `9634`+2n.
+- Weight transfer: total lateral force / 5 and total along force / 8 drive four transfers
+  (`97C3`-`97C9`), approached with damping and decaying by one per step.
+- Body tilt `960E`/`960C` from the transfers and the height differences.
+- Wheel load (`97BB`, `97BD`, `97B7`, `97B9`) = base load +/- transfers, not negative. These
+  are the per wheel factors that scale the tyre forces.
+- `97E3`+2n: a value per wheel from base load, spring divisor and tilt, plus a fixed base:
+  perhaps the wheel angle (camber).
+
+## Tyres and air, read from the code only (14FC-1D1D)
+Hypotheses, not rebuilt: gravity on the banking (`9620`, `9622`) changes the velocity; air
+drag and downforce grow with speed squared; the grip factor `9750` falls with load (44BD);
+each tyre has three temperatures (`9666`-`966A` for the first), heated by its work `96EC`,
+and a wear counter (`964E`) whose end sets the damage bit and sends event 24h; every 40
+steps the pressure `9662` follows temperature (`965E` * `9668` / `963E`) and sets the
+rolling resistance (12C0000h / pressure).
 
