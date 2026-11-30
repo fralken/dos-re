@@ -31,7 +31,7 @@ SQUEAL, SQUEAL_PEAK = 0x9860, 0x9861        # bytes
 SURFACE_FLAGS = 0x9863                      # byte, bits 1 and 2: no sound from that wheel
 SQUEAL_PLAYING, SQUEAL_STEP = 0xA87F, 0xA880
 SOUND_SOURCE, SOUND_COPY = 0x985E, 0xA876
-FIXED_REAR_FLAGS, FIXED_REAR_FORCE = 0x9841, 0xFE0C
+REVERSE, FIXED_REAR_FORCE = 0x9841, 0xFE0C
 TILT_A, TILT_B = 0x960C, 0x960E
 REAR_SQUEAL_LOW, REAR_SQUEAL_HIGH = 300, 4000
 DRAG_LIMIT = 500
@@ -146,7 +146,7 @@ def grip_forces(m):
 
 def resistance_and_work(m):
     """28A8-2A2F: add the rolling resistance and compute the work of each tyre."""
-    if m[FIXED_REAR_FLAGS] & 1:
+    if m[REVERSE] & 1:
         m[ALONG_FORCE] = m[ALONG_FORCE + 2] = FIXED_REAR_FORCE
     for wheel in range(4):
         at = 2 * wheel

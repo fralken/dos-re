@@ -23,7 +23,8 @@ ALONG, ACROSS, WHEEL_LIMIT = 0x96F4, 0x96F6, 0x96EA    # of the wheel being comp
 REAR_AVERAGE = 0x9708
 SLIP_SOUND = 0x9862                         # byte
 GRIP_CURVE = 0x0962                         # words, one every 0x100 of slip angle
-FRONT_SPEED, DRAG_A, DRAG_B = 0x983B, 0x9837, 0x9839
+FRONT_SPEED = 0x983B
+STEERING_CENTRING, STEERING_STEP = 0x9837, 0x9839   # see controls.py
 SOUND_BASE = 0x2000
 SLIDE_START, SLIDE_RANGE = 300, 0x52C
 ANGLE_START, ANGLE_RANGE = 500, 0x4F6
@@ -118,7 +119,7 @@ def wheels_on_road(m):
 
 
 def speed_terms(m):
-    """23A8-23E3: two values that depend on the front wheel speed (use not yet known)."""
+    """23A8-23E3: how fast the steering centres and turns, from the front wheel speed."""
     speed = ((m[WHEEL_SPEED + 6] + m[WHEEL_SPEED + 4]) & 0xFFFF) >> 1
     m[FRONT_SPEED] = speed
 
@@ -129,8 +130,8 @@ def speed_terms(m):
         return dividend // divisor
 
     first = divide(0x735B40, speed + 0xF3C) if speed >= 0x960 else speed >> 1
-    m[DRAG_A] = first
-    m[DRAG_B] = divide(0x18AE16, speed + 0x1F97) + first
+    m[STEERING_CENTRING] = first
+    m[STEERING_STEP] = divide(0x18AE16, speed + 0x1F97) + first
 
 
 def less_resistance(m, wheel):

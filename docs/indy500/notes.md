@@ -270,14 +270,14 @@ variable names.
 ## Per-frame pipeline (segment 0000, from where the variables are written)
 | Code | Step |
 |---|---|
-| 1297-1334 | steering input to `9598` (steering angle) |
+| 1297-14C8 | controls: steering, pedals, speed hold, reverse |
 | 14C9-1645 | weight, road slope, air forces, grip from wheel load |
 | 1646-1C3D | every 10 steps, per wheel: tyre temperature, wear, blowout |
 | 1C3E-1D1D | every 40 steps, per wheel: tyre pressure, rolling resistance |
 | 1D1E-2141 | road surface, suspension, wheel loads |
 | 2142-220D | velocity of each wheel: angle `9610`, speed `9618` |
 | 220E-23A7 | velocity of each wheel in its axes, grip, stopping force, sliding sound |
-| 23A8-23E3 | two values `9837`, `9839` from the front wheel speed (use unknown) |
+| 23A8-23E3 | steering centring `9837` and step `9839` from the front wheel speed |
 | 23E4-2451 | rolling resistance limit and brakes |
 | 2452-25C4 | engine speed, gearbox, throttle, drive force of the rear wheels |
 | 25C5-26DB | every 15 steps: fuel, mass, engine temperature and wear |
@@ -356,7 +356,7 @@ Behaviour of the code:
 - Work of each tyre (`96EC`+2n) = (along force * side velocity + resistance * along
   velocity + side velocity * side force) * 8, high word. The original adds the second product with two
   `add` instructions, losing the carry between the words; the rebuild keeps this quirk.
-- Bit 1 of `9841` forces the along force of both rear wheels to -500.
+- Bit 1 of `9841` (set for reverse) forces the along force of both rear wheels to -500.
 - Damaged wheel: both forces become a drag opposite to the wheel velocity, mass * speed / 4
   / 256 limited to 500.
 
@@ -451,6 +451,44 @@ Behaviour of the code:
   are the per wheel factors that scale the tyre forces.
 - `97E3`+2n: a value per wheel from base load, spring divisor and tilt, plus a fixed base:
   perhaps the wheel angle (camber).
+
+## Controls 0000:1297-14C8 (`indy500/controls.py`), status `verified`
+Rebuilt and compared with the original bytes in Unicorn: 60000 random states and key
+combinations, whole data segment and the calls to 4F52 and 3B89 (both replaced by `ret`),
+all identical. Planted errors (27) were all detected.
+Comparison in Spice86 (`indy500/live_controls.py`, session `live17`, one step every 1.5
+seconds): 83 sampled steps identical in every byte the routine writes, none discarded, no
+difference. Covered: left, right, throttle, brake, reverse and hold keys (including A, D,
+W, N, B, S, X, C), key mode and mode 3, speed hold active in 10 samples, reverse in 12,
+steering at the limit in 18.
+Limits: keypad 5 and Ctrl+S not pressed; mode 2 not seen; mode 3 seen only with steering
+0, so its response curve is covered only in Unicorn; the calls to 4F52 and 3B89 are not
+compared live.
+The right arrow was held in every sample of two stretches of about 30 seconds, together
+with other keys: possibly stuck, not confirmed.
+Keys: one byte per scancode at CS:4C89, bit 0 = held (filled by the handler near 4B00; the
+keypad keys -, 4 and + are mapped to the arrows down, left and right).
+| Input | Keys |
+|---|---|
+| steer left (positive) | left arrow, A |
+| steer right | right arrow, D |
+| throttle | up arrow, W, N |
+| brake | keypad 5, B, S without Ctrl |
+| hold speed | C |
+| reverse | down arrow, X |
+Behaviour of the code:
+- A steering key adds or removes `9839`; in key mode (`982D` = 1) the angle `9598` then
+  moves toward zero by `9837`. Both values fall with speed. Limit +/-C80h.
+- Mode 2 uses a square response to the axis `9889`, mode 3 a square response to `9598`
+  itself. Mode 3 starts when `9884` or `9886` change (probably the mouse).
+- Throttle `9843` and brake `9847` move in steps: +2000h per step while held (limit
+  C000h), -2000h when released. Braking cancels the throttle.
+- C stores the speed plus 28h per step in `983D`; the throttle then follows it until a
+  pedal is pressed. Events 8 and 4 mark the start and end.
+- With both pedals at rest and the engine able to drive, a reverse key sets `9841`, and the
+  rear wheels get a fixed backward force.
+A released key clears only through its release code, so a release lost while the emulator
+is paused leaves the key held (compare the stuck keys of `live15`).
 
 ## Weight, slope and air 0000:14C9-1645 (`indy500/air.py`), status `verified`
 Rebuilt and compared with the original bytes in Unicorn: 60000 random states, whole data

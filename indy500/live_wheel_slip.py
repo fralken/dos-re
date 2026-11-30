@@ -13,7 +13,7 @@ import tyre_forces as t
 import wheel_slip as s
 
 WORDS = [t.SOUND_SOURCE, s.STOP_FACTOR, s.WHEEL_LIMIT, s.ALONG, s.ACROSS, s.REAR_AVERAGE,
-         s.FRONT_SPEED, s.DRAG_A, s.DRAG_B, t.REAR_BRAKE, t.DEMAND + 4, t.DEMAND + 6]
+         s.FRONT_SPEED, s.STEERING_CENTRING, s.STEERING_STEP, t.REAR_BRAKE, t.DEMAND + 4, t.DEMAND + 6]
 WORDS += [array + 2 * wheel for wheel in range(4) for array in
           (t.VELOCITY_ANGLE, t.WHEEL_SPEED, t.GRIP, t.BRAKE_FORCE, t.WHEEL_ALONG,
            t.WHEEL_ACROSS, t.ROLLING_RESISTANCE)]

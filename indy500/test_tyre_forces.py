@@ -76,7 +76,7 @@ def random_state(rng):
     put(t.TILT_A, -2000, 2000)
     put(t.TILT_B, -2000, 2000)
     put(t.SOUND_SOURCE, 0, 2000)
-    m[t.FIXED_REAR_FLAGS] = rng.randrange(0x10000)
+    m[t.REVERSE] = rng.randrange(0x10000)
     for address in (t.SQUEAL, t.SQUEAL_PEAK, t.SURFACE_FLAGS, t.SQUEAL_PLAYING,
                     t.SQUEAL_STEP):
         m.data[address] = rng.randrange(256)
