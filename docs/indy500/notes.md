@@ -273,9 +273,11 @@ variable names.
 | 1297-1334 | steering input to `9598` (steering angle) |
 | 14FC-1657 | reads mass, writes velocity and yaw rate (purpose unknown) |
 | 1CAB-1E60 | per-wheel values `972A` (load or grip?), uses pitch and roll |
-| 2111-220B | velocity of each wheel: angle `9610`, speed `9618` |
-| 220E-2368 | per-wheel slip or rotation state `96FA`, `9702` |
-| 2369-2451 | rolling resistance and brake per wheel (boundaries to be checked) |
+| 2111-2141 | end of the preceding block (adds to `97E3`-`97E9`) |
+| 2142-220D | velocity of each wheel: angle `9610`, speed `9618` |
+| 220E-23A7 | velocity of each wheel in its axes, grip, stopping force, sliding sound |
+| 23A8-23E3 | two values `9837`, `9839` from the front wheel speed (use unknown) |
+| 23E4-2451 | rolling resistance limit and brakes |
 | 2452-25C4 | engine, gears and drive demand of the rear wheels (hypothesis) |
 | 25C5-26DB | every 15 steps: fuel, mass, other wearing values, failures (hypothesis) |
 | 26DC-28A7 | tyre forces (see below) |
@@ -337,19 +339,21 @@ Pausing at every step made steering impossible, so the checker now samples one s
 second.
 
 Behaviour of the code:
-- Each wheel starts from a sideways slip (`9700`) and a "stiffness": rear wheels from
-  `9774`/`9776`, front wheels from `9847`. The slip routines (43C5 rear, 4438 front)
-  split a unit force: sideways share slip / length, along share stiffness / length.
+- Each wheel starts from its velocity across the wheel (`9700`) and a pedal term: rear
+  wheels from the brake `9774` and drive `9776`, front wheels from the brake pedal `9847`.
+  The slip routines (43C5 rear, 4438 front) split a unit force: sideways share
+  across / length, along share pedal term / length.
 - Along demand `9740` (rear wheels: brake `9738` subtracted against the slip direction).
 - 446D: if the length of (grip `9730`, demand) halved exceeds the per wheel limit
   (`9750` times the wheel record value `9654`+24h*n), both are cut to the shares of twice
   that limit: a friction circle. Both are then multiplied by a per wheel factor
   (`97BB`, `97BD`, `97B7`, `97B9`). Sideways force opposes the wheel velocity angle.
-- Rear wheels set the tyre squeal volume (`9860`) when the along slip is within 300-3999
-  and `9774 | 9776` is at least 4001h.
-- Rolling resistance `9728`+2n (doubled, times the wheel factor) opposes the along slip.
-- Work of each tyre (`96EC`+2n) = (along force * slide + resistance * along slip +
-  side slip * side force) * 8, high word. The original adds the second product with two
+- Rear wheels set the tyre squeal volume (`9860`) when the along velocity is within
+  300-3999 and `9774 | 9776` is at least 4001h.
+- Rolling resistance `9728`+2n (doubled, times the wheel factor) opposes the along
+  velocity `96F8`+2n.
+- Work of each tyre (`96EC`+2n) = (along force * side velocity + resistance * along
+  velocity + side velocity * side force) * 8, high word. The original adds the second product with two
   `add` instructions, losing the carry between the words; the rebuild keeps this quirk.
 - Bit 1 of `9841` forces the along force of both rear wheels to -500.
 - Damaged wheel: both forces become a drag opposite to the wheel velocity, mass * speed / 4
@@ -361,3 +365,34 @@ Hypotheses, not rebuilt: `978A` gear (0-3) with shift thresholds `97A8`/`97AA` o
 engine speed, limited to 6000; `9794:9792` fuel, decreasing every 15 steps, and mass
 `9823` = high word of fuel + 7500; empty fuel and two other counters (`978C`, `9790:978E`)
 call 4F52 and can set bits 10h and 20h of `9853` (no drive).
+
+## Wheel slip and brakes 0000:2142-2451 (`indy500/wheel_slip.py`), status `verified`
+Rebuilt and compared with the original bytes in Unicorn: 60000 random states, whole data
+segment; 56958 identical, 3042 divide faults in both. Planted errors were detected, except
+two that cannot change the result.
+Comparison in Spice86 (`indy500/live_wheel_slip.py`, session `live12`, one step per
+second): 201 steps, all identical in the bytes the routine writes (4 samples discarded).
+67 of them with the car moving; steering in both directions, backward motion, surface
+flags set and side velocities of 300 or more all occurred.
+The driver also entered qualifying in this session: the car starts on track at speed
+15000 in the fourth gear value (`978A` = 3), with `985B` = 02h.
+Open: in the same session some controls stopped responding (`9847` stayed at C000h with
+the car still for minutes). Cause unknown: lost key release during a pause, slow host
+(CPU at its thermal limit) or game behaviour.
+Behaviour of the code:
+- Wheel velocity = car velocity + yaw rate times a factor (rear 5699h, front 7322h) in a
+  fixed direction from the heading for each wheel. `9610` is the angle between the wheel
+  and its velocity (front wheels include the steering), `9618` the speed.
+- 42F8 splits it: along `96F8`+2n = speed * cos, across `9700`+2n = speed * sin.
+- `9726` = mass * 32768 / (2 * `9632`): force that cancels one unit of velocity.
+- Largest stopping force `9738`+2n = |along| * that factor, capped at the wheel limit
+  (`9654`+24h*n). Sideways grip `9730`+2n = wheel limit * curve(slip angle), capped at
+  |across| * factor. The curve is a table at DS:0962, one word every 100h of angle,
+  interpolated; angles beyond 4000h are folded.
+- `9708` = average rear wheel velocity along the wheels (input of the engine code).
+- Sliding sound: `9862` from the slip angle, reduced for side velocities below 52Ch, ORed
+  into `9860`; `985E` grows with the speed of each sliding wheel. Only the first wheel
+  subtracts 300 from the side velocity before scaling; the others only compare with 300.
+- Brakes: rolling resistance is limited to the stopping force; the rest times the brake
+  pedal `9847` gives the brake force (rear wheels use 3/4 of the pedal, `9774`).
+

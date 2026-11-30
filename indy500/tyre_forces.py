@@ -12,11 +12,11 @@ from fixed_math import length, polar, signed
 from motion import ACROSS_FORCE, ALONG_FORCE, MASS
 from wall_response import DAMAGE_FLAGS
 
-SLIP_ACROSS, SLIP_ALONG = 0x9700, 0x96F8    # signed measures of sliding of each wheel
+WHEEL_ACROSS, WHEEL_ALONG = 0x9700, 0x96F8    # velocity of each wheel in its axes
 VELOCITY_ANGLE, WHEEL_SPEED = 0x9610, 0x9618
 ROLLING_RESISTANCE = 0x9728
 GRIP, GRIP_COPY = 0x9730, 0x9748            # largest sideways force
-BRAKE = 0x9738                              # rear wheels only
+BRAKE_FORCE = 0x9738                              # rear wheels at this point
 DEMAND = 0x9740                             # along force asked of the wheel
 SLIDE_LIMIT = 0x9750                        # per wheel factor, turned into the limit here
 SLIDE_AMOUNT = 0x9640                       # magnitude of the sideways slip
@@ -25,8 +25,8 @@ LIMIT_BASE = (0x9654, 0x9678, 0x969C, 0x96C0)   # one word in each 36-byte wheel
 LOAD = (0x97BB, 0x97BD, 0x97B7, 0x97B9)         # per wheel factor of all forces
 SHARE_ACROSS, SHARE_ALONG = 0x9770, 0x9772  # split of a sliding force
 SIGN_ACROSS, SIGN_ALONG = 0x976C, 0x976E
-DRIVE_SPREAD, DRIVE_PEDAL = 0x9774, 0x9776  # set the stiffness of the rear wheels
-FRONT_STIFFNESS = 0x9847
+REAR_BRAKE, DRIVE_PEDAL = 0x9774, 0x9776  # brake and drive inputs of the rear wheels
+BRAKE = 0x9847
 SQUEAL, SQUEAL_PEAK = 0x9860, 0x9861        # bytes
 SURFACE_FLAGS = 0x9863                      # byte, bits 1 and 2: no sound from that wheel
 SQUEAL_PLAYING, SQUEAL_STEP = 0xA87F, 0xA880
@@ -66,8 +66,8 @@ def split_slip(slip, stiffness):
 def rear_slip(m, across, along):
     """43C5: rear wheel; may also set the loudness of the tyre squeal."""
     across, along = absolute(across), absolute(along)
-    drive = m[DRIVE_SPREAD] | m[DRIVE_PEDAL]
-    stiffness = (m[DRIVE_PEDAL] >> 1 | m[DRIVE_SPREAD]) >> 6
+    drive = m[REAR_BRAKE] | m[DRIVE_PEDAL]
+    stiffness = (m[DRIVE_PEDAL] >> 1 | m[REAR_BRAKE]) >> 6
     if REAR_SQUEAL_LOW <= along < REAR_SQUEAL_HIGH and drive >= 0x4001:
         m.data[SQUEAL] = (drive - 0x4001) >> 8
         eighth = along >> 3
@@ -78,7 +78,7 @@ def rear_slip(m, across, along):
 
 def front_slip(m, across):
     """4438: front wheel."""
-    return split_slip(absolute(across), m[FRONT_STIFFNESS] >> 6)
+    return split_slip(absolute(across), m[BRAKE] >> 6)
 
 
 def limit_forces(m, grip, demand, load, limit):
@@ -93,9 +93,9 @@ def limit_forces(m, grip, demand, load, limit):
 
 def brake_rear(m, wheel):
     """Apply the brake to the demand of a rear wheel; return the sign of the result."""
-    demand, brake = m[DEMAND + 2 * wheel], m[BRAKE + 2 * wheel]
+    demand, brake = m[DEMAND + 2 * wheel], m[BRAKE_FORCE + 2 * wheel]
     sign = 0
-    if m[SLIP_ALONG + 2 * wheel] & 0x8000:
+    if m[WHEEL_ALONG + 2 * wheel] & 0x8000:
         demand += brake
     else:
         demand -= brake
@@ -110,7 +110,7 @@ def wheel_force(m, wheel, split):
     at = 2 * wheel
     m[SHARE_ACROSS], m[SHARE_ALONG], m[SLIDE_AMOUNT + at] = split
     if wheel >= 2:
-        m[SIGN_ALONG] = negative_sign(m[SLIP_ALONG + at])
+        m[SIGN_ALONG] = negative_sign(m[WHEEL_ALONG + at])
     m[GRIP_COPY + at] = m[GRIP + at]
     m[SIGN_ACROSS] = negative_sign(m[VELOCITY_ANGLE + at])
     m[ACROSS_FORCE + at], m[ALONG_FORCE + at] = limit_forces(
@@ -132,7 +132,7 @@ def grip_forces(m):
         m[SLIDE_LIMIT + 2 * wheel] = (m[base] >> 1) * m[SLIDE_LIMIT + 2 * wheel] >> 16
 
     for wheel in (0, 1):
-        split = rear_slip(m, m[SLIP_ACROSS + 2 * wheel], m[SLIP_ALONG + 2 * wheel])
+        split = rear_slip(m, m[WHEEL_ACROSS + 2 * wheel], m[WHEEL_ALONG + 2 * wheel])
         if wheel == 1:
             m[SIGN_ALONG] = second_sign
         wheel_force(m, wheel, split)
@@ -141,7 +141,7 @@ def grip_forces(m):
     m.data[SQUEAL_STEP] = step & 0xFF
 
     for wheel in (2, 3):
-        wheel_force(m, wheel, front_slip(m, m[SLIP_ACROSS + 2 * wheel]))
+        wheel_force(m, wheel, front_slip(m, m[WHEEL_ACROSS + 2 * wheel]))
 
 
 def resistance_and_work(m):
@@ -152,7 +152,7 @@ def resistance_and_work(m):
         at = 2 * wheel
         work = absolute(m[ALONG_FORCE + at]) * m[SLIDE_AMOUNT + at]
         resistance = ((m[ROLLING_RESISTANCE + at] << 1) & 0xFFFF) * m[LOAD[wheel]] >> 16
-        slip = m[SLIP_ALONG + at]
+        slip = m[WHEEL_ALONG + at]
         # The resistance is added with the sign opposite to the slip along the wheel.
         m.add(ALONG_FORCE + at, apply_sign(resistance, 0 if slip & 0x8000 else 0xFFFF))
         # The original adds this product word by word and loses the carry between them.
@@ -160,7 +160,7 @@ def resistance_and_work(m):
         low = (work + product) & 0xFFFF
         high = ((work >> 16) + (product >> 16)) & 0xFFFF
         work = high << 16 | low
-        work +=signed(absolute(m[SLIP_ACROSS + at])) * signed(absolute(m[ACROSS_FORCE + at]))
+        work +=signed(absolute(m[WHEEL_ACROSS + at])) * signed(absolute(m[ACROSS_FORCE + at]))
         m[WORK + at] = (work << 3) >> 16 & 0xFFFF
 
 

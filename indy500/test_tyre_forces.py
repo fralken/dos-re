@@ -52,25 +52,25 @@ def random_state(rng):
     for wheel in range(4):
         at = 2 * wheel
         for address, low, high in (
-                (t.SLIP_ACROSS, -6000, 6000), (t.SLIP_ALONG, -6000, 6000),
+                (t.WHEEL_ACROSS, -6000, 6000), (t.WHEEL_ALONG, -6000, 6000),
                 (t.VELOCITY_ANGLE, -9000, 9000), (t.WHEEL_SPEED, 0, 20000),
-                (t.ROLLING_RESISTANCE, 0, 2000), (t.GRIP, 0, 30000), (t.BRAKE, 0, 20000),
+                (t.ROLLING_RESISTANCE, 0, 2000), (t.GRIP, 0, 30000), (t.BRAKE_FORCE, 0, 20000),
                 (t.DEMAND, 0, 30000), (t.SLIDE_LIMIT, 0, 0x7FFF),
                 (t.SLIDE_AMOUNT, 0, 6000), (ALONG_FORCE, -600, 600),
                 (ACROSS_FORCE, -900, 900)):
             put(address + at, low, high)
         put(t.LIMIT_BASE[wheel], 0, 0x7FFF)
         put(t.LOAD[wheel], 0, 0x2000)
-    for address in (t.DRIVE_SPREAD, t.DRIVE_PEDAL, t.FRONT_STIFFNESS):
+    for address in (t.REAR_BRAKE, t.DRIVE_PEDAL, t.BRAKE):
         put(address, 0, 0xFFFF)
     if rng.random() < 0.2:                      # stiffness near zero
-        for address in (t.DRIVE_SPREAD, t.DRIVE_PEDAL, t.FRONT_STIFFNESS):
+        for address in (t.REAR_BRAKE, t.DRIVE_PEDAL, t.BRAKE):
             m[address] = rng.randrange(128)
     if rng.random() < 0.1:                      # values around the squeal thresholds
-        for address in (t.DRIVE_SPREAD, t.DRIVE_PEDAL):
+        for address in (t.REAR_BRAKE, t.DRIVE_PEDAL):
             m[address] = rng.choice((0, 0x4000, 0x4001))
         for wheel in (0, 1):
-            m[t.SLIP_ALONG + 2 * wheel] = rng.choice((1, -1)) * rng.choice(
+            m[t.WHEEL_ALONG + 2 * wheel] = rng.choice((1, -1)) * rng.choice(
                 (299, 300, 3999, 4000)) & 0xFFFF
     put(MASS, 500, 12000)
     put(t.TILT_A, -2000, 2000)

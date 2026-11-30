@@ -21,6 +21,7 @@ CS = 0x17D
 ENTRY, EXIT = 0x26DC, 0x2AC0
 BLOCKS = ((0x9580, 0x300), (0xA870, 0x20))     # game variables, then sound variables
 MAX_CYCLES = 3000                   # one pass is a few hundred instructions plus interrupts
+REBUILD = t.tyre_forces             # other live checkers replace these settings
 POLL = 0.02                         # seconds
 INTERVAL = 1.0                      # seconds of free running between samples
 WORDS = [t.SOUND_COPY, t.DEMAND, t.DEMAND + 2, t.SIGN_ALONG, t.SIGN_ACROSS, t.SHARE_ACROSS,
@@ -47,7 +48,7 @@ def compare(before, after):
         addresses += range(start, start + length)
         at += length
     m = w.Memory(image)
-    t.tyre_forces(m)
+    REBUILD(m)
     differences = {a: [before[i], m.data[a], after[i]]
                    for i, a in enumerate(addresses) if m.data[a] != after[i]}
     return [{f"{a:04X}": v for a, v in differences.items() if (a in WRITTEN) == wanted}
