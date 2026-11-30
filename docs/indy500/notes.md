@@ -452,6 +452,27 @@ Behaviour of the code:
 - `97E3`+2n: a value per wheel from base load, spring divisor and tilt, plus a fixed base:
   perhaps the wheel angle (camber).
 
+## Whole physics step 0000:1297-2CCB (`indy500/physics.py`), status `verified`
+The blocks below form one contiguous stretch; the rebuild calls them in order.
+Compared with the original bytes in Unicorn (`indy500/test_physics.py`), starting from
+states recorded in play and continuing each run from its own result: 100 runs of 200 steps
+and 1662 runs of 20 steps, all 53240 steps identical in the whole data segment and in the
+calls to 4F52 and 3B89 (replaced by `ret`). Between steps nothing else ran, so the track
+position stayed fixed. Four planted errors (a block dropped, blocks swapped, calls lost)
+were all detected. Calls seen: events 4, 8, 1Ch (tank emptied on purpose) and sound 45h;
+not 20h or 24h.
+Comparison in Spice86 (`indy500/live_physics.py`, session `live18`, 39 bursts of 5
+consecutive steps): 190 steps identical, 5 discarded, no difference in any byte compared,
+written by the step or not. Covered: speed 0-15000, four gears, 15 steps off the asphalt,
+22 with a damaged wheel; no call to 4F52 or 3B89 occurred.
+Inputs from outside the step: in 144 pairs of consecutive captured steps, the only bytes
+changed between them that the step then reads were the distance along the lap `9592`, the
+lateral position `9594`, the track angle `95CA`, the road angles `95CC` and `95CE`, and
+`A87F` (tyre squeal playing). All but the last describe the track under the car.
+Four other pairs are excluded: two follow a wall contact (the wall response changes
+velocity, heading, position and steering between steps); in two the tyre and engine
+counters show one step that was not captured, cause not confirmed.
+
 ## Controls 0000:1297-14C8 (`indy500/controls.py`), status `verified`
 Rebuilt and compared with the original bytes in Unicorn: 60000 random states and key
 combinations, whole data segment and the calls to 4F52 and 3B89 (both replaced by `ret`),
