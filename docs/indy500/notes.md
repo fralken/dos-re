@@ -150,6 +150,45 @@ a 2.5 mile lap, so one unit of `along` would be 1/3 ft.
   earlier: the road also slopes along the track where the banking changes.
 - `95C8` is copied with x and y to `9586`-`958A`, probably the camera position.
 
+## Barriers and collisions 0000:2EAE-2FAF, 4647-4778 (`indy500/barriers.py`), status `verified`
+Order after the position (2D01): lateral limits, then the barriers; a contact calls 44E0
+and starts again at 2D01, with no bound on the repetitions.
+- Shape tables are static in the executable. The shape is chosen from the previous position
+  (`95D0`, `95D2`): nothing for `along` 25E4h-99E7h; from lateral 300 out only the pit
+  wall (08D0), and nothing just before the start of the lap; below lateral 300, 08EC, then
+  0912 from along 8000, 0936 from 8400, 094A from 9400.
+- 4647: intersection of the movement (new position back to old) with a segment, with a
+  tolerance of 2 units; at the far end of the movement it is -2..2 for y but 0..4 for x.
+  Only movement toward one side counts (velocity angle - segment direction in 0..7FFFh).
+  On a contact: wall normal = segment direction - 4000h; the part of the movement past the
+  contact point gives depth (plus 2) and shift along the wall.
+- `indy500/world.py` joins the physics step, 2CCC-2D00 (event 28h for a damaged car below
+  speed 100, previous position, impact cleared), the collisions, 2FB0 (a contact switches
+  off the speed hold) and 4779: one whole step that feeds itself. Left out: C8D1 after a
+  contact and the branch taken when byte 0272 is 1.
+
+Compared with the original bytes in Unicorn, whole data segment and calls of 4F52:
+- `indy500/test_barriers.py`: 200000 segments identical (42585 contacts); 100000 car
+  situations, 98399 identical (12764 with a barrier contact, 6652 with several contacts),
+  2 divide faults in both, 1599 not compared (still in contact after 300000 instructions).
+  27 of 30 planted errors detected; 2 of the others cannot change the result and the third
+  only for differences near +/-32768.
+- `indy500/test_world.py`: 400 runs of 200 chained steps from states recorded in play,
+  all 80000 identical (3843 with a contact). 8 of 8 planted errors in `world.py` detected
+  (shorter runs). In both tests 4F52 and 3B89 are replaced by `ret`.
+
+Session `live20` (log `work/indy500/live20-barriers.jsonl`, `indy500/live_barriers.py`):
+322 barrier walks (11 ending in a contact), 70 contacts caught at 2FA0 (rebuilt from the
+memory there with the outputs blanked) and 313 passes of 2CCC-2D00, all identical in the
+bytes written; 2 walks and 6 bookkeeping pairs discarded (different passes). The only
+other change inside a valid pair was byte `9865`. Four segments were hit: pit wall from
+the track side (08D0, 27 contacts), from the pit side (08EC, 39), the sloping boundary at
+the start of the pit lane (08EC, 2) and the pit side near its end (0936, 2); lateral
+151-324, along 2710-9082. Shapes walked: 08D0, 08EC, 0936, 094A. Not covered live:
+shape 0912, contacts with 094A and with the short end pieces of the walls, the shapes just
+before the start of the lap, event 28h, 2FB0. `world.py` as a whole was compared only in
+Unicorn; its blocks are the ones verified one by one.
+
 ## Barriers on the front straight (tables at DS 08D0-094A, from a memory dump)
 User report: the inner wall lies beyond a strip of grass, except on the start straight,
 where a wall separates the pits.
@@ -160,7 +199,7 @@ where a wall separates the pits.
   20 at along 0 to 153 at along 2820; 094A a short shape at along 9540-9560, lateral 0-153.
 - Hypothesis: on this straight the track is above lateral 320 and the pit lane between the
   limit 20 and the pit wall; the polyline walk (2F36-2FAE) tests these shapes, while the
-  lateral limit check handles the walls elsewhere. Not yet confirmed while running.
+  lateral limit check handles the walls elsewhere. Confirmed in `live20` (see above).
 
 ## Live comparison, first run (`live3`, log `work/indy500/live3-limits.jsonl`)
 - 481 captured passes: 479 identical (97 outer hits, 6 inner hits, 376 without hit),
