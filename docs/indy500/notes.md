@@ -150,6 +150,37 @@ a 2.5 mile lap, so one unit of `along` would be 1/3 ft.
   earlier: the road also slopes along the track where the banking changes.
 - `95C8` is copied with x and y to `9586`-`958A`, probably the camera position.
 
+## Manual and command card (the user's copies, `work/indy500/manual/`, never committed)
+They say what to look for; a behaviour counts as confirmed only from the code and the game.
+
+Values that agree with the rebuild (arithmetic on a state recorded in play):
+- Track: 5/8, 1/8 and 1/4 mile sections = the lengths in `along`; banking 9 deg 12' against
+  680h = 9.14 deg.
+- Fuel: 40 gallon tank, fuel high word about 1280, so 32 units per gallon.
+- Tyre temperatures: (degrees F + 460) * 32. Air 17184 = 77 F; best temperatures 22368
+  and 22688 = 239 F and 249 F (soft 240, medium 250, hard 260; too hot from 300 = 24320).
+- Gear ratios `979E`: about ratio * 6727; the four words are in the proportions of the
+  ratios 9.06, 5.82, 3.97, 3.90 shown in the manual.
+- Cruise control (C) is cancelled by brake, throttle and wall contact, as rebuilt; Ctrl-S
+  changes the sound setting, which explains why S brakes only without Ctrl.
+- Collisions damage the car only in the 60 and 200 lap races (bit 1 of `985B`).
+- The pit is marked between two lines by the left pit wall: matches the check at 32D1.
+
+Not explained: the manual gives 2.25 lb per gallon and a car of about 1550 lb; with mass
+`9823` = 7500 + fuel high word these do not fit one unit.
+
+To look for in the code:
+- Keys not studied: front anti-roll bar +/-, rear ]/[, turbo boost 1-9 (probably `984B`),
+  Ctrl-R restart, Ctrl-J centre joystick, F1 lap info, F2 standings, F3-F10 settings
+  (fuel, wings, rubber, stagger, pressures, shocks, camber, gears), Esc menu.
+- Settings: F3-F7 at any time in practice, only in the pit otherwise; F8-F10 only in
+  practice and qualifying. Three teams with different cars; settings files `Settings.1-3`.
+- Pit: fuel and each tyre chosen on a board while stopped.
+- Qualifying: rolling start before the line, four laps, entering the pit aborts it.
+- Race: 10, 30, 60 or 200 laps; 33 cars in rows of three; rolling start; yellow flag for
+  2-4 laps after a crash (not in 10 laps), no overtaking; white and checkered flags.
+- Retirement reasons shown in the standings (crash, gearbox, bearings and others).
+
 ## Step rate and units (from the code, status `hypothesized`)
 - The timer handler (110F-119D) derives a 60 Hz tick from any programmed rate: `13EE`
   loses the PIT reload `13EC` at each interrupt and gains 4DAEh (19886, 60.0 Hz) on borrow.
