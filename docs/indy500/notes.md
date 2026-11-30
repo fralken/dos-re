@@ -115,11 +115,40 @@ Log: `work/indy500/live2-limits.jsonl` (not committed).
 - `95DA`: movement along the lap, scaled by depth / lateral movement (sign flipped on the
   inner side). `95D0`, `95D2`: previous along and lateral position.
 
-## Track geometry (hypothesis from constants in 2D01-2EAB)
-Lap length 9AB0h = 39600 = two straights of 9900, two short chutes of 1980 and four turns
-of 3960 (0F78h). Indianapolis has 3300 ft, 660 ft and 1320 ft sections in a 2.5 mile lap,
-so one unit of `along` would be 1/3 ft. The plane position (`95F9`, `95FC`) counts twice as
-fine on the straights.
+## Track geometry 0000:2D01-2EAD and 4779-487D (`indy500/track.py`), status `verified`
+Rebuilt and compared with the original bytes in Unicorn (`indy500/test_track.py`): 100000
+plane positions identical, and 4779 for every distance 0-FFFFh with four lateral positions
+(182359 identical; 79785 not compared because the lateral value led outside the tables,
+which did not happen for laterals -50 to 700 tried every 7 units of distance). 25 of 31
+planted errors were detected; the other 6 give the same results at their boundary
+(`>` or `>=` where both sides agree), checked separately.
+
+Session `live19` (qualifying, log `work/indy500/live19-track.jsonl`,
+`indy500/live_track.py`): 87 calls of the position routine and 88 of the direction routine
+identical in every byte they write; one pair discarded (entry and exit from different
+passes). The only other change inside a valid pair was byte `9865` (position part, 6 pairs),
+changed by other code. Covered: all four straights and chutes and all four corners; along
+277-37821; straight lateral 18-581; corner lateral 333-721; banking full and fading, slope
+along the track non-zero in 4 calls. Not covered live: lateral below 273 in a corner (flat
+inner part and gradual start of the banking), the first 277 and last 1779 units of
+the lap.
+
+Lap length 9AB0h = 39600 = two straights of 9900, two short chutes of 1980 and four
+quarter circles of 3960 (0F78h). Indianapolis has 3300 ft, 660 ft and 1320 ft sections in
+a 2.5 mile lap, so one unit of `along` would be 1/3 ft.
+- Plane position `95F9` (x), `95FC` (y). The corner centres are at x = +/-9900, y =
+  +/-1980. Straights have |x| <= 9900, chutes |y| <= 1980 beyond that.
+- On a long straight: `along` = 1356h + x/2 (y >= 0) or 60AEh - x/2; lateral = |y| - 6722;
+  limits 20 and 580. On a chute: lateral = |x| - 14642; limits 20 and 640.
+- In a corner: lateral = distance from the centre - 4742; `along` = start of the corner +
+  angle * 3960 / quarter turn; limits from tables SS:1402 (inner) and SS:17E2 (outer).
+- 4779(along in AX, lateral in BX), called at 30AF after the collisions: track direction
+  `95CA`, road angle across `95CE` and along `95CC`, height `95C8`. Banking exists only in
+  corners from lateral 208 out: 680h (9.14 degrees) within 1320 units of the middle of
+  the corner, fading toward the ends (tables SS:3AB4, SS:3B64), starting
+  gradually over the first 64 units. This probably explains the non-zero `95CC` seen
+  earlier: the road also slopes along the track where the banking changes.
+- `95C8` is copied with x and y to `9586`-`958A`, probably the camera position.
 
 ## Barriers on the front straight (tables at DS 08D0-094A, from a memory dump)
 User report: the inner wall lies beyond a strip of grass, except on the start straight,
