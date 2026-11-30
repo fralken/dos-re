@@ -275,7 +275,11 @@ variable names.
 | 1CAB-1E60 | per-wheel values `972A` (load or grip?), uses pitch and roll |
 | 2111-220B | velocity of each wheel: angle `9610`, speed `9618` |
 | 220E-2368 | per-wheel slip or rotation state `96FA`, `9702` |
-| 2400-2A2C | tyre forces |
+| 2369-2451 | rolling resistance and brake per wheel (boundaries to be checked) |
+| 2452-25C4 | engine, gears and drive demand of the rear wheels (hypothesis) |
+| 25C5-26DB | every 15 steps: fuel, mass, other wearing values, failures (hypothesis) |
+| 26DC-28A7 | tyre forces (see below) |
+| 28A8-2A2C | rolling resistance added, work done by each tyre |
 | 2A30-2ABA | damaged wheel: force replaced by plain drag (43A8) |
 | 2AC0-2B3D | front wheel forces rotated by the steering angle |
 | 2B41-2C2A | sum of forces and torque; velocity, yaw rate, heading |
@@ -320,3 +324,40 @@ Details beyond the overview above:
 - When the speed is 12 or less, `96FE` (state of the fourth wheel only) is zeroed.
 - `95E6`, `95E8` = old position minus new position.
 - Every step reduces each velocity component and the yaw rate by one unit toward zero.
+
+## Tyre forces 0000:26DC-2ABF (`indy500/tyre_forces.py`), status `verified`
+Rebuilt and compared with the original bytes in Unicorn: 60000 random states, whole data
+segment, all identical; eleven planted errors were all detected.
+Comparison in Spice86 (`indy500/live_tyre_forces.py`, session `live11`): 695 steps, all
+identical in the bytes the routine writes (3 more samples spanned two passes and were
+discarded). Speed up to 15289; both the free and the limited case of the friction circle;
+8 steps with the left wheels damaged (`9853` = 05h, damage option on). Not covered live:
+damage of the right wheels. Steering is not an input of this routine.
+Pausing at every step made steering impossible, so the checker now samples one step per
+second.
+
+Behaviour of the code:
+- Each wheel starts from a sideways slip (`9700`) and a "stiffness": rear wheels from
+  `9774`/`9776`, front wheels from `9847`. The slip routines (43C5 rear, 4438 front)
+  split a unit force: sideways share slip / length, along share stiffness / length.
+- Along demand `9740` (rear wheels: brake `9738` subtracted against the slip direction).
+- 446D: if the length of (grip `9730`, demand) halved exceeds the per wheel limit
+  (`9750` times the wheel record value `9654`+24h*n), both are cut to the shares of twice
+  that limit: a friction circle. Both are then multiplied by a per wheel factor
+  (`97BB`, `97BD`, `97B7`, `97B9`). Sideways force opposes the wheel velocity angle.
+- Rear wheels set the tyre squeal volume (`9860`) when the along slip is within 300-3999
+  and `9774 | 9776` is at least 4001h.
+- Rolling resistance `9728`+2n (doubled, times the wheel factor) opposes the along slip.
+- Work of each tyre (`96EC`+2n) = (along force * slide + resistance * along slip +
+  side slip * side force) * 8, high word. The original adds the second product with two
+  `add` instructions, losing the carry between the words; the rebuild keeps this quirk.
+- Bit 1 of `9841` forces the along force of both rear wheels to -500.
+- Damaged wheel: both forces become a drag opposite to the wheel velocity, mass * speed / 4
+  / 256 limited to 500.
+
+## Engine and consumption (2452-26DB), read from the code only
+Hypotheses, not rebuilt: `978A` gear (0-3) with shift thresholds `97A8`/`97AA` on `977A`
+(engine speed, changing by at most 250 per step); torque curve `97AC`/`97AE` quadratic in
+engine speed, limited to 6000; `9794:9792` fuel, decreasing every 15 steps, and mass
+`9823` = high word of fuel + 7500; empty fuel and two other counters (`978C`, `9790:978E`)
+call 4F52 and can set bits 10h and 20h of `9853` (no drive).
