@@ -272,8 +272,8 @@ variable names.
 |---|---|
 | 1297-1334 | steering input to `9598` (steering angle) |
 | 14FC-1645 | track slope and air forces on velocity, yaw and wheel loads (read only) |
-| 1646-1C3D | every 10 steps, per wheel: tyre temperature, wear, blowout (read only) |
-| 1C3E-1D1D | every 40 steps, per wheel: tyre pressure, rolling resistance (read only) |
+| 1646-1C3D | every 10 steps, per wheel: tyre temperature, wear, blowout |
+| 1C3E-1D1D | every 40 steps, per wheel: tyre pressure, rolling resistance |
 | 1D1E-2141 | road surface, suspension, wheel loads |
 | 2142-220D | velocity of each wheel: angle `9610`, speed `9618` |
 | 220E-23A7 | velocity of each wheel in its axes, grip, stopping force, sliding sound |
@@ -452,11 +452,43 @@ Behaviour of the code:
 - `97E3`+2n: a value per wheel from base load, spring divisor and tilt, plus a fixed base:
   perhaps the wheel angle (camber).
 
-## Tyres and air, read from the code only (14FC-1D1D)
+## Air and banking, read from the code only (14FC-1645)
 Hypotheses, not rebuilt: gravity on the banking (`9620`, `9622`) changes the velocity; air
-drag and downforce grow with speed squared; the grip factor `9750` falls with load (44BD);
-each tyre has three temperatures (`9666`-`966A` for the first), heated by its work `96EC`,
-and a wear counter (`964E`) whose end sets the damage bit and sends event 24h; every 40
-steps the pressure `9662` follows temperature (`965E` * `9668` / `963E`) and sets the
-rolling resistance (12C0000h / pressure).
+drag and downforce grow with speed squared; the grip factor `9750` falls with load (44BD).
 
+## Tyres 0000:1646-1D1D (`indy500/tyres.py`), status `verified`
+Rebuilt and compared with the original bytes in Unicorn: 60000 random states, whole data
+segment and 4F52 events (53955 identical, 6045 divide faults in both). Planted errors (27)
+were all detected.
+Comparison in Spice86 (`indy500/live_tyres.py`, session `live15`, two steps per second):
+302 sampled steps identical in every byte the routine writes, 2 discarded, no difference,
+including 118 wheel temperature updates and 27 pressure updates. Seen in play: pressure
+about 13000, centre temperature 21349-22521. Limits: no tyre wore out (the blowout through
+wear is covered only in Unicorn, where 4F52 is replaced by `ret`); the temperature range
+was narrow.
+During this session a key stayed active (first steering left, then brake) and play had to
+stop. Suspected cause, not confirmed: a key release lost while the emulator was paused at
+a sampling breakpoint.
+With sampling stopped, the same game was reported as more playable.
+One record of 24h bytes per wheel from `964A` (rear left, rear right, front left, front
+right): +0 heating factor, +2 cooling factor, +4 wear (32 bits), +8 best temperature, +A
+force limit base, +C and +E counters, +10 grip from temperature, +12 rolling resistance,
++14 pressure factor, +18 pressure, +1A pressure error, +1C/+1E/+20 temperatures at three
+points across the tyre.
+Behaviour of the code:
+- Every 10 steps: heat = tyre work `96EC` * heating factor. The wheel angle `97E3` moves
+  heat from one edge to the other; pressure above or below `96E6` moves it between the
+  centre and the edges. The three temperatures then even out.
+- Air cooling: (ambient `963E` - mean temperature) * cooling factor, growing with the speed
+  `9624`.
+- Grip from temperature: FFFFh - 2 * |mean - best temperature|.
+- Wear: heat * square of (hottest point + C80h - best temperature), if positive. When the
+  wear counter runs out, the wheel's damage bit in `9853` is set, `A882` = 7Fh and event
+  24h is sent (blowout).
+- Every step: the force factor `9750`+2n is multiplied by the temperature grip, then
+  reduced by the pressure error and by wheel angle * (pressure - `96E8`).
+- Every 40 steps: rolling resistance = 12C0000h / pressure; the pressure moves 1/16 of the
+  way (never zero) toward factor * centre temperature / ambient.
+- Every step the rolling resistance is copied to `9728`+2n.
+The wear and temperature names rest on how the values behave in the code; none has been
+checked against the game's screens.
