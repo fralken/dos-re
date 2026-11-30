@@ -278,8 +278,8 @@ variable names.
 | 220E-23A7 | velocity of each wheel in its axes, grip, stopping force, sliding sound |
 | 23A8-23E3 | two values `9837`, `9839` from the front wheel speed (use unknown) |
 | 23E4-2451 | rolling resistance limit and brakes |
-| 2452-25C4 | engine, gears and drive demand of the rear wheels (hypothesis) |
-| 25C5-26DB | every 15 steps: fuel, mass, other wearing values, failures (hypothesis) |
+| 2452-25C4 | engine speed, gearbox, throttle, drive force of the rear wheels |
+| 25C5-26DB | every 15 steps: fuel, mass, engine temperature and wear |
 | 26DC-28A7 | tyre forces (see below) |
 | 28A8-2A2C | rolling resistance added, work done by each tyre |
 | 2A30-2ABA | damaged wheel: force replaced by plain drag (43A8) |
@@ -359,13 +359,6 @@ Behaviour of the code:
 - Damaged wheel: both forces become a drag opposite to the wheel velocity, mass * speed / 4
   / 256 limited to 500.
 
-## Engine and consumption (2452-26DB), read from the code only
-Hypotheses, not rebuilt: `978A` gear (0-3) with shift thresholds `97A8`/`97AA` on `977A`
-(engine speed, changing by at most 250 per step); torque curve `97AC`/`97AE` quadratic in
-engine speed, limited to 6000; `9794:9792` fuel, decreasing every 15 steps, and mass
-`9823` = high word of fuel + 7500; empty fuel and two other counters (`978C`, `9790:978E`)
-call 4F52 and can set bits 10h and 20h of `9853` (no drive).
-
 ## Wheel slip and brakes 0000:2142-2451 (`indy500/wheel_slip.py`), status `verified`
 Rebuilt and compared with the original bytes in Unicorn: 60000 random states, whole data
 segment; 56958 identical, 3042 divide faults in both. Planted errors were detected, except
@@ -379,6 +372,8 @@ The driver also entered qualifying in this session: the car starts on track at s
 Open: in the same session some controls stopped responding (`9847` stayed at C000h with
 the car still for minutes). Cause unknown: lost key release during a pause, slow host
 (CPU at its thermal limit) or game behaviour.
+No command stuck in the next sampled session (`live13`); the game was slow but nearly
+playable.
 Behaviour of the code:
 - Wheel velocity = car velocity + yaw rate times a factor (rear 5699h, front 7322h) in a
   fixed direction from the heading for each wheel. `9610` is the angle between the wheel
@@ -395,4 +390,34 @@ Behaviour of the code:
   subtracts 300 from the side velocity before scaling; the others only compare with 300.
 - Brakes: rolling resistance is limited to the stopping force; the rest times the brake
   pedal `9847` gives the brake force (rear wheels use 3/4 of the pedal, `9774`).
+
+## Engine, gearbox and fuel 0000:2452-26DB (`indy500/engine.py`), status `verified`
+Rebuilt and compared with the original bytes in Unicorn: 60000 random states, whole data
+segment and events, all identical. Planted errors were detected except one that needs
+extreme values to change the result.
+Comparison in Spice86 (`indy500/live_engine.py`, session `live13`, one step per second):
+106 steps, all identical in the bytes the routine writes (1 sample discarded). All four
+gears, gear changes up and down, rpm 1000 to 5787; 9 samples ran the part executed every
+15 steps. Not covered live: engine failure, empty tank, damage, engine warning.
+Behaviour of the code:
+- Engine speed `977A` moves toward average rear wheel velocity `9708` * gear ratio `9780`
+  by at most 250 per step, not below 1000 unless bit 20h of `9853` is set.
+- Automatic gearbox: gear `978A` (0-3) goes up at `97A8` rpm, down below `97AA`; ratios in
+  four words at DS:979E.
+- Force available = (`97AC` * rpm^2 term - `97AE` * rpm^3 term) / wheel velocity, at most
+  6000.
+- Throttle = pedal `9843` (limited by `9845`) * `9849`, which follows `984B` slowly
+  (engine power setting, perhaps boost). `9843` and `9847` (brake) take the same values in
+  the recorded sessions: 0 to C000h.
+- Drive force = throttle * force available, split between the rear wheels with a
+  difference given by `984D`, each divided by the wheel factor and capped at its limit.
+- Every 15 steps: a mixture value `977C` (follows the throttle) times rpm and speed gives
+  the fuel flow `9798`; fuel `9794:9792` drops by 17 * flow and counts as empty when the
+  high word reaches zero; mass `9823` = high word + 7500.
+- Engine temperature `978C`: cooling from the difference to `963E` and from the speed
+  `9624`, heating from the fuel flow; never below 5120h.
+- Engine health `9790:978E` loses (rpm above `97B0`)^2 * flow * (temperature above 4FC0h)
+  * `97B2`. Below zero: damage bit 10h, event 20h. `97B4` is a warning flag.
+- A broken engine (bit 10h) or an empty tank sets bit 20h (no drive); empty tank sends
+  event 1Ch.
 
