@@ -244,6 +244,11 @@ To look for in the code:
 Top-down view driving only the rebuilt logic at 15 steps per second; starts from a standing
 car recorded in `work/indy500/*.jsonl`. Track edges, grass border and barriers are drawn
 from the rebuilt geometry. Car size on screen and lap timing are additions, not game logic.
+The car settings use the game's keys (`indy500/drive_setup.py`) and survive a restart; the
+panel shows tyre temperatures and wear. The units shown (psi, degrees F, gallons) are the
+readings described above. Checked without the window: 30000 random key presses and steps
+without an error; 10 s from rest on the straight reach 151 mph with boost 1 and 168 with
+boost 9.
 Checked without the window: the inverse used for drawing agrees with 2D01 within 2 units of
 `along` and 1 of lateral; steering left turns toward the infield; 20000 steps of random
 input without a stop of the rebuild (about 3300 steps per second).

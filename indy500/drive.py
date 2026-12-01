@@ -10,7 +10,11 @@ original does (see docs/indy500/notes.md).
 
 Keys:  arrows or A/D steer, Up/W/N throttle, Space/B/S brake, Down/X reverse (pedals at
        rest), C hold speed, R back to the start, P standing on the main straight,
-       G damage on/off, +/- zoom, Esc quit.
+       G damage on/off, PageUp/PageDown zoom, Esc quit.
+Setup: as in the game. F3 to F10 open a panel (the same key or Esc closes it); in it
+       . and , change, Space and Backspace choose, Enter refuels or mounts a new tyre.
+       1 to 9 turbo boost; the two keys right of 0 front anti-roll bar, the two right of P
+       rear bar. The settings are kept when the car is put back with R or P.
 """
 import json, sys, time, tkinter
 from math import cos, pi, sin
@@ -22,6 +26,8 @@ import engine as e
 import track as k
 import wall_response as w
 import world
+import settings as s
+from drive_setup import Setup, bar_position, boost_level, tyre_lines
 from fixed_math import DATA_SEGMENT, _table, cos_sin, signed
 from suspension import ALONG_LAP, LATERAL, TRACK_ANGLE, off_track
 from track_limits import LAP_LENGTH
@@ -61,10 +67,15 @@ class Car:
 
     def __init__(self, image):
         self.start = image
+        self.m, self.setup = None, Setup()
         self.reset()
 
     def reset(self, on_straight=False):
-        self.m = m = w.Memory(self.start)
+        old, self.m = self.m, w.Memory(self.start)
+        m = self.m
+        if old is not None:
+            self.setup.carry(old, m)
+            m.data[w.OPTIONS] = old.data[w.OPTIONS]
         for address in (w.VELOCITY_X, w.VELOCITY_Y, w.SPEED, w.YAW_RATE, w.IMPACT):
             m[address] = 0
         if on_straight:
@@ -107,14 +118,16 @@ class Car:
             f"speed    {m[w.SPEED] * MPH:6.1f} mph",
             f"gear     {m[e.GEAR] + 1:6d}",
             f"engine   {m[e.RPM]:6d} rpm",
-            f"fuel     {m[e.FUEL + 2]:6d}",
+            f"fuel     {m[e.FUEL + 2] / 32:6.1f} gal",
             f"steering {signed(m[w.STEERING]):6d}",
             f"lap      {m[ALONG_LAP] / LAP_LENGTH:6.1%}",
             f"lateral  {signed(m[LATERAL]):6d}",
             f"this lap {lap:>8}",
             f"last lap {last:>8}",
             f"damage   {'on' if m.data[w.OPTIONS] & w.DAMAGE_ENABLED else 'off':>6}",
-            *(f"  broken: {name}" for name in damaged)))
+            f"boost    {boost_level(m):6d}",
+            f"bars  front {bar_position(m, s.FRONT_BAR)} rear {bar_position(m, s.REAR_BAR)}",
+            *(f" broken: {name}" for name in damaged)))
 
 
 def edge_points(m):
@@ -169,7 +182,7 @@ class View:
         self.keys, self.releases = {}, {}
         self.root = tkinter.Tk()
         self.root.title("Rebuilt track")
-        self.canvas = tkinter.Canvas(self.root, width=1100, height=750, background="#2f6b2f",
+        self.canvas = tkinter.Canvas(self.root, width=1200, height=820, background="#2f6b2f",
                                      highlightthickness=0)
         self.canvas.pack(fill="both", expand=True)
         self.root.bind("<KeyPress>", self.press)
@@ -183,7 +196,10 @@ class View:
         name = event.keysym.lower()
         if name in self.releases:               # automatic repetition, not a real release
             self.root.after_cancel(self.releases.pop(name))
-        if name in SCANCODES:
+        if self.car.setup.key(self.car.m, name):
+            self.keys.pop(name, None)
+            self.draw()
+        elif name in SCANCODES:
             self.keys[name] = SCANCODES[name]
         elif name == "escape":
             self.root.destroy()
@@ -191,8 +207,8 @@ class View:
             self.car.reset(on_straight=name == "p")
         elif name == "g":
             self.car.m.data[w.OPTIONS] ^= w.DAMAGE_ENABLED
-        elif name in ("plus", "equal", "kp_add", "minus", "kp_subtract"):
-            factor = 0.8 if "minus" in name or "subtract" in name else 1.25
+        elif name in ("prior", "next", "kp_add", "kp_subtract"):
+            factor = 0.8 if name in ("next", "kp_subtract") else 1.25
             self.scale = min(max(self.scale * factor, 0.02), 1.5)
             self.draw_world()
 
@@ -259,6 +275,15 @@ class View:
             turn = signed(m[w.STEERING]) if wheel >= 2 else 0
             box(along, across, 18, 10, turn, fill="#ff9f1c" if broken else "#111111")
 
+    def box(self, x, y, anchor, text, colour="white"):
+        """Text on a dark background."""
+        shown = self.canvas.create_text(x, y, anchor=anchor, text=text, fill=colour,
+                                        font=("monospace", 9), tags="panel")
+        left, top, right, bottom = self.canvas.bbox(shown)
+        shade = self.canvas.create_rectangle(left - 8, top - 6, right + 8, bottom + 6,
+                                             fill="#1b1b1b", outline="", tags="panel")
+        self.canvas.tag_lower(shade, shown)
+
     def draw(self):
         canvas, m = self.canvas, self.car.m
         width, height = canvas.winfo_width(), canvas.winfo_height()
@@ -268,12 +293,8 @@ class View:
         self.offset = offset
         canvas.delete("car", "panel")
         self.draw_car(width / 2, height / 2)
-        report = canvas.create_text(16, 14, anchor="nw", text=self.car.report(),
-                                    fill="white", font=("monospace", 11), tags="panel")
-        left, top, right, bottom = canvas.bbox(report)
-        shade = canvas.create_rectangle(left - 8, top - 6, right + 8, bottom + 6,
-                                        fill="#1b1b1b", outline="", tags="panel")
-        canvas.tag_lower(shade, report)
+        self.box(16, 14, "nw", self.car.report())
+        self.box(width - 16, 180, "ne", "\n".join(tyre_lines(m)))
         # Map of the whole track
         small, centre = 0.008, (width - 140, 90)
         for edge in self.edges[:2]:
@@ -282,13 +303,17 @@ class View:
         dot = centre[0] + x * small, centre[1] + y * small
         canvas.create_oval(dot[0] - 4, dot[1] - 4, dot[0] + 4, dot[1] + 4, fill="red",
                            tags="panel")
+        panel = self.car.setup.text(m)
+        if panel:
+            self.box(width - 16, height - 40, "se", panel, "#ffd23f")
         text = self.car.error or (
             self.car.message if self.car.steps < self.car.message_until else "")
         canvas.create_text(width / 2, 40, text=text, fill="yellow",
                            font=("sans", 16, "bold"), tags="panel")
         canvas.create_text(width / 2, height - 14, fill="white", tags="panel",
                            text="arrows drive · Space brake · C hold · R start · P straight"
-                                " · G damage · +/- zoom · Esc quit")
+                                " · F3-F10 setup · 1-9 boost · G damage · PgUp/PgDn zoom"
+                                " · Esc quit")
 
     def tick(self):
         now = time.monotonic()
