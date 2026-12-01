@@ -28,7 +28,7 @@ def stop_at_end(uc, address, size, data):
 
 def note_sound(uc, address, size, data):
     if address == SOUND:
-        events.append(("sound", uc.reg_read(UC_X86_REG_BX)))
+        events.append(("panel", uc.reg_read(UC_X86_REG_BX)))
 
 
 machine.hook_add(UC_HOOK_CODE, stop_at_end)
@@ -85,7 +85,7 @@ def random_state(rng):
     for pedal in (c.THROTTLE, c.BRAKE):
         m[pedal] = rng.choice((0, rng.randrange(0x10000), rng.randrange(0, 0xC001, 0x2000),
                                0x400, 0x401, 0xBC00, 0xBC01, 0xC000, 0xFFFF))
-    m.data[c.SOUND_FLAGS] = rng.randrange(256)
+    m.data[c.PIT_FLAGS] = rng.randrange(256)
     m.data[w.DAMAGE_FLAGS] = rng.randrange(256) if rng.random() < 0.3 else 0
     return m
 

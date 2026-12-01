@@ -1,0 +1,222 @@
+"""Rebuilt logic: car settings, turbo boost, anti-roll bars and pit changes (0000:3AA0-4209).
+
+The keys of the game select a setting (F3 to F10, or the pit board) and change it. If the rules
+allow it at that moment, a change is stored and then applied to the car. The
+routines work on game variables in the data segment, so they are rebuilt as functions on a
+64 KB data image; the tyre compound tables are read from the user's own copy of the unpacked
+executable. Names are interpretations (see docs/indy500/notes.md).
+
+Wheels are in the order rear left, rear right, front left, front right.
+"""
+from dataclasses import dataclass
+
+import tyres as y
+from controls import PIT_FLAGS
+from engine import BOOST, FUEL, GEAR, RATIO, RATIOS
+from fixed_math import DATA_SEGMENT, _table, signed
+from motion import MASS
+from wall_response import DAMAGE_FLAGS
+
+SESSION = 0x9560                            # 0 practice, 1 qualifying, 2 race
+PRACTICE, QUALIFYING, RACE = 0, 1, 2
+SELECTED = 0x9851                           # item the keys act on
+FUEL_SETTING = 0x9796                       # 32 units per gallon
+FUEL_STEP, FUEL_FULL = 0xA0, 0x500
+EMPTY_MASS = 7500
+NO_DRIVE = 0x20
+STAGGER_SETTING, STAGGER = 0x984F, 0x984D
+TYRE_AIR = 0x963E                           # air temperature
+TYRE_START = 0x963C                         # temperature of a new tyre
+COMPOUND = 0x9648                           # plus RECORD_SIZE per wheel; 0 soft ... 2 hard
+COMPOUND_EXTRA, PRESSURE_SETTING = 0x0A, 0x16   # further fields of the tyre record
+NEW_WEAR = (700, 700, 850, 850)             # high word of the wear counter
+FRONT_HEATING = 0xB99A
+GEAR_SETTING = 0x9782                       # fourth gear ratio times 100
+OVERALL = (0x9788, 0x9786, 0x9784, GEAR_SETTING)    # first to fourth gear, times 100
+RATIO_DIVISORS = ((0x9784, 0xFAE1), (0x9786, 0xAB85), (0x9788, 0x6E14))
+RATIO_SCALE = 0x4AF
+FRONT_BAR, REAR_BAR = 0x9805, 0x9811        # anti-roll bars
+BAR_MIN, BAR_MAX, BAR_STEP = 0x400, 0x2000, 0x380
+
+_HEATING = _table(DATA_SEGMENT, 0x1516, 3, "H")
+_BEST = _table(DATA_SEGMENT, 0x151C, 3, "H")
+_REAR_EXTRA = _table(DATA_SEGMENT, 0x1522, 3, "H")
+_FRONT_EXTRA = _table(DATA_SEGMENT, 0x1528, 3, "H")
+
+# Items selected by F3 to F10 and on the pit board
+FUEL_ITEM, FRONT_WING, REAR_WING, STAGGER_ITEM, GEARS = 2, 3, 4, 9, 22
+RUBBER, PRESSURES, SHOCKS, CAMBER = (5, 6, 7, 8), (10, 11, 12, 13), (14, 15, 16, 17), \
+    (18, 19, 20, 21)
+PIT_FUEL, PIT_TYRES = 23, (24, 25, 26, 27)
+ITEM_WHEELS = (3, 1, 0, 2)                  # items go front right, rear right, rear left...
+
+
+@dataclass
+class Setting:
+    stored: int         # the value the keys change
+    applied: int        # the value the car uses, 0 if applying it does something else
+    step: int           # added by the "." key; the "," key subtracts it
+    low: int
+    high: int
+
+
+def _settings():
+    table = {FRONT_WING: Setting(0x9630, 0x962E, 0x17F, 0x1DF8, 0x35E8),
+             REAR_WING: Setting(0x962C, 0x962A, 0x31B, 0x2FF8, 0x61A8),
+             STAGGER_ITEM: Setting(STAGGER_SETTING, 0, 100, -1000, 1000),
+             GEARS: Setting(GEAR_SETTING, 0, 10, 280, 490)}
+    for item, wheel in zip(PRESSURES, ITEM_WHEELS):
+        address = y.record(wheel, PRESSURE_SETTING)
+        table[item] = Setting(address, 0, 0x200, 0x2800, 0x5000)
+    for item, stored, applied in zip(SHOCKS, (0x9800, 0x980C, 0x9807, 0x97FB),
+                                     (0x9802, 0x980E, 0x9809, 0x97FD)):
+        table[item] = Setting(stored, applied, 0x100, 0x7FF, 0xFFF)
+    for item, stored, applied, step in zip(CAMBER, (0x97F9, 0x97F1, 0x97ED, 0x97F5),
+                                           (0x97F7, 0x97EF, 0x97EB, 0x97F3),
+                                           (-0x20, 0x20, -0x20, 0x20)):
+        table[item] = Setting(stored, applied, step, -0x280, 0x80)
+    return table
+
+
+SETTINGS = _settings()
+
+
+def allowed(m, item):
+    """3BB4: whether the keys may act on an item.
+
+    Outside practice only in the pit box, and in a race no shocks, camber or gears.
+    """
+    if item < FUEL_ITEM or m[SESSION] == PRACTICE:
+        return True
+    if not m.data[PIT_FLAGS] & 1:
+        return False
+    return not (m[SESSION] == RACE and SHOCKS[0] <= item < PIT_FUEL)
+
+
+def suspension_sums(m):
+    """3AFA-3B5C: values the suspension uses, from the shocks and the anti-roll bars."""
+    left_front, right_front = m[0x97FD], m[0x9802]
+    left_rear, right_rear = m[0x9809], m[0x980E]
+    m[0x9813] = left_front + right_front + m[FRONT_BAR]
+    m[0x9815] = left_rear + right_rear + m[REAR_BAR]
+    m[0x981B] = m[0x9815] + m[0x9813]
+    m[0x9817] = left_rear + left_front
+    m[0x9819] = right_rear + right_front
+    m[0x981D] = m[0x9819] + m[0x9817]
+    m[0x9821] = y.divide(m[0x9817] << 15, m[0x981D])
+    m[0x981F] = y.divide(m[0x9813] << 15, m[0x981B])
+
+
+def apply_fuel(m):
+    """3C11: fill the tank to the setting; the car can drive again."""
+    m[FUEL + 2] = m[FUEL_SETTING]
+    m[MASS] = m[FUEL_SETTING] + EMPTY_MASS
+    m.data[DAMAGE_FLAGS] &= ~NO_DRIVE & 0xFF
+
+
+def apply_pressure(m, wheel):
+    """Set the pressure of a tyre from its setting and temperature."""
+    factor = y.record(wheel, y.PRESSURE_FACTOR)
+    m[factor] = m[y.record(wheel, PRESSURE_SETTING)]
+    m[y.record(wheel, y.PRESSURE)] = y.divide(
+        m[factor] * m[y.record(wheel, y.TEMPERATURES[1])], m[TYRE_AIR])
+
+
+def new_tyre(m, wheel):
+    """3E82-3FC5: mount a new tyre of the chosen compound."""
+    index = signed(m[COMPOUND + y.RECORD_SIZE * wheel])
+    if not 0 <= index < len(_BEST):
+        raise OverflowError("outside the compound tables")
+    rear = wheel < 2
+    heating = _HEATING[index]
+    if not rear:
+        heating = (heating * FRONT_HEATING >> 16) << 1
+    m[y.record(wheel, y.HEATING)] = heating
+    m[y.record(wheel, y.BEST_TEMPERATURE)] = _BEST[index]
+    m[y.record(wheel, COMPOUND_EXTRA)] = (_REAR_EXTRA if rear else _FRONT_EXTRA)[index]
+    if rear:
+        m[STAGGER] = m[STAGGER_SETTING]     # the stagger changes with a rear tyre
+    m[y.record(wheel, y.WEAR)] = 0
+    m[y.record(wheel, y.WEAR) + 2] = NEW_WEAR[wheel]
+    m.data[DAMAGE_FLAGS] &= ~(1 << wheel) & 0xFF
+    for field in y.TEMPERATURES:
+        m[y.record(wheel, field)] = m[TYRE_START]
+    apply_pressure(m, wheel)
+
+
+def apply_gears(m):
+    """419A-4209: the four ratios from the fourth gear setting."""
+    for target, divisor in RATIO_DIVISORS:
+        m[target] = y.divide(m[GEAR_SETTING] << 16, divisor)
+    for gear in (3, 2, 1, 0):
+        m[RATIOS + 2 * gear] = y.divide(m[OVERALL[gear]] << 16, RATIO_SCALE)
+    m[RATIO] = m[(RATIOS + 2 * m[GEAR]) & 0xFFFF]
+
+
+def apply(m, item):
+    """What follows a change of a setting."""
+    if item in (FUEL_ITEM, PIT_FUEL):
+        apply_fuel(m)
+    elif item in RUBBER:
+        new_tyre(m, ITEM_WHEELS[item - RUBBER[0]])
+    elif item in PRESSURES:
+        apply_pressure(m, ITEM_WHEELS[item - PRESSURES[0]])
+    elif item == GEARS:
+        apply_gears(m)
+    elif item in SETTINGS and SETTINGS[item].applied:
+        m[SETTINGS[item].applied] = m[SETTINGS[item].stored]
+        if item in SHOCKS:
+            suspension_sums(m)
+
+
+def change(m, direction):
+    """The "." (direction 1) and "," (direction -1) keys on the selected item."""
+    item = m[SELECTED]
+    if not allowed(m, item):                # the keys do nothing at all
+        return
+    if item in (FUEL_ITEM, PIT_FUEL):
+        value = (m[FUEL_SETTING] + direction * FUEL_STEP) & 0xFFFF
+        if direction > 0:
+            value = min(value, FUEL_FULL)
+        m[FUEL_SETTING] = value or FUEL_STEP
+    elif item in RUBBER:
+        address = COMPOUND + y.RECORD_SIZE * ITEM_WHEELS[item - RUBBER[0]]
+        value = (m[address] + direction) & 0xFFFF
+        if direction > 0 and value == len(_BEST) or direction < 0 and value & 0x8000:
+            value = (value - direction) & 0xFFFF
+        m[address] = value
+    elif item in (FRONT_WING, REAR_WING):  # these stop only exactly at the limit
+        s = SETTINGS[item]
+        if m[s.stored] != (s.high if direction > 0 else s.low):
+            m.add(s.stored, direction * s.step)
+    elif item in SETTINGS:
+        s = SETTINGS[item]
+        step = direction * s.step
+        value = signed(m[s.stored] + step)
+        m[s.stored] = min(value, s.high) if step > 0 else max(value, s.low)
+    else:
+        return                              # no setting on this item
+    apply(m, item)
+
+
+def confirm(m):
+    """The Enter key: refuel, or mount new tyres."""
+    item = m[SELECTED]
+    if not allowed(m, item):
+        return
+    if item in (FUEL_ITEM, PIT_FUEL) or item in RUBBER:
+        apply(m, item)
+    elif item in PIT_TYRES:
+        new_tyre(m, ITEM_WHEELS[item - PIT_TYRES[0]])
+
+
+def turbo_boost(m, key):
+    """3AA0: keys 1 to 9."""
+    m[BOOST] = 0xBFFF + (key - 1) * 0x800
+
+
+def anti_roll_bar(m, bar, direction):
+    """3AB6-3AF9: stiffen (1) or soften (-1) FRONT_BAR or REAR_BAR."""
+    if m[bar] != (BAR_MAX if direction > 0 else BAR_MIN):
+        m.add(bar, direction * BAR_STEP)
+    suspension_sums(m)

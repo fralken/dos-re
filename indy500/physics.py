@@ -18,7 +18,7 @@ from wheel_slip import wheel_slip
 def physics_step(m, keys):
     """Advance the car by one step with the given keys held.
 
-    Return the calls the original makes along the way, as ("event", n) or ("sound", n).
+    Return the calls the original makes along the way, as ("event", n) or ("panel", n).
     """
     calls = controls(m, keys)
     air_and_slope(m)

@@ -150,6 +150,51 @@ a 2.5 mile lap, so one unit of `along` would be 1/3 ft.
   earlier: the road also slopes along the track where the banking changes.
 - `95C8` is copied with x and y to `9586`-`958A`, probably the camera position.
 
+## Car settings and pit changes 0000:3AA0-4209 (`indy500/settings.py`), status `verified`
+Keys go through tables in the data segment: `1562` item opened by F1-F10 and by 3B89 with
+45h (item 23, the pit board: the call made when braking in the pit, formerly read as a
+sound), `156D`/`1589` next and previous component, `1436` Enter, `14A6` ".", `14DE` ",",
+`146E` apply. `9851` selected item, `9560` 0 practice, 1 qualifying, 2 race, `9855` bit 0
+standing in the pit box, `9854` redraw request.
+- 3BB4, for every key: outside practice only in the pit box; in a race never items 14-22.
+- Items, wheels in the order front right, rear right, rear left, front left:
+  2 fuel (`9796`, steps of 5 gallons up to 40; applying sets the tank, mass = fuel + 7500
+  and clears damage bit 20h); 3/4 front/rear wing (`9630`/`962C`, 17 positions);
+  5-8 tyre compound (`9648` + 24h per wheel, 0 soft - 2 hard; a change mounts a new tyre);
+  9 stagger (`984F`, +/-1000 in steps of 100, takes effect when a rear tyre is mounted);
+  10-13 pressure (record + 16h, 512 units per psi if the 20-40 limits are psi);
+  14-17 shocks (7FFh-FFFh); 18-21 camber (-280h to 80h); 22 gears (`9782` = fourth ratio
+  * 100, 2.80-4.90; the other three follow in fixed proportions); 23 pit fuel; 24-27 pit
+  tyres (Enter).
+- New tyre: compound tables `1516` (heating, front scaled by B99Ah), `151C` (best
+  temperature: 239, 249, 259 F), `1522`/`1528` (rear/front, record + 0Ah, use unknown),
+  wear 700 rear or 850 front, temperature `963C`, pressure = setting * temperature / air.
+- Keys 1-9: boost `984B` = BFFFh + 800h per step. Anti-roll bars `9805`/`9811`: 9 positions
+  400h-2000h. Shocks and bars feed the suspension sums (3AFA).
+
+Compared in Unicorn (`indy500/test_settings.py`): 200000 key presses, whole data segment:
+191961 identical, 5025 divide faults in both, 3014 not compared (compound outside its
+table). 27 of 28 planted errors detected; the other (front heating factor + 1) gives the
+same three values.
+
+Session `live21` (practice, in the pit box, log `work/indy500/live21-settings.jsonl`,
+`indy500/live_settings.py`): 96 key presses, 94 identical in every byte compared. In one of
+the other two only the counter `9865` differed. The other spans a whole step (534203
+cycles): the "," on item 7 plus a "." probably handled in between, whose return was taken
+for the first one; rebuilding both keys leaves only bytes written by the step. The script
+now also compares the stack pointer. Covered: items 2, 5-22, all boost and anti-roll bar
+keys, Enter on items 2, 5 and 9.
+
+Session `live22` (log `work/indy500/live22-settings.jsonl`): 48 key presses, 43 identical;
+wings and pit board in practice (items 3, 4, 23-27), and items 3, 14, 15 in qualifying out
+of the pit, where nothing changed, as rebuilt. In four of the five others only `9865`
+differed; Enter on item 24 spans several steps (2517426 cycles, item already moved on) and
+the differing bytes are ones the steps update. Not covered live: race, qualifying in the
+pit, Enter on item 23.
+
+Spice86 uses F4 for its own window (reset of the time multiplier), so the game does not
+receive it from the keyboard; it can be sent with the MCP tool `send_keyboard_key`.
+
 ## Manual and command card (the user's copies, `work/indy500/manual/`, never committed)
 They say what to look for; a behaviour counts as confirmed only from the code and the game.
 
@@ -159,10 +204,12 @@ Values that agree with the rebuild (arithmetic on a state recorded in play):
 - Fuel: 40 gallon tank, fuel high word about 1280, so 32 units per gallon.
 - Tyre temperatures: (degrees F + 460) * 32. Air 17184 = 77 F; best temperatures 22368
   and 22688 = 239 F and 249 F (soft 240, medium 250, hard 260; too hot from 300 = 24320).
-- Gear ratios `979E`: about ratio * 6727; the four words are in the proportions of the
-  ratios 9.06, 5.82, 3.97, 3.90 shown in the manual.
+- Gear ratios `979E`: ratio * 100 * 65536 / 1199 (see the settings below); the first three
+  words keep the proportions of the ratios shown in the manual's example screen.
 - Cruise control (C) is cancelled by brake, throttle and wall contact, as rebuilt; Ctrl-S
-  changes the sound setting, which explains why S brakes only without Ctrl.
+  changes the sound setting, which explains why S brakes only without Ctrl. Observed by
+  the user in the game: it cycles LOW, OFF, ON (the card lists sound on, engine off and
+  sound off; LOW is probably engine off).
 - Collisions damage the car only in the 60 and 200 lap races (bit 1 of `985B`).
 - The pit is marked between two lines by the left pit wall: matches the check at 32D1.
 
@@ -589,8 +636,8 @@ states recorded in play and continuing each run from its own result: 100 runs of
 and 1662 runs of 20 steps, all 53240 steps identical in the whole data segment and in the
 calls to 4F52 and 3B89 (replaced by `ret`). Between steps nothing else ran, so the track
 position stayed fixed. Four planted errors (a block dropped, blocks swapped, calls lost)
-were all detected. Calls seen: events 4, 8, 1Ch (tank emptied on purpose) and sound 45h;
-not 20h or 24h.
+were all detected. Calls seen: events 4, 8, 1Ch (tank emptied on purpose) and call 45h of 3B89
+(the pit board); not 20h or 24h.
 Comparison in Spice86 (`indy500/live_physics.py`, session `live18`, 39 bursts of 5
 consecutive steps): 190 steps identical, 5 discarded, no difference in any byte compared,
 written by the step or not. Covered: speed 0-15000, four gears, 15 steps off the asphalt,

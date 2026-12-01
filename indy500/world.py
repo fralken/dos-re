@@ -6,7 +6,7 @@ does between a contact and the direction of the road (the call of 0000:C8D1, not
 and the branch taken when byte 0272 is 1.
 """
 from barriers import PREVIOUS_ALONG, PREVIOUS_LATERAL, collisions
-from controls import HOLD_SPEED, SOUND_FLAGS
+from controls import HOLD_SPEED, PIT_FLAGS
 from physics import physics_step
 from suspension import ALONG_LAP, LATERAL
 from track import track_direction
@@ -20,7 +20,7 @@ def after_motion(m):
     """2CCC-2D00: report a damaged car that has almost stopped; keep the old position."""
     events = []
     damage = m.data[DAMAGE_FLAGS]
-    if m[SPEED] < STALL_SPEED and damage and (damage & 0x1F or not m.data[SOUND_FLAGS] & 1):
+    if m[SPEED] < STALL_SPEED and damage and (damage & 0x1F or not m.data[PIT_FLAGS] & 1):
         events.append(STALL_EVENT)
     m[PREVIOUS_ALONG], m[PREVIOUS_LATERAL] = m[ALONG_LAP], m[LATERAL]
     m[IMPACT] = 0

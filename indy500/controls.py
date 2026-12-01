@@ -27,13 +27,13 @@ KEYS_MODE, SECOND_MODE, THIRD_MODE = 1, 2, 3
 STEERING_AXIS, PEDAL_AXIS, OTHER_AXIS = 0x9889, 0x988B, 0x9886
 BUTTONS_A, BUTTONS_B = 0x9888, 0x9891       # bytes
 HOLD_SPEED, PREVIOUS_HOLD = 0x983D, 0x983F  # 0 = off
-SOUND_FLAGS, SOUND_MARK = 0x9855, 0x9854    # bytes
+PIT_FLAGS, REDRAW_MARK = 0x9855, 0x9854     # bytes; flag bit 0: standing in the pit box
 STEERING_LIMIT = 0xC80
 HOLD_MARGIN = 0x28
 PEDAL_PRESS, PEDAL_RELEASE, PEDAL_FULL = 0x4000, 0x2000, 0xE000
 HOLD_RISE, HOLD_FALL, HOLD_CEILING = 0x800, 0x400, 0xC400
 NO_DRIVE = 0x20
-BRAKE_SOUND = ("sound", 0x45)               # call of 3B89
+PIT_BOARD = ("panel", 0x45)                 # call of 3B89: show the pit board
 HOLD_OFF_EVENT, HOLD_ON_EVENT = ("event", 4), ("event", 8)     # calls of 4F52
 
 
@@ -95,9 +95,9 @@ def pedals(m, keys):
         events = []
         m[HOLD_SPEED] = m[THROTTLE] = 0
         press(m, BRAKE)
-        if m.data[SOUND_FLAGS] & 1:
-            events.append(BRAKE_SOUND)
-            m.data[SOUND_MARK] = 0xFF
+        if m.data[PIT_FLAGS] & 1:
+            events.append(PIT_BOARD)
+            m.data[REDRAW_MARK] = 0xFF
         release(m, BRAKE)
         return events
     release(m, BRAKE)

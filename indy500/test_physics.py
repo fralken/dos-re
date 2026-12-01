@@ -33,7 +33,7 @@ def stop_at_end(uc, address, size, data):
 
 def note_sound(uc, address, size, data):
     if address == SOUND:
-        events.append(("sound", uc.reg_read(UC_X86_REG_BX)))
+        events.append(("panel", uc.reg_read(UC_X86_REG_BX)))
 
 
 def recorded_states():
