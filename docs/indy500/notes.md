@@ -150,6 +150,44 @@ a 2.5 mile lap, so one unit of `along` would be 1/3 ft.
   earlier: the road also slopes along the track where the banking changes.
 - `95C8` is copied with x and y to `9586`-`958A`, probably the camera position.
 
+## Laps, pit box, qualifying and session start (`indy500/laps.py`, `session.py`), status `verified` except as noted
+Times in hundredths of a second, speeds in hundredths of a mile per hour.
+- 312F-31B4, every step: lap time `95A6` gains 10 in two steps of three (capped display at
+  2:59.99 = 464Fh), session time `95AC` in tenths, shown digits at `95B0`.
+- 31B5-32CB: a lap counts when `along` crosses 6931 forward and the previous crossing was
+  forward too; otherwise the timer restarts. The time is interpolated at the line (7 per
+  full step). Speed = 90000000 / time (3761, 2.5 miles); last `95A0`, best `95A2`.
+- Qualifying (`9560` = 1): the average of the laps after the first is kept; at the fifth
+  count (four timed laps) 7AC4 ranks it and the standings open (3B89 with 3Ch).
+- 7AC4: the 32 other cars have fixed qualifying speeds, 195.32 mph + 1.04 mph each, up to
+  227.56; the player is inserted before the first faster one; grid place in `9A54`.
+  Car records of 44h bytes from `9A5A` (player), linked by +3Ah/+3Ch, speed at +3Eh.
+- 32CC-3352: standing (speed 0) with lateral below 75 and `along` 6931-7079 is the pit box:
+  `9855` = FFh, lap count cleared, a qualifying attempt is lost; the pit board opens on
+  arrival and closes on leaving.
+- 38A1-3A68, start of a session: position and speed from the player record (qualifying:
+  along 930, lateral 520, speed 15000), timers cleared, gear chosen for the speed, healthy
+  engine, fuel to the setting, new tyres at 149 F in practice and 229 F otherwise, damage
+  on in qualifying (`985B` = 2), off in practice; the race value is set elsewhere.
+
+Compared in Unicorn (`indy500/test_laps.py`, whole data segment and 3B89 calls, replaced
+by `ret`): 95974 single steps identical (4026 divide faults in both), 10000 qualifying
+results, 49950 session starts (50 outside a table), and 126800 chained steps with 129
+completed qualifying attempts. 38 of 39 planted errors detected; the other cannot change
+the result.
+
+Session `live23` (log `work/indy500/live23-laps.jsonl`, `indy500/live_laps.py`), every byte
+the rebuild writes in 9540-A31F: 414 of 418 sampled passes identical; the other four span
+more than one step and match exactly when the rebuild is applied two or three times. All
+identical: 4 crossings (practice: first lap counted, a lap of 77.21 s giving 116.56 mph, a
+backward crossing; qualifying: first crossing), 5 changes of the pit box flag, 4 session
+starts (3 practice, 1 qualifying). The only other change seen across these events is
+`9851`, written by 3B89. Compared live only in Unicorn, status `hypothesized`: qualifying
+average, completion and ranking (7AC4), losing an attempt in the box, anything in a race.
+
+Between samples the game clock advanced 0.23 s per second of real time (this machine, GUI,
+breakpoints active; cause not determined).
+
 ## Car settings and pit changes 0000:3AA0-4209 (`indy500/settings.py`), status `verified`
 Keys go through tables in the data segment: `1562` item opened by F1-F10 and by 3B89 with
 45h (item 23, the pit board: the call made when braking in the pit, formerly read as a
@@ -167,8 +205,8 @@ standing in the pit box, `9854` redraw request.
   * 100, 2.80-4.90; the other three follow in fixed proportions); 23 pit fuel; 24-27 pit
   tyres (Enter).
 - New tyre: compound tables `1516` (heating, front scaled by B99Ah), `151C` (best
-  temperature: 239, 249, 259 F), `1522`/`1528` (rear/front, record + 0Ah, use unknown),
-  wear 700 rear or 850 front, temperature `963C`, pressure = setting * temperature / air.
+  temperature: 239, 249, 259 F), `1522`/`1528` (rear/front, record + 0Ah = `9654` onwards, the base grip limit of
+  the wheel, read by the wheel slip, engine and tyre force blocks), wear 700 rear or 850 front, temperature `963C`, pressure = setting * temperature / air.
 - Keys 1-9: boost `984B` = BFFFh + 800h per step. Anti-roll bars `9805`/`9811`: 9 positions
   400h-2000h. Shocks and bars feed the suspension sums (3AFA).
 
@@ -233,7 +271,8 @@ To look for in the code:
   loses the PIT reload `13EC` at each interrupt and gains 4DAEh (19886, 60.0 Hz) on borrow.
 - Each tick decrements `15A5`; at zero it enters 11F0, which starts a step at 1209. The
   step sets `15A5` = 4: a new step every 4 ticks, **15 per second**, deferred while
-  `986C` bit 0 is set. Rendering is interrupted by the next step; `9584` counts the steps.
+  `986C` bit 0 is set. Rendering is interrupted by the next step; `9584` was first read as
+  a step count, but in `live23` it is 1 in 414 samples and 2 in four: meaning open.
 - Consistent with this: fuel, mass and temperature are updated every 15 steps (1 s).
 - Plane position unit: half a unit of `along`, so 1/6 ft. Position advances by
   speed / 128 units per step: mph = speed * 15 * 3600 / (128 * 6 * 5280); speed 15289
