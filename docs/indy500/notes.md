@@ -220,6 +220,45 @@ a change of behaviour at a lap. Not covered live: the finishing flag and the lap
 counter reaching zero, the player leading, an overtake involving the player, the overtake
 at the line (87AF), qualifying and practice. Status `verified` for what was covered.
 
+## Driving behaviour of the other cars 0000:8A66-8C33, 910E, 9200, 93F4, 6056 (`indy500/behaviour.py`), status `verified` within the limits below
+Each car follows one of three lanes (lateral tables SS:53B0, 561C, 5888 indexed by the
+distance round the lap in steps of 128; limits SS:5AF4, 5D60). Per call (four cars a step):
+- Every 16 calls (`+35h`) a chance of an incident: a random number (`6056`: a lagged
+  additive generator over the words 98A0-990D, indexes 990E and 9910) at most 2, or 18 in the
+  stretches flagged by the byte at SS:5FCC (255 for blocks of 256 units of distance 27-42,
+  51-65, 105-119 and 128-143: the corners and the ends of the straights; 0 elsewhere), in
+  65536. An incident adds a random amount to the lean rate and goes on to 9C68 and the
+  behaviour 9614 (not rebuilt).
+- 910E: free range of lateral positions `9A42`-`9A44` from the cars within 180 units behind
+  (the previous in the list, three at most) and the lanes blocked by cars within 180 ahead
+  (target within 340h of a lane); a crashed car (behaviour 9614) is ignored; cars farther than
+  90 count only if they close in. 9200: pressure from behind on each lane (cars within 1000,
+  `9A3A`/`9A3C`/`9A3E` for lanes 0, 2, 4, at most 708h). `+12h` acceleration = base (`+22h`)
+  minus the laps counter minus the pressure of the chosen lane.
+- The lane is kept or changed by a table of masks at DS:2C05, 2C0B, 2C11 (the wanted lane
+  `+20h`, then the middle one, then 0 or 4 chosen by a random number); the target is the
+  lane's lateral unless outside the free range, then the nearest lane to the edge.
+
+Compared in Unicorn (`indy500/test_behaviour.py`, whole data segment, the returned lateral
+position and the incident): 20000 situations (4886 incidents, 1380 with no room) identical.
+37 planted errors: 29 detected, the 8 others change nothing (a limit written with an equal
+value, odd values never compared with an even constant, a tie between lanes with distinct
+lateral positions).
+
+Session `live25` (a 10 lap race, 18 minutes, log `work/indy500/live25-behaviour.jsonl`,
+`indy500/live_behaviour.py`): 2520 calls caught at their start and end, every byte the
+rebuild writes plus the returned lateral position. 2465 identical. Of the 55 others, 50 span
+two calls of the behaviour (the car counters of two cars changed; the exit taken was the
+next call's): the first call's own bytes agree and the rest belongs to the second car. The
+Unicorn run of the original on the same starting state gives the rebuild's answer in the
+cases tried (8 of 8). Five are unexplained: memory identical, only the value returned in AX
+differs (small lateral values, 624 to 4880, toward the infield); four of them are cars
+already in the behaviour 8C8F (finished cars; it jumps to 8A66 at 8CA4 when the distance is
+at least 2F2Bh and goes on elsewhere otherwise) and one a car in 8A66 itself. To be settled
+when 8C8F is studied. No incident was caught (about 2% of the calls were sampled). Status
+`verified` for the lane choice, traffic and pressure in 8A66; the incident part is
+compared only in Unicorn.
+
 ## Car settings and pit changes 0000:3AA0-4209 (`indy500/settings.py`), status `verified`
 Keys go through tables in the data segment: `1562` item opened by F1-F10 and by 3B89 with
 45h (item 23, the pit board: the call made when braking in the pit, formerly read as a
