@@ -11,7 +11,8 @@ from fixed_math import signed
 PANELS = {"f3": ("FUEL", (s.FUEL_ITEM,)), "f4": ("WINGS", (s.FRONT_WING, s.REAR_WING)),
           "f5": ("RUBBER", s.RUBBER), "f6": ("STAGGER", (s.STAGGER_ITEM,)),
           "f7": ("PRESSURES", s.PRESSURES), "f8": ("SHOCKS", s.SHOCKS),
-          "f9": ("CAMBER", s.CAMBER), "f10": ("GEARS", (s.GEARS,))}
+          "f9": ("CAMBER", s.CAMBER), "f10": ("GEARS", (s.GEARS,)),
+          "pit": ("PIT BOARD", (s.PIT_FUEL, *s.PIT_TYRES))}      # not a key: opens by itself
 WHEEL_NAMES = ("rear left", "rear right", "front left", "front right")
 COMPOUNDS = ("soft", "medium", "hard")
 # Keys for the anti-roll bars, with the characters of an Italian keyboard in the same place
@@ -56,11 +57,23 @@ class Setup:
     def item(self):
         return PANELS[self.panel][1][self.index]
 
+    def open_pit(self, m):
+        """Show the pit board, as the game does when the car stands or brakes in its box."""
+        if self.panel != "pit":
+            self.panel, self.index = "pit", 0
+            m[s.SELECTED] = self.item
+
+    def close_pit(self):
+        if self.panel == "pit":
+            self.panel = None
+
     def key(self, m, name):
         """Handle a key; return False if it is not a settings key."""
         if name in PANELS:
             self.panel = None if self.panel == name else name
             self.index = 0
+            if self.panel:
+                m[s.SELECTED] = self.item
         elif name in "123456789" and len(name) == 1:
             s.turbo_boost(m, int(name))
             self.changed.add(BOOST)
@@ -72,13 +85,17 @@ class Setup:
         elif name in ("space", "backspace"):
             step = 1 if name == "space" else -1
             self.index = (self.index + step) % len(PANELS[self.panel][1])
+            m[s.SELECTED] = self.item
         elif name in ("period", "comma", "return", "kp_enter"):
             m[s.SELECTED] = self.item
             if name in ("period", "comma"):
                 s.change(m, 1 if name == "period" else -1)
             else:
                 s.confirm(m)
-            self.changed.add(self.item)
+            if self.item == s.PIT_FUEL:
+                self.changed.add(s.FUEL_ITEM)
+            elif self.item not in s.PIT_TYRES:      # a restart mounts new tyres anyway
+                self.changed.add(self.item)
         elif name == "escape":
             self.panel = None
         else:
@@ -117,15 +134,24 @@ class Setup:
         for position, item in enumerate(items):
             mark = ">" if position == self.index else " "
             lines.append(f"{mark} {self.describe(m, item)}")
+        if not s.allowed(m, self.item):
+            race = m[s.SESSION] == s.RACE and m.data[s.PIT_FLAGS] & 1
+            lines.append("(not in a race)" if race else "(only in the pit box)")
         lines.append(". more   , less   Esc close")
         if len(items) > 1:
             lines.append("Space/Backspace choose")
+        if self.panel == "pit":
+            lines.append("Enter refuel / new tyre")
         if title in ("FUEL", "RUBBER"):
             lines.append("Enter " + ("refuel" if title == "FUEL" else "new tyre"))
         return "\n".join(lines)
 
     def describe(self, m, item):
-        if item == s.FUEL_ITEM:
+        if item in s.PIT_TYRES:
+            wheel = s.ITEM_WHEELS[item - s.PIT_TYRES[0]]
+            left = signed(m[y.record(wheel, y.WEAR) + 2]) / s.NEW_WEAR[wheel]
+            return f"{WHEEL_NAMES[wheel]:<12}tyre {max(left, 0):.0%} left"
+        if item in (s.FUEL_ITEM, s.PIT_FUEL):
             return (f"fill to {m[s.FUEL_SETTING] / 32:.0f} gallons "
                     f"(now {m[e.FUEL + 2] / 32:.1f})")
         if item in s.RUBBER:

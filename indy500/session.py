@@ -25,6 +25,7 @@ RECORD_ALONG, RECORD_LATERAL, RECORD_SPEED = 0x06, 0x08, 0x0C
 ALONG_ORIGIN = 0x1B12       # records measure the lap backwards from here
 TIME_FACTOR = 0x40A5        # from a distance to the time already spent in the lap
 QUALIFYING_RECORD = (0x1770, 0x2080, 0x3A98)    # along, lateral, speed (7C95)
+PRACTICE_RECORD = (0x9A65, 0x0270, 0)           # in the pit box (seen in play)
 COLD_TYRE, WARM_TYRE = 0x4C20, 0x5620
 ENGINE_TEMPERATURE, ENGINE_HEALTH = 0x978C, 0x978E
 COLD_ENGINE, FULL_HEALTH = 0x5380, (0x0000, 0x0096)

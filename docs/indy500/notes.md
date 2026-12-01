@@ -282,7 +282,7 @@ To look for in the code:
 ## Driving program (`indy500/drive.py`)
 Top-down view driving only the rebuilt logic at 15 steps per second; starts from a standing
 car recorded in `work/indy500/*.jsonl`. Track edges, grass border and barriers are drawn
-from the rebuilt geometry. Car size on screen and lap timing are additions, not game logic.
+from the rebuilt geometry. Car size on screen is an addition, not game logic.
 The car settings use the game's keys (`indy500/drive_setup.py`) and survive a restart; the
 panel shows tyre temperatures and wear. The units shown (psi, degrees F, gallons) are the
 readings described above. Checked without the window: 30000 random key presses and steps
@@ -296,12 +296,23 @@ look narrow seen from above, which is hard to judge from the cockpit). The line 
 `along` 0 is not the finish line: in the game it lies past the middle of the main straight,
 at the scoring tower.
 
-Lap counting (31BA-32CB, read in the code, status `hypothesized`): a lap is counted when
+Sessions (`session.py`, `laps.py`): practice starts in the pit box, qualifying from its
+rolling start; lap times, qualifying average and ranking and the pit box are the rebuilt
+ones, and the pit board opens on the calls of 3B89. Additions: the plane position at a
+start (7B25 not rebuilt; the drawing inverse gives the four positions recorded in `live23`
+exactly), the practice start on the straight (P), the result box. `laps_and_pit` runs after
+`world_step`: 30B2-312E, between the two in the original, writes only 9586-9590 and 9596
+(read in the code). Checked without the window: pit board, fuel change kept over a restart,
+panels locked outside the box in qualifying, and a whole qualifying attempt by a simple
+automatic driver (average 1:44.49, place 33).
+User report after driving the version with sessions: it works.
+
+Lap counting (31BA-32CB, see the laps section above): a lap is counted when
 `along` crosses 1B13h = 6931 going forward (previous and current at least 1000), 70% of the
 main straight, which agrees with the report; `959C` counts the laps and the crossing time
-is interpolated. `drive.py` draws the line there and times its laps on it. Next to it,
-32D1-32F6: standing with lateral below 75 and `along` 6930-7080 sets `9855` = FFh,
-probably the pit box.
+is interpolated. `drive.py` draws the line there. Next to it,
+32D1-32F6: standing with lateral below 75 and `along` 6931-7079 is the pit box
+(`9855` = FFh).
 
 ## Barriers and collisions 0000:2EAE-2FAF, 4647-4778 (`indy500/barriers.py`), status `verified`
 Order after the position (2D01): lateral limits, then the barriers; a contact calls 44E0
