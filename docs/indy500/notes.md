@@ -188,6 +188,38 @@ average, completion and ranking (7AC4), losing an attempt in the box, anything i
 Between samples the game clock advanced 0.23 s per second of real time (this machine, GUI,
 breakpoints active; cause not determined).
 
+## The other cars 0000:8732 (`indy500/cars.py`), movement and order status `verified` within the limits below
+Records of 44h bytes from `9A5A` (the player) for 33 cars. +0/+2 circular list by distance,
++36/+38 race order (behind/ahead), head `9A50`; +4 laps left; +5..+7 position counting down
+(+6 is the distance to the line); +8 lateral * 16; +0Ah lean and +10h its rate; +0Ch speed;
++0Eh lateral speed, +28h its rate; +12h acceleration, +14h and +16h drag factors; +18h bit 0
+finished; +1Bh laps until the behaviour changes; +1Ch time at the line, +40h and +42h gap in
+time and laps to the leader; +24h target lateral; +26h behaviour routine; +2Ch laps done.
+Player race place `9A52`; gaps shown `9A48`-`9A4D`, shown car `15DC`.
+- 8732, every step: 92DB; 8735-875E moves every car (no tyre physics); a car passing the
+  line (8655-872A) is timed, loses a lap to go and may change behaviour; 8764-888A keep both
+  lists in order; then, not rebuilt, 96D5 and 981A for the cars in the list at `99AC`, 985E
+  (unless byte 0272 is 1), 89BA for 4 cars a step in rotation (`9A30`), 88E5 for the player
+  record, 9D63.
+- 89BA calls the behaviour of the car, which returns the target lateral, then 89BF-8A65
+  steer toward it and update the speed. The player record's behaviour: 8918.
+- Behaviours seen assigned: 8A66 driving (chooses among three lines at SS:53B0, 561C,
+  5888, avoiding occupied ones), 8C8F, 8F0A, 8918, 910C, 9614. Not rebuilt.
+
+Compared in Unicorn (`indy500/test_cars.py`, whole data segment): 5000 single movements,
+3000 chained steps, 25000 steering calls, all identical; all 18 planted errors detected.
+
+Session `live24` (a race, 11 minutes, log `work/indy500/live24-cars.jsonl`,
+`indy500/live_cars.py`), every byte the rebuild writes: 266 movement passes, 1084 steering
+calls, 89 laps completed (87 by other cars, 2 by the player) and 58 changes of
+race order, all identical except six that span more than one step (the exit was taken from
+a later pass): five movement passes (800000-930000 cycles) and one lap (4 million cycles). In the
+five, applying the rebuild twice leaves differences only in fields the steering changes in
+between (position, lateral, lateral speed, lean), so they are explained, not proved. Seen once:
+a change of behaviour at a lap. Not covered live: the finishing flag and the laps-left
+counter reaching zero, the player leading, an overtake involving the player, the overtake
+at the line (87AF), qualifying and practice. Status `verified` for what was covered.
+
 ## Car settings and pit changes 0000:3AA0-4209 (`indy500/settings.py`), status `verified`
 Keys go through tables in the data segment: `1562` item opened by F1-F10 and by 3B89 with
 45h (item 23, the pit board: the call made when braking in the pit, formerly read as a
