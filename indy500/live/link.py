@@ -9,6 +9,16 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parents[2] / "scripts"))
 from spice86_client import call, set_breakpoints, stopped_at, words  # noqa: E402
 
+
+def release():
+    """Take the breakpoints off and let the game run: a script must never leave it stopped."""
+    try:
+        call("clear_breakpoints")
+        call("resume_emulator")
+    except OSError:
+        pass
+
+
 from indy500.sim.fixed_math import DATA_SEGMENT, _table  # noqa: E402
 
 __all__ = ["BASE_IMAGE", "CS", "Written", "call", "set_breakpoints", "stopped_at", "words"]

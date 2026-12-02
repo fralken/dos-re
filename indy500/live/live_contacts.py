@@ -13,9 +13,9 @@ from urllib.error import URLError
 
 from indy500.sim import crash as k
 from indy500.sim import wall_response as w
-from indy500.live.link import BASE_IMAGE, CS, Written, call, set_breakpoints, stopped_at
+from indy500.live.link import BASE_IMAGE, CS, Written, call, release, set_breakpoints, stopped_at
 
-BLOCKS = ((0x9540, 0xA320 - 0x9540),)
+BLOCKS = tuple((start, 0x1000) for start in range(0, 0x10000, 0x1000))   # the whole data segment
 ENTRIES = (0x9AA0, 0x9AB8)
 POLL = 0.02
 
@@ -60,6 +60,10 @@ def main():
             watch(log, seen)
         except (URLError, ConnectionError, http.client.HTTPException):
             print("emulator closed:", dict(seen))
+        except OSError as error:                # a timeout: the emulator was too busy
+            print("stopped:", repr(error), dict(seen))
+        finally:
+            release()
 
 
 def watch(log, seen):
@@ -86,18 +90,21 @@ def watch(log, seen):
                 after = read(cpu["DS"])
                 name = f"{entry['IP']:04X}"
                 try:
-                    differences = compare(entry["IP"], entry, before, after,
-                                          bool(cpu["CarryFlag"]))
+                    if cpu["Cycles"] - entry["Cycles"] > 100000:     # more than one call
+                        differences = None
+                    else:
+                        differences = compare(entry["IP"], entry, before, after,
+                                              bool(cpu["CarryFlag"]))
                 except (RuntimeError, ZeroDivisionError, OverflowError) as error:
                     differences = {"error": repr(error)}
                 log.write(json.dumps({
                     "time": time.strftime("%H:%M:%S"), "entry": name,
                     "cycles": cpu["Cycles"] - entry["Cycles"], "differences": differences,
                     "registers": {r: entry[r] & 0xFFFF for r in ("ESI", "EDI", "EBP")},
-                    "before": {f"{k_:04X}": v.hex() for k_, v in before.items()},
-                    "after": {f"{k_:04X}": v.hex() for k_, v in after.items()}}) + "\n")
+                    "before": None if not differences else {f"{k_:04X}": v.hex() for k_, v in before.items()},
+                    "after": None if not differences else {f"{k_:04X}": v.hex() for k_, v in after.items()}}) + "\n")
                 log.flush()
-                kind = name + (" different" if differences else " identical")
+                kind = name + (" skipped" if differences is None else " different" if differences else " identical")
                 seen[kind] += 1
                 if differences or seen[kind] in (1, 10, 100):
                     print(kind, dict(seen), flush=True)

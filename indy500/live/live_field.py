@@ -16,11 +16,13 @@ from urllib.error import URLError
 from indy500.sim import field as f
 from indy500.sim import special as s
 from indy500.sim import wall_response as w
-from indy500.live.link import BASE_IMAGE, CS, Written, call, set_breakpoints, stopped_at
+from indy500.live.link import BASE_IMAGE, CS, Written, call, release, set_breakpoints, stopped_at
 
-BLOCKS = ((0x0272, 2), (0x2F00, 0xC0), (0x9540, 0xA320 - 0x9540), (0xA500, 0x40))
+BLOCKS = tuple((start, 0x1000) for start in range(0, 0x10000, 0x1000))   # the whole data segment
 START = 0x8732
 INTERVAL, POLL = 2.5, 0.02
+LONGEST_CALL = 100000           # a call of 8732 takes about 2000 cycles; the rare longer
+                                # samples (about a million) had the whole frame in them
 
 
 def read(ds):
@@ -62,6 +64,10 @@ def main():
             watch(log, seen)
         except (URLError, ConnectionError, http.client.HTTPException):
             print("emulator closed:", dict(seen))
+        except OSError as error:                # a timeout: the emulator was too busy
+            print("stopped:", repr(error), dict(seen))
+        finally:
+            release()
 
 
 def watch(log, seen):
@@ -87,15 +93,19 @@ def watch(log, seen):
             sample_at = time.time() + INTERVAL
             if cpu["ESP"] == (entry["ESP"] + 2) & 0xFFFFFFFF:
                 after = read(cpu["DS"])
+                elapsed = cpu["Cycles"] - entry["Cycles"]
                 try:
-                    differences, note = compare(before, after)
+                    if elapsed > LONGEST_CALL:   # more than one call fell between the two stops
+                        differences, note = None, f"not one call: {elapsed} cycles"
+                    else:
+                        differences, note = compare(before, after)
                 except (RuntimeError, ZeroDivisionError, OverflowError) as error:
                     differences, note = {"error": repr(error)}, ""
                 log.write(json.dumps({
                     "time": time.strftime("%H:%M:%S"), "note": note,
                     "cycles": cpu["Cycles"] - entry["Cycles"], "differences": differences,
-                    "before": {f"{k:04X}": v.hex() for k, v in before.items()},
-                    "after": {f"{k:04X}": v.hex() for k, v in after.items()}}) + "\n")
+                    "before": None if not differences else {f"{k:04X}": v.hex() for k, v in before.items()},
+                    "after": None if not differences else {f"{k:04X}": v.hex() for k, v in after.items()}}) + "\n")
                 log.flush()
                 kind = "skipped" if differences is None else (
                     "different" if differences else "identical")

@@ -356,8 +356,15 @@ routines were all detected except boundary values that change nothing. `test_fie
 steps each, 1600 steps identical, 284 with sparks, 142 cars crashed. A test run that went
 astray in the original wrote over its own code and corrupted later runs until the test
 restored it after every fault.
-Pending: comparison in Spice86 (`indy500/live/live_contacts.py`, `indy500/live/live_field.py`, written
-and tried only against Unicorn).
+Session `live28` (a race played by hand, log `work/indy500/live28-field.jsonl`,
+`indy500/live/live_field.py`, the whole data segment read at the start and the end): 9 calls of
+8732 caught, 7 of them (about 2000 cycles each) identical in every byte the rebuild writes. The
+other two took about a million cycles and changed the car's own physics and 2000-3000 bytes
+elsewhere: they are not one call (the stop at the return address came a frame later), and
+the two replays of their start state in Unicorn give the rebuild's result, not the live one. The
+script now skips samples of more than 100000 cycles. The comparison stopped after nine samples
+both times with a timeout of the emulator, which was loaded and at 100 degrees. Contacts
+(`live_contacts.py`) have not been run live yet: pending.
 
 ## The start of a session and the race rules (`plane.py`, `start.py`, `rules.py`), status `hypothesized`
 - 9414 (`plane.py`): the exact conversion of a position on the track (distance round the lap,
