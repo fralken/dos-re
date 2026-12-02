@@ -1174,3 +1174,24 @@ Behaviour of the code:
 - Every step the rolling resistance is copied to `9728`+2n.
 The wear and temperature names rest on how the values behave in the code; none has been
 checked against the game's screens.
+
+## The pictures in the archives (`indy500/sim/bitmap.py`, `indy500/app/viewer.py`), status `hypothesized`
+- 175 of the 193 items of INDY.1 and INDY.2 are bitmaps of one layout: four words (width, height,
+  a number that differs from picture to picture, a size about half of the data), then the rows
+  of 4-bit pixels (high nibble first, `(width + 1) // 2` bytes) each followed by one to three
+  bytes that are the same in every row of a picture (a border or mask, not understood).
+  INDY.1 items 6-32: the title logo and Speedway emblem in pieces (6-17), and 15 photographs of
+  winning cars from 1911 on (18-32, 160x100, grey levels, so the pixel is a luminance). INDY.2
+  items 5-160: the setup panel and its labels, a top view of the car, the dashboard strips,
+  flags, driver figures, wheels and small sprites. The tests count the items that fit
+  (`tests/test_bitmap.py`).
+- Not understood: the tail bytes, the third header word (probably the colour of the border or
+  the transparent colour), the palette (the driver sets it for the video adapter: the viewer
+  shows grey levels or the standard EGA colours), and the pictures that come out sheared
+  (INDY.2 items near 60-63, 147-150 and the wide ones 150 and up: their rows are not
+  `width / 2` plus a constant, so they are probably a different packing, for instance 2 bits
+  per pixel for the CGA versions). INDY.1 items 0-5 and INDY.2 items 0-4, 8-13 are code, music
+  or other data.
+- `python3 -m indy500.app.viewer` browses them (Left/Right, Tab, P palette); `--sheet` writes a
+  contact sheet.
+
