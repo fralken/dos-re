@@ -83,6 +83,7 @@ def situation(rng):
         m[behind + 0x26] = c.DRIVING
     for address in (b.RANDOM_FIRST, b.RANDOM_SECOND):
         m[address] = 2 * rng.randrange(0x37)
+    m.data[b.RANDOM_BASE:b.RANDOM_FIRST] = rng.randbytes(b.RANDOM_FIRST - b.RANDOM_BASE)
     for address in (b.RANDOM_FIRST, b.RANDOM_SECOND):
         m[address] = 2 * rng.randrange(0x37)
     along = (m[car + c.ALONG] - (m[car + c.SPEED] >> 4)) % 39600

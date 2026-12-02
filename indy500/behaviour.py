@@ -56,7 +56,12 @@ def random(m):
 
 def distance(m, car, other):
     """93F4: signed distance between two cars along the lap, as ALONG * 2 and wrapped."""
-    value = ((m[car + ALONG] >> 1) - (m[other + ALONG] >> 1)) & 0xFFFF
+    return distance_between(m[car + ALONG], m[other + ALONG])
+
+
+def distance_between(first, second):
+    """93FA: the same for two values of ALONG."""
+    value = ((first >> 1) - (second >> 1)) & 0xFFFF
     mask = 0xFFFF if value & 0x8000 else 0
     value = ((value ^ mask) - mask) & 0xFFFF
     if signed(value) >= 0x26AC:
@@ -174,6 +179,11 @@ def drive(m, car):
             change = ((random(m) & 0x1FF) + 0xFF9C) & 0xFFFF
             m.add(car + ANGLE_RATE, change)
             raise Incident
+    return follow_lanes(m, car)
+
+
+def follow_lanes(m, car):
+    """8AA7-8C33: the part of the behaviour that follows the lanes."""
     along = m[car + ALONG] - (m[car + SPEED] >> 4)
     if along < 0:
         along += 0x9AB0

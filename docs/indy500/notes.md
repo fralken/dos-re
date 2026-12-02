@@ -259,6 +259,48 @@ when 8C8F is studied. No incident was caught (about 2% of the calls were sampled
 `verified` for the lane choice, traffic and pressure in 8A66; the incident part is
 compared only in Unicorn.
 
+## Special behaviours of the other cars 0000:8C35-9039, 8918, 929A (`indy500/special.py`), status `verified` within the limits below
+The behaviour pointer `+26h` holds one of 8A66 (lanes), 8C35 (follow a car), 8C8F (the
+route to the pits), 8F0A (the route plus the pit queue), 910C (retired: `pop ax; ret` drops the
+return address, so 89BA ends without steering), 9614 (crash, not rebuilt) or 8918 (the
+player's record). Names are readings of the code.
+- 8C8F: when the counter `+1B` runs out, a service time `+31h` is drawn (the random word:
+  128 to 255, halved outside practice, and 24-39 if its high byte is above 19h); cars past
+  `2F2Bh` drive on the lanes (8A66). The distance to the car's stall `+2Eh` selects: stopped
+  (at most 1): speed cleared, a delay added; up to 150 units: a deceleration that stops the
+  car in the distance left (roll table SS:6113 * 348h / distance) and lateral 270h (the pit
+  box lateral 39 * 16); up to 4000: the same, then the road; up to 9000: leave the lanes
+  (lane 0); beyond: the lanes. The road to the pit lane has lateral targets 0BC0h, 0FC0h,
+  1310h or a ramp, by distance round the lap; cars are given way to (8E72).
+- While the service time runs the car stands still (`+12h` = 0); outside practice a car
+  with the finished flag becomes retired (910C) and one with a service time of at least 60h
+  retires by 8F3A: a failure reason is drawn (a table of 11 reasons with widths 13h, 8, 7, 7,
+  7, 4, 6, 3, 1, 1 and the rest, of a random number below 64) and kept in `+34h`.
+- 8F0A: when `+2Dh` changes, the car joins (8FC7) or leaves (8FA2) the queue of cars waiting
+  for the pit lane (`+2Ah` = car ahead, `9A46` = last in the queue, 929A = distance to it
+  taking laps done `+2Ch` into account); 8C38 keeps the car behind the one it follows.
+- 8918: the player's record is flagged on the road (`+2Dh`) by speed, lateral and distance.
+
+Compared in Unicorn (`indy500/test_special.py`, whole data segment, AX, incident, faults):
+14000 situations over 8C8F, 8F0A, 8C35 and 8918 identical, then 2500 of the whole 89BA
+(behaviour plus steering) identical. 53 planted errors: 40 detected, 5 equivalent (even
+values compared with odd constants, a table value written twice) and 8 whose boundary value
+the generator does not reach (an exact distance of 50 or 1000 between neighbours, a
+brake value equal to the one stored, `along` exactly 91AAh in the queue search).
+
+Session `live26` (a 10 lap race of 35 minutes, log `work/indy500/live26-behaviour.jsonl`,
+`indy500/live_behaviour.py`), the whole 89BA from its start to the return to 88C7, every byte
+the rebuild writes: 4967 calls. 4467 identical, 422 not compared (the crash behaviour 9614,
+not rebuilt: 9% of the calls, many cars had crashed), 78 different. Of the 78, 67 changed the
+records of two neighbouring cars (the car and the next record, which the loop of 88BF
+handles in turn): the exit caught was the second car's. Replaying the rebuild for both cars
+in order gives the original's bytes exactly in all 67. The other 11 span a whole step
+(660000-830000 cycles) or a crash, and cannot be replayed. Covered: the lane behaviour
+(3734 calls), the pit route 8C8F (488 calls, five cars becoming retired, six stopping in
+their stall, the service timer), retired cars (318, nothing written). Not covered live: 8C35,
+the pit queue 8F0A, the failure reasons (8F3A) and the queue routines.
+Status `verified` for what was covered.
+
 ## Car settings and pit changes 0000:3AA0-4209 (`indy500/settings.py`), status `verified`
 Keys go through tables in the data segment: `1562` item opened by F1-F10 and by 3B89 with
 45h (item 23, the pit board: the call made when braking in the pit, formerly read as a

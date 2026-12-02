@@ -1,17 +1,18 @@
-"""Compare the rebuilt driving behaviour of the other cars with the original in Spice86.
+"""Compare the rebuilt behaviour and steering of the other cars with the original in Spice86.
 
 Usage: live_behaviour.py LOG.jsonl     (Spice86 running INDYU.EXE, MCP on port 8081)
 
-The behaviour 8A66 is called through a pointer (89BD) for four cars a step. Every 2.5 seconds
-a few calls are caught at their start, and at their end: the return to 89BF, or the call of
-9C68 (8A9F) after an incident. The rebuild is applied to the memory read at the start and
-compared with the memory at the end and with the lateral position returned in AX. Best used
-during a race. Ends when the emulator is closed.
+The routine 89BA (the behaviour of a car through a pointer, then the steering) is called for
+four cars a step. Every 2.5 seconds a few calls are caught at their start and at their end
+(the return to 88C7). The rebuild is applied to the memory read at the start and compared
+with the memory at the end. Calls that end in a crash (9614) are counted, not compared.
+Best used during a race. Ends when the emulator is closed.
 """
 import collections, http.client, json, sys, time
 from urllib.error import URLError
 
 import behaviour as b
+import special as s
 import live_tyre_forces as live
 import wall_response as w
 from live_laps import Written, _BASE
@@ -19,7 +20,7 @@ from spice86_client import call, set_breakpoints, stopped_at
 
 CS = live.CS
 BLOCKS = ((0x9540, 0xA320 - 0x9540), (0xA500, 0x40))
-START, RETURN, INCIDENT = 0x8A66, 0x89BF, 0x8A9F
+START, RETURN = 0x89BA, 0x88C7
 INTERVAL, CALLS, POLL = 2.5, 6, 0.02
 
 
@@ -29,7 +30,8 @@ def read(ds):
             for start, length in BLOCKS}
 
 
-def compare(car, before, after, ax, incident):
+def compare(car, before, after):
+    """Return (differences in the bytes the rebuild writes, or the reason it was not run)."""
     image = bytearray(_BASE)
     for start, data in before.items():
         image[start:start + len(data)] = data
@@ -37,14 +39,14 @@ def compare(car, before, after, ax, incident):
     m.data = Written(image)
     m.data.touched = set()
     try:
-        result, expected = b.drive(m, car), False
+        s.car_step(m, car)
     except b.Incident:
-        result, expected = None, True
+        return None, "incident"
+    except s.NotRebuilt:
+        return None, "not rebuilt"
+    except s.Retired:
+        pass
     differences = {}
-    if expected != incident:
-        differences["incident"] = [expected, incident]
-    elif not incident and result != ax:
-        differences["returned"] = [result, ax]
     for address in sorted(m.data.touched):
         for start, data in after.items():
             if start <= address < start + len(data):
@@ -54,7 +56,7 @@ def compare(car, before, after, ax, incident):
                 break
         else:
             differences[f"{address:04X}"] = "not read"
-    return differences
+    return differences, ""
 
 
 def main():
@@ -74,7 +76,7 @@ def watch(log, seen):
     while True:
         if time.time() >= sample_at:
             taken, sample_at = 0, time.time() + INTERVAL
-        wanted = (RETURN, INCIDENT) if pending else ((START,) if taken < CALLS else ())
+        wanted = (RETURN,) if pending else ((START,) if taken < CALLS else ())
         if wanted != armed:
             armed = wanted
             set_breakpoints(CS, armed)
@@ -87,29 +89,30 @@ def watch(log, seen):
         else:
             entry, before = pending
             pending = None
-            incident = cpu["IP"] == INCIDENT
-            if incident or cpu["ESP"] == (entry["ESP"] + 2) & 0xFFFFFFFF:
+            car = entry["ESI"] & 0xFFFF
+            if cpu["ESP"] == (entry["ESP"] + 2) & 0xFFFFFFFF and car != 0x9A5A:
                 after = read(cpu["DS"])
-                car = entry["ESI"] & 0xFFFF
                 try:
-                    differences = compare(car, before, after, cpu["EAX"] & 0xFFFF, incident)
+                    differences, reason = compare(car, before, after)
                 except (RuntimeError, ZeroDivisionError, OverflowError) as error:
-                    differences = {"error": repr(error)}
+                    differences, reason = {"error": repr(error)}, ""
+                changed = sum(
+                    before[0x9540][0x9A5A - 0x9540 + 0x44 * k + o] !=
+                    after[0x9540][0x9A5A - 0x9540 + 0x44 * k + o]
+                    for k in range(33) for o in range(0x44))
                 log.write(json.dumps({
-                    "time": time.strftime("%H:%M:%S"),
-                    "part": "incident" if incident else "behaviour",
+                    "time": time.strftime("%H:%M:%S"), "reason": reason,
                     "cycles": cpu["Cycles"] - entry["Cycles"], "differences": differences,
-                    "car": car, "returned": cpu["EAX"] & 0xFFFF,
+                    "car": car, "bytes changed in the records": changed,
                     "before": {f"{k:04X}": v.hex() for k, v in before.items()},
                     "after": {f"{k:04X}": v.hex() for k, v in after.items()}}) + "\n")
                 log.flush()
-                name = "incident" if incident else "behaviour"
-                seen[name + (" different" if differences else " identical")] += 1
+                name = reason or ("different" if differences else "identical")
+                seen[name] += 1
                 taken += 1
-                if differences or seen[name + " identical"] in (1, 10, 100):
-                    print(name, "different" if differences else "identical", dict(seen),
-                          flush=True)
-        wanted = (RETURN, INCIDENT) if pending else ((START,) if taken < CALLS else ())
+                if differences or seen[name] in (1, 10, 100, 1000):
+                    print(name, dict(seen), flush=True)
+        wanted = (RETURN,) if pending else ((START,) if taken < CALLS else ())
         if wanted != armed:
             armed = wanted
             set_breakpoints(CS, armed)
