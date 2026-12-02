@@ -147,6 +147,17 @@ class OPL2:
             done += size
         return np.tanh(out * self.master).astype(np.float32)
 
+    @staticmethod
+    def vibrato_offset(fnum, step, shift):
+        """The change of the frequency number made by the vibrato at this step of its cycle."""
+        offset = fnum >> 7 & 7
+        if step & 3 == 0:
+            offset = 0
+        elif step & 1:
+            offset >>= 1
+        offset >>= shift
+        return -offset if step & 4 else offset
+
     def idle(self, channel):
         """True while both operators of a channel are released and silent: it adds nothing."""
         return all(self.state[slot] == RELEASE and self.attenuation[slot] >= SILENT
@@ -162,10 +173,14 @@ class OPL2:
             return np.zeros(size)
         seconds = size / SAMPLE_RATE
         clock = self.clock - size
-        trem_depth = 4.8 if self.registers[0xBD] & 0x80 else 1.0
-        vib_cents = 14.0 if self.registers[0xBD] & 0x40 else 7.0
-        tremolo = trem_depth * (1 - abs((clock / SAMPLE_RATE * 3.7 % 1) * 2 - 1))
-        vibrato = vib_cents * math.sin(2 * math.pi * clock / SAMPLE_RATE * 6.1)
+        # the two low-frequency oscillators as the chip counts them: the tremolo is a triangle of
+        # 210 steps of 64 samples, the vibrato 8 steps of 1024 samples
+        position = clock // 64 % 210
+        tremolo = (position if position < 105 else 210 - position) >> (
+            2 if self.registers[0xBD] & 0x80 else 4)
+        tremolo *= STEP_DB
+        vibrato_step = clock // 1024 % 8
+        vibrato_shift = 0 if self.registers[0xBD] & 0x40 else 1
         count = len(active)
         increments, amplitudes = np.zeros((2, count)), np.zeros((2, count))
         kinds = np.zeros((2, count), dtype=int)
@@ -175,9 +190,9 @@ class OPL2:
             for part, slot in enumerate(self.slots(channel)):
                 self.envelope(slot, channel, seconds)
                 flags = self.operator_register(0x20, slot)
-                cents = vibrato if flags & 0x40 else 0.0
-                increments[part, index] = (fnum * 2 ** block * MULTIPLIER[flags & 15] / 2 ** 20
-                                           * 2 ** (cents / 1200))
+                shifted = fnum + (self.vibrato_offset(fnum, vibrato_step, vibrato_shift)
+                                  if flags & 0x40 else 0)
+                increments[part, index] = shifted * 2 ** block * MULTIPLIER[flags & 15] / 2 ** 20
                 attenuation = (self.attenuation[slot] + self.static_attenuation(slot, channel)
                                + (tremolo if flags & 0x80 else 0.0))
                 amplitudes[part, index] = (0.0 if attenuation >= SILENT

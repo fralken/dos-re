@@ -4,7 +4,7 @@ Usage: python3 -m indy500.tests.test_opl2
 
 A tone of block 4, fnum 580 must sound at 440 Hz, a key off must silence it, a higher block
 must raise it by an octave, more attenuation must lower the level and the quarter-pulse
-waveform must be silent half of the time. This test does not need Unicorn.
+waveform must be silent half of the time; the vibrato steps are those of the chip. This test does not need Unicorn.
 """
 import numpy as np
 
@@ -45,6 +45,10 @@ def main():
     pulse = tone(waveform=3).render(SAMPLE_RATE)[5000:5000 + 4000]
     silent = (np.abs(pulse) < 1e-6).mean()
     assert 0.4 < silent < 0.8, silent
+    cycle = [OPL2.vibrato_offset(1010, step, 1) for step in range(8)]
+    assert cycle == [0, 1, 3, 1, 0, -1, -3, -1], cycle
+    assert [OPL2.vibrato_offset(1010, step, 0) for step in range(8)] == [0, 3, 7, 3, 0, -3, -7, -3]
+    assert OPL2.vibrato_offset(100, 2, 1) == 0                  # small numbers do not vibrate
     print("opl2: pitch, octave, level, key off and the quarter pulse behave")
 
 

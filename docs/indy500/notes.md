@@ -539,7 +539,10 @@ Seen without the window: 2250 steps of a simple driver
   C8D1.. (`A882`) and the initial values in A0FE-A11F.
 - The chip: `indy500/app/opl2.py` is a software OPL2 written from the published description
   (not bit-exact: the envelope is computed in dB in blocks of 64 samples; the rhythm mode is
-  absent because the game does not use it). `indy500/app/music.py` runs the rebuilt driver at 60
+  absent because the game does not use it). The tremolo (210 steps of 64 samples, 1.1 or 4.9 dB) and the vibrato (8 steps of 1024
+  samples; the change of the frequency number is `(fnum >> 7 & 7)`, halved on odd steps and
+  again with the low depth) follow the chip's own counters. The engine's instrument has both on; with
+  the vibrato of an earlier, smoother model the user heard it as a wobble. `indy500/app/music.py` runs the rebuilt driver at 60
   ticks a second (the timer of the game: PIT divisor 4DAEh, with the BIOS tick chained every 3.3
   ticks) into it. Rendering is about three times faster than real time.
 - To rebuild: the game's sound variables (from the physics: rpm, tyre squeal, the other cars
