@@ -1,6 +1,6 @@
 """Drive the rebuilt car on the rebuilt track, seen from above.
 
-Usage: python3 -m indy500.drive [STATE.jsonl]
+Usage: python3 -m indy500.app.drive [STATE.jsonl]
 
 Only the rebuilt logic runs: no emulator and no original code. The tables are read from the
 user's own copy of the unpacked executable, and the starting state of the car from a log
@@ -44,12 +44,12 @@ from indy500.sim import track as k
 from indy500.sim import wall_response as w
 from indy500.sim import world
 from indy500.sim import settings as s
-from indy500.drive_setup import Setup, bar_position, boost_level, tyre_lines
+from indy500.app.drive_setup import Setup, bar_position, boost_level, tyre_lines
 from indy500.sim.fixed_math import DATA_SEGMENT, _table, cos_sin, signed
 from indy500.sim.suspension import ALONG_LAP, LATERAL, off_track
 from indy500.sim.track_limits import LAP_LENGTH
 
-LOGS = Path(__file__).parent.parent / "work/indy500"
+LOGS = Path(__file__).parents[2] / "work/indy500"
 BLOCK = 0x9580
 STEPS_PER_SECOND = 15
 MPH = 15 * 3600 / (128 * 6 * 5280)          # speed units to miles per hour

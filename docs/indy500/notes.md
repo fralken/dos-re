@@ -393,7 +393,7 @@ start and the plane were all detected except four: three change nothing (a car s
 route directly instead of through the following behaviour, a boundary where the road is
 continuous, a zero gap) and one needs a random number exactly equal to a limit.
 
-## Driving program with the other cars (`indy500/drive.py`)
+## Driving program with the other cars (`indy500/app/drive.py`)
 `E` starts a race of 10 laps and `Y` one of 60 laps (with the yellow flag and damage), with the
 32 other cars: each step runs the physics, the laps (312F), the field (8732) and the flags.
 The cars are drawn from their records (blue; grey when crashed or retired), the place and the
@@ -494,11 +494,11 @@ To look for in the code:
   is 204 mph.
 - Not measured while running.
 
-## Driving program (`indy500/drive.py`)
+## Driving program (`indy500/app/drive.py`)
 Top-down view driving only the rebuilt logic at 15 steps per second; starts from a standing
 car recorded in `work/indy500/*.jsonl`. Track edges, grass border and barriers are drawn
 from the rebuilt geometry. Car size on screen is an addition, not game logic.
-The car settings use the game's keys (`indy500/drive_setup.py`) and survive a restart; the
+The car settings use the game's keys (`indy500/app/drive_setup.py`) and survive a restart; the
 panel shows tyre temperatures and wear. The units shown (psi, degrees F, gallons) are the
 readings described above. Checked without the window: 30000 random key presses and steps
 without an error; 10 s from rest on the straight reach 151 mph with boost 1 and 168 with
