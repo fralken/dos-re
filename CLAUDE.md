@@ -78,7 +78,8 @@ Personal study only: never publish code or data from the game.
   it), `opl2.py` (software chip), `music.py` (`python3 -m indy500.app.music [SECONDS]` plays the
   music; needs numpy and aplay or pw-play), `audio.py` (real-time sound of the driving program;
   `drive.py` plays it unless `--no-sound`; M mutes).
-  `viewer.py` browses the pictures of the archives (`python3 -m indy500.app.viewer`).
+  `viewer.py` browses the pictures of the archives (`python3 -m indy500.app.viewer`; `--shapes` and
+  `--dashboard` write the car drawings and the dashboard).
 
 ### Preparing the files of the game (needed to run anything in `indy500/`)
 The code reads the user's own copy of the game, never data kept in this repository. Everything

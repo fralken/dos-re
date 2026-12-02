@@ -1202,6 +1202,26 @@ checked against the game's screens.
   2, a ramp of 16 greys (0 to 63) that the photographs are drawn with. The pictures that look sheared (INDY.1
   items 10-17, INDY.2 items 59-62, 110-113, 147-149) are probably artwork of slanted stripes: they
   fit the layout exactly and look the same in the three palettes.
+- The cars (`indy500/sim/shapes.py`, status `hypothesized`, checked only on the layout): INDY.2
+  items 0-3 are the drawings of the cars, not 3D models. The game keeps one drawing for every
+  size and every heading as a list of coloured spans that the EGA driver paints with the bit
+  mask (driver entries 49h and 4Ch, routines 1050 and 1234 of the second code segment, the two
+  halves of the headings being the mirror image of each other). A record is a count of groups;
+  a group is a colour, a first row, a number of rows and a (left, right) pair of columns per row;
+  colours 0Ch and 09h are the two colours the caller gives (the body and the second colour of the
+  car: red and blue here). Item 3 is the directory of the far set (352 records: 16 sizes by 22
+  headings, in item 1) and item 2 of the near set (336 entries of an offset and a segment
+  increment, two interleaved lists of 168: 8 sizes by 21 headings, in item 0), which the game
+  loads right after the directory (code 7990-7AB0, segments 9990 and 9992). The code that
+  chooses the record (8440-8600) takes the angle from a table of thresholds at 2553h and the
+  distance from tables at 25CFh and 2575h. All 688 records end exactly where the next one starts.
+- The dashboard (`bitmap.dashboard`, hypothesized): INDY.2 items 8-11 (8320 bytes) are four bit
+  planes of a 320x208 picture of four bands of 52 rows: four versions of the gauges (speed,
+  revolutions, temperature and fuel, boost and oil for another) and, in the last plane, the name
+  of the track, "INDY CAM" and the flags. The order of the planes is a guess.
+- Still not understood: INDY.2 item 4 (4320 bytes, almost random: entropy 7.6 of 8), 12
+  (24584 bytes with a header like a bitmap's but a size that does not fit), 58, 71 (a bitmap with
+  a byte too many) and INDY.2 items 13 onward that are bitmaps with a tail not understood.
 - Not bitmaps: INDY.1 items 0-5 (music, four sound drivers and the CGA/Tandy driver), INDY.2
   items 0-4 (two big ones of 78386 and 27644 bytes that start `02 00 3e 01 7f 81 09 3e`, and
   three of 1344-4320 bytes: probably the 3D data of the track and the scene), 8-11 (8320 bytes

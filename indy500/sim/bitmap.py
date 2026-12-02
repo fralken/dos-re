@@ -43,3 +43,23 @@ def decode(item):
         pixels.append(row[:width])
         tails.append(bytes(line[packed:]))
     return Bitmap(width, height, number, size, pixels, tails)
+
+
+DASHBOARD_ITEMS, DASHBOARD_WIDTH, DASHBOARD_ROWS = (8, 9, 10, 11), 40, 208      # INDY.2
+
+
+def dashboard(planes):
+    """Rows of 0-15 of the dashboard picture, from the four items of INDY.2 that are its bit planes
+    (320x208, four bands of 52 rows: four versions of the gauges, with the name and the flags
+    in the last plane). Status `hypothesized`: that the planes are in this order, with the
+    least significant bit in the first, is a guess that gives a plausible picture."""
+    rows = []
+    for y in range(DASHBOARD_ROWS):
+        row = []
+        for x in range(DASHBOARD_WIDTH * 8):
+            value = 0
+            for number, plane in enumerate(planes):
+                value |= (plane[y * DASHBOARD_WIDTH + x // 8] >> (7 - x % 8) & 1) << number
+            row.append(value)
+        rows.append(row)
+    return rows

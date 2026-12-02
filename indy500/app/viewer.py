@@ -2,6 +2,8 @@
 
 Usage: python3 -m indy500.app.viewer [INDY.1|INDY.2]            a window to browse the items
        python3 -m indy500.app.viewer --sheet INDY.2 FIRST LAST OUT.png [COLUMNS [SCALE]]
+       python3 -m indy500.app.viewer --shapes far|near|near2 OUT.png [SCALE]     the cars
+       python3 -m indy500.app.viewer --dashboard OUT.png [SCALE]
 
 Window keys: Left/Right previous/next item (Shift: ten), Tab the other archive, P palette
 (grey levels, the standard EGA colours, then the three palettes of the game), +/- zoom,
@@ -14,7 +16,7 @@ import sys
 import tkinter
 import zlib
 
-from indy500.sim import archive, bitmap, gamefiles, palette
+from indy500.sim import archive, bitmap, gamefiles, palette, shapes
 
 EGA = ((0, 0, 0), (0, 0, 170), (0, 170, 0), (0, 170, 170), (170, 0, 0), (170, 0, 170),
        (170, 85, 0), (170, 170, 170), (85, 85, 85), (85, 85, 255), (85, 255, 85),
@@ -74,6 +76,47 @@ def sheet(name, first, last, path, columns=6, scale=2, palette="grey"):
             canvas[top + y][left * 3:(left + width) * 3] = row
     write_png(path, cell_w * columns, cell_h * lines, canvas)
     print(f"{path}: items {[index for index, _ in tiles]}")
+
+
+def save_rows(rows, path, palette_name, scale):
+    colours = PALETTES[palette_name]
+    lines = []
+    for row in rows:
+        line = bytearray()
+        for value in row:
+            line += bytes(colours[value]) * scale
+        lines += [line] * scale
+    write_png(path, len(rows[0]) * scale, len(lines), lines)
+
+
+def shape_sheet(kind, path, scale=3):
+    """All the car shapes of a set, a row per size, a column per heading."""
+    far = kind == "far"
+    records = shapes.far_records() if far else shapes.near_records()[0 if kind == "near" else 1]
+    sizes, headings = ((shapes.FAR_SIZES, shapes.FAR_HEADINGS) if far
+                       else (shapes.NEAR_SIZES, shapes.NEAR_HEADINGS))
+    half_width, up, down = (20, 24, 16) if far else (65, 55, 40)
+    cell_w, cell_h = 2 * half_width + 2, up + down + 2
+    colours = PALETTES["palette 1 (black background)"] if len(PALETTES) > 2 else EGA
+    canvas = [bytearray(bytes(BACKGROUND) * cell_w * headings * scale) for _ in range(cell_h * sizes * scale)]
+    for number, record in enumerate(records):
+        left, top = number % headings * cell_w, number // headings * cell_h
+        for (column, row), colour in shapes.pixels(record).items():
+            x, y = left + half_width + column, top + up + row
+            if 0 <= x < left + cell_w and top <= y < top + cell_h:
+                for dy in range(scale):
+                    line = canvas[y * scale + dy]
+                    for dx in range(scale):
+                        line[(x * scale + dx) * 3:(x * scale + dx) * 3 + 3] = bytes(colours[colour])
+    write_png(path, cell_w * headings * scale, len(canvas), canvas)
+    print(f"{path}: {len(records)} shapes, {sizes} sizes by {headings} headings")
+
+
+def dashboard_picture(path, scale=3):
+    data = gamefiles.read("INDY.2")
+    rows = bitmap.dashboard([archive.item(data, i) for i in bitmap.DASHBOARD_ITEMS])
+    save_rows(rows, path, "palette 1 (black background)" if len(PALETTES) > 2 else "ega", scale)
+    print(f"{path}: dashboard {len(rows[0])}x{len(rows)}")
 
 
 class Viewer:
@@ -139,6 +182,14 @@ class Viewer:
 
 def main():
     arguments = sys.argv[1:]
+    if arguments and arguments[0] == "--shapes" and len(arguments) >= 3:
+        add_game_palettes()
+        shape_sheet(arguments[1], arguments[2], int(arguments[3]) if len(arguments) > 3 else 3)
+        return
+    if arguments and arguments[0] == "--dashboard" and len(arguments) >= 2:
+        add_game_palettes()
+        dashboard_picture(arguments[1], int(arguments[2]) if len(arguments) > 2 else 3)
+        return
     if arguments and arguments[0] == "--sheet":
         if len(arguments) < 5:
             sys.exit(__doc__)
