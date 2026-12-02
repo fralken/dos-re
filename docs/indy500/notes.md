@@ -521,6 +521,11 @@ Seen without the window: 2250 steps of a simple driver
   sim/engine.py), the engine and other cars sound in A4C0-A622 (uses the per-car table at 2F4C and
   the distance to the viewed car), 3380-339A (`A86A`, `A87D`), 2815 (`A880`), the effects in
   C8D1.. (`A882`) and the initial values in A0FE-A11F.
+- The chip: `indy500/app/opl2.py` is a software OPL2 written from the published description
+  (not bit-exact: the envelope is computed in dB in blocks of 64 samples; the rhythm mode is
+  absent because the game does not use it). `indy500/app/music.py` runs the rebuilt driver at 60
+  ticks a second (the timer of the game: PIT divisor 4DAEh, with the BIOS tick chained every 3.3
+  ticks) into it. Rendering is about three times faster than real time.
 - To rebuild: the game's sound variables (from the physics: rpm, tyre squeal, the other cars
   by distance, the crash level), the driver (sequencer, instruments and effects), then the
   OPL2 itself to make a sound. Only the second can be compared with the original, through the

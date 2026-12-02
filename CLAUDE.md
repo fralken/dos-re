@@ -74,6 +74,9 @@ Personal study only: never publish code or data from the game.
   AdLib driver of the game and records its writes to the sound chip.
 - `indy500/app/`: the driving program (`drive.py`, `drive_setup.py`), built on `sim`:
   `python3 -m indy500.app.drive`.
+  The sound is there too: `adlib.py` (driver of the AdLib card), `sound.py` (the game's layer over
+  it), `opl2.py` (software chip), `music.py` (`python3 -m indy500.app.music [SECONDS]` plays the
+  music; needs numpy and aplay or pw-play).
 
 ### Preparing the files of the game (needed to run anything in `indy500/`)
 The code reads the user's own copy of the game, never data kept in this repository. Everything
