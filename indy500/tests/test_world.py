@@ -20,8 +20,8 @@ from indy500.sim import engine as e
 from indy500.sim import wall_response as w
 from indy500.sim import world
 from indy500.sim.suspension import ALONG_LAP, LATERAL
-from indy500.tests.test_physics import SOUND, note_sound, recorded_states
-from indy500.tests.test_wall_response import DATA, STACK, events, machine
+from indy500.tests.recorded import SOUND, note_sound, recorded_states
+from indy500.tests.machine import DATA, STACK, events, machine
 from indy500.sim.track import track_direction, track_position
 
 START, COLLIDED, DIRECTION, RETURN = 0x1297, 0x2FB0, 0x4779, 0xFFF2

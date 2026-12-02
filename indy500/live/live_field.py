@@ -14,13 +14,10 @@ import collections, http.client, json, sys, time
 from urllib.error import URLError
 
 from indy500.sim import field as f
-from indy500.live import live_tyre_forces as live
 from indy500.sim import special as s
 from indy500.sim import wall_response as w
-from indy500.live.live_laps import Written, _BASE
-from spice86_client import call, set_breakpoints, stopped_at
+from indy500.live.link import BASE_IMAGE, CS, Written, call, set_breakpoints, stopped_at
 
-CS = live.CS
 BLOCKS = ((0x0272, 2), (0x2F00, 0xC0), (0x9540, 0xA320 - 0x9540), (0xA500, 0x40))
 START = 0x8732
 INTERVAL, POLL = 2.5, 0.02
@@ -33,7 +30,7 @@ def read(ds):
 
 
 def compare(before, after):
-    image = bytearray(_BASE)
+    image = bytearray(BASE_IMAGE)
     for start, data in before.items():
         image[start:start + len(data)] = data
     m = w.Memory(image)

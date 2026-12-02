@@ -13,7 +13,7 @@ from unicorn.x86_const import (UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SP,
 
 from indy500.sim import controls as c
 from indy500.sim import wall_response as w
-from indy500.tests.test_wall_response import DATA, DATA_IMAGE, STACK, events, machine
+from indy500.tests.machine import DATA, DATA_IMAGE, STACK, events, machine
 from unicorn.x86_const import UC_X86_REG_BX
 
 START, END, SOUND = 0x1297, 0x14C9, 0x3B89

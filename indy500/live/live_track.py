@@ -11,12 +11,10 @@ track. Ends when the emulator is closed.
 import collections, http.client, json, sys, time
 from urllib.error import URLError
 
-from indy500.live import live_tyre_forces as live
 from indy500.sim import track as k
 from indy500.sim import wall_response as w
-from spice86_client import call, set_breakpoints, stopped_at
+from indy500.live.link import CS, call, set_breakpoints, stopped_at
 
-CS = live.CS
 POSITION, POSITION_END, DIRECTION, DIRECTION_END = 0x2D01, 0x2EAE, 0x30AF, 0x30B2
 BREAKPOINTS = (POSITION, POSITION_END, DIRECTION, DIRECTION_END)
 INTERVAL = 2.5                              # seconds of free running between samples

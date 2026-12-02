@@ -14,7 +14,7 @@ from unicorn.x86_const import (UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SP,
 from indy500.sim import tyre_forces as t
 from indy500.sim import wall_response as w
 from indy500.sim.motion import ACROSS_FORCE, ALONG_FORCE, MASS
-from indy500.tests.test_wall_response import DATA, DATA_IMAGE, STACK, machine
+from indy500.tests.machine import DATA, DATA_IMAGE, STACK, machine
 
 START, END = 0x26DC, 0x2AC0
 reached = []

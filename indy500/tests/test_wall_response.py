@@ -7,43 +7,15 @@ whole 64 KB data segment and the events sent to 0000:4F52.
 """
 import collections, random, struct, sys
 
-from unicorn import UC_ARCH_X86, UC_HOOK_CODE, UC_MODE_16, Uc, UcError
-from unicorn.x86_const import (UC_X86_REG_BX, UC_X86_REG_CS, UC_X86_REG_DS,
-                               UC_X86_REG_IP, UC_X86_REG_SP, UC_X86_REG_SS)
+from unicorn import UcError
+from unicorn.x86_const import (UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SP,
+                               UC_X86_REG_SS)
 
 from indy500.sim import wall_response as w
-from indy500.sim.fixed_math import DATA_SEGMENT, EXECUTABLE, LOAD_SEGMENT, STACK_SEGMENT
 
-ENTRY, EVENT, STOP = 0x44E0, 0x4F52, 0xFFF0
-DATA, STACK = 0x20000, 0x30000
+from indy500.tests.machine import (DATA, DATA_IMAGE, STACK, STOP, events, finished, machine)
 
-image = EXECUTABLE.read_bytes()
-header = struct.unpack_from("<H", image, 8)[0] * 16
-
-
-def segment_image(segment):
-    start = header + (segment - LOAD_SEGMENT) * 16
-    return image[start:start + 0x10000].ljust(0x10000, b"\0")
-
-
-DATA_IMAGE = segment_image(DATA_SEGMENT)
-machine = Uc(UC_ARCH_X86, UC_MODE_16)
-machine.mem_map(0, 0x100000)
-machine.mem_write(0, image[header:header + 0xCDF0])
-machine.mem_write(EVENT, b"\xC3")           # record the event instead of running it
-machine.mem_write(STACK, segment_image(STACK_SEGMENT))
-events, finished = [], []
-
-
-def watch(uc, address, size, data):
-    if address == EVENT:
-        events.append(uc.reg_read(UC_X86_REG_BX))
-    elif address == STOP:
-        finished.append(True)
-        uc.emu_stop()
-
-
-machine.hook_add(UC_HOOK_CODE, watch)
+ENTRY = 0x44E0
 
 
 def original(state):

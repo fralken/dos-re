@@ -13,7 +13,7 @@ from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_BX, UC_X86_REG_CS, UC_X
 
 from indy500.sim import plane
 from indy500.sim import wall_response as w
-from indy500.tests.test_wall_response import DATA, DATA_IMAGE, STACK, machine
+from indy500.tests.machine import DATA, DATA_IMAGE, STACK, machine
 
 RETURN = 0xFFF2
 stops, reached = set(), []

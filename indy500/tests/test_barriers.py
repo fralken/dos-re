@@ -15,7 +15,7 @@ from unicorn.x86_const import (UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_EFLAGS,
 from indy500.sim import barriers as b
 from indy500.sim import track as k
 from indy500.sim import wall_response as w
-from indy500.tests.test_wall_response import DATA, DATA_IMAGE, STACK, events, machine
+from indy500.tests.machine import DATA, DATA_IMAGE, STACK, events, machine
 
 INTERSECT, COLLISIONS, END, RETURN = 0x4647, 0x2D01, 0x2FB0, 0xFFF0
 reached = []

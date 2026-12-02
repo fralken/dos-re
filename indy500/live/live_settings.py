@@ -10,12 +10,10 @@ one of these keys is pressed. Ends when the emulator is closed.
 import collections, http.client, json, sys, time
 from urllib.error import URLError
 
-from indy500.live import live_tyre_forces as live
 from indy500.sim import settings as s
 from indy500.sim import wall_response as w
-from spice86_client import call, set_breakpoints, stopped_at
+from indy500.live.link import CS, call, set_breakpoints, stopped_at
 
-CS = live.CS
 UP, DOWN, ENTER, BOOST = 0x3BE8, 0x3BDC, 0x3B9E, 0x3AA0
 BARS = {0x3AB6: (s.FRONT_BAR, -1), 0x3AC7: (s.FRONT_BAR, 1),
         0x3AD8: (s.REAR_BAR, -1), 0x3AE9: (s.REAR_BAR, 1)}

@@ -17,7 +17,7 @@ from indy500.sim import motion as p
 from indy500.sim import suspension as q
 from indy500.sim import tyre_forces as t
 from indy500.sim import wall_response as w
-from indy500.tests.test_wall_response import DATA, DATA_IMAGE, STACK, STOP, machine
+from indy500.tests.machine import DATA, DATA_IMAGE, STACK, STOP, machine
 
 START, END = 0x1D1E, 0x2142
 reached = []

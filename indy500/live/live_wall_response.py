@@ -7,14 +7,11 @@ to the memory read at the entry; the game variables must then match those at the
 Start it when the car is on track. Ends when the emulator is closed.
 """
 import collections, http.client, json, sys, time
-from pathlib import Path
 from urllib.error import URLError
 
-sys.path.insert(0, str(Path(__file__).parents[2] / "scripts"))
-from spice86_client import call, set_breakpoints, stopped_at
+from indy500.live.link import CS, call, set_breakpoints, stopped_at
 from indy500.sim import wall_response as w
 
-CS = 0x17D
 ENTRY, RETURN = 0x44E0, 0x4644
 START, LENGTH = 0x9580, 0x300               # block of game variables used by the routine
 TABLES, TABLES_LENGTH = w.LIGHT_TABLE, 16

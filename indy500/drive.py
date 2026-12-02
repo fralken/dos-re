@@ -38,7 +38,7 @@ from indy500.sim import plane
 from indy500.sim import rules
 from indy500.sim import session
 from indy500.sim import special
-from indy500.sim import start
+from indy500.sim import start as grid
 from random import Random
 from indy500.sim import track as k
 from indy500.sim import wall_response as w
@@ -46,7 +46,7 @@ from indy500.sim import world
 from indy500.sim import settings as s
 from indy500.drive_setup import Setup, bar_position, boost_level, tyre_lines
 from indy500.sim.fixed_math import DATA_SEGMENT, _table, cos_sin, signed
-from indy500.sim.suspension import ALONG_LAP, LATERAL, TRACK_ANGLE, off_track
+from indy500.sim.suspension import ALONG_LAP, LATERAL, off_track
 from indy500.sim.track_limits import LAP_LENGTH
 
 LOGS = Path(__file__).parent.parent / "work/indy500"
@@ -124,11 +124,11 @@ class Car:
         m[s.SESSION] = self.session
         m.data[w.OPTIONS] = 0
         m.data[0x0272] = 0                                # not a replay: the player drives
-        m[start.SEED] = self.random.randrange(0x10000)
-        m.data[start.LAPS_AT_START] = self.laps
+        m[grid.SEED] = self.random.randrange(0x10000)
+        m.data[grid.LAPS_AT_START] = self.laps
         if self.session == s.RACE and not m[g.FASTEST]:   # no qualifying: last on the grid
             g.qualifying_result(m, g.SLOWEST_SPEED - 1)
-        x, y = start.setup_field(m)                       # the cars and the player's record
+        x, y = grid.setup_field(m)                       # the cars and the player's record
         session.start_session(m)
         if self.session == s.RACE:                        # the rules of the race chosen
             m.data[w.OPTIONS] = 3 if self.laps >= 60 else 1 if self.laps >= 30 else 0

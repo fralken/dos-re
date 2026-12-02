@@ -7,21 +7,22 @@ keys now and then, and runs 0000:1297-2CCB and the rebuild for many steps in a r
 continuing from its own previous result. The whole 64 KB data segment and the calls must
 match after every step.
 """
-import collections, json, random, sys
-from pathlib import Path
+import collections
+import random
+import sys
 
 from unicorn import UC_HOOK_CODE, UcError
-from unicorn.x86_const import (UC_X86_REG_BX, UC_X86_REG_CS, UC_X86_REG_DS,
-                               UC_X86_REG_SP, UC_X86_REG_SS)
+from unicorn.x86_const import (UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SP,
+                               UC_X86_REG_SS)
 
 from indy500.sim import controls as c
 from indy500.sim import engine as e
 from indy500.sim import physics
 from indy500.sim import wall_response as w
-from indy500.tests.test_wall_response import DATA, DATA_IMAGE, STACK, events, machine
+from indy500.tests.machine import DATA, STACK, events, machine
+from indy500.tests.recorded import SOUND, note_sound, recorded_states
 
-START, END, SOUND = 0x1297, 0x2CCC, 0x3B89
-LOGS = Path(__file__).parents[2] / "work/indy500"
+START, END = 0x1297, 0x2CCC
 reached = []
 
 
@@ -29,28 +30,6 @@ def stop_at_end(uc, address, size, data):
     if address == END:
         reached.append(True)
         uc.emu_stop()
-
-
-def note_sound(uc, address, size, data):
-    if address == SOUND:
-        events.append(("panel", uc.reg_read(UC_X86_REG_BX)))
-
-
-def recorded_states():
-    """Data images made from the samples of the live sessions."""
-    for log in sorted(LOGS.glob("live*.jsonl")):
-        sound = 0x320 if "controls" in log.name else 0x300
-        for line in log.read_text().splitlines():
-            before = json.loads(line).get("before", "")
-            if not isinstance(before, str):     # logs of the newer scripts keep blocks apart
-                continue
-            raw = bytes.fromhex(before)
-            if len(raw) < sound + 0x20:
-                continue
-            image = bytearray(DATA_IMAGE)
-            image[0x9580:0x9580 + sound] = raw[:sound]
-            image[0xA870:0xA890] = raw[sound:sound + 0x20]
-            yield bytes(image)
 
 
 def original(state, keys):

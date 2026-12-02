@@ -10,14 +10,11 @@ Start it when the car is on track. Ends when the emulator is closed.
 """
 import collections, http.client, json, sys, time
 from dataclasses import asdict
-from pathlib import Path
 from urllib.error import URLError
 
-sys.path.insert(0, str(Path(__file__).parents[2] / "scripts"))
-from spice86_client import call, set_breakpoints, stopped_at, words
+from indy500.live.link import CS, call, set_breakpoints, stopped_at, words
 from indy500.sim.track_limits import INNER, State, check_limits
 
-CS = 0x17D
 CONTACT, HIT_EXIT = 0x2ED6, 0x2F30
 INPUTS = {"track_angle": 0x95CA, "along": 0x9592, "lateral": 0x9594, "prev_along": 0x95D0,
           "prev_lateral": 0x95D2, "inner_limit": 0x95D4, "outer_limit": 0x95D6}

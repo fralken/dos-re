@@ -16,12 +16,11 @@ from indy500.sim import cars as c
 from indy500.sim import crash as k
 from indy500.sim import rules as r
 from indy500.sim import special as s
-from indy500.tests import test_behaviour as tb
-from indy500.tests import test_field as tf
-from indy500.tests import test_special as ts
 from indy500.sim.laps import PLAYER
 from indy500.sim.settings import SESSION
-from indy500.tests.test_wall_response import DATA, STACK, machine
+from indy500.tests.machine import DATA, STACK, machine
+from indy500.tests.machine import patch_code
+from indy500.tests.scenarios import race_field, reorder
 
 PANEL, EVENT, VICTORY, RETURN, DIRECTOR_END = 0x3B89, 0x4F52, 0xC4AF, 0xFFF2, 0x3715
 stops, reached, calls = set(), [], []
@@ -51,16 +50,16 @@ def original(state, start, end, car=0):
     try:
         machine.emu_start(start, 0, count=300000)
     except UcError:
-        tf.patch_code()
+        patch_code()
         return "fault"
     if not reached:
-        tf.patch_code()
+        patch_code()
         return "no end"
     return bytes(machine.mem_read(DATA, 0x10000)), list(calls)
 
 
 def situation(rng):
-    m, cars = tf.field(rng)
+    m, cars = race_field(rng)
     car = PLAYER
     for each in cars:
         m.data[each + c.FLAGS] = rng.choice((0, 0, 1, 0xFF))
@@ -72,7 +71,7 @@ def situation(rng):
         m[each + s.QUEUE] = rng.choice((0, rng.choice(cars)))
         m[each + c.BEHAVIOUR] = rng.choice((s.DRIVING, s.DRIVING, s.FOLLOWING, s.PIT_ROUTE,
                                             s.FOLLOW_QUEUE, s.RETIRED, s.CRASH))
-    tf.reorder(m, cars)
+    reorder(m, cars)
     leader = m[c.LEADER]
     m[leader + c.ALONG] = rng.choice((m[leader + c.ALONG], 0xFA0, 0xF9F, 0x1770, 0x176F, 0xFA1))
     m.data[leader + c.LAPS_LEFT] = rng.choice((m.data[leader + c.LAPS_LEFT], 0, 1, 1))
@@ -98,7 +97,7 @@ def situation(rng):
 def main():
     cases = int(sys.argv[1]) if len(sys.argv) > 1 else 3000
     machine.hook_add(UC_HOOK_CODE, watch)
-    tf.patch_code()
+    patch_code()
     machine.mem_write(PANEL, b"\xc3")
     machine.mem_write(VICTORY, b"\xc3")
     rng, seen = random.Random(500), collections.Counter()

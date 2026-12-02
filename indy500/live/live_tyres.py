@@ -3,11 +3,11 @@
 Usage: python3 -m indy500.live.live_tyres LOG.jsonl     (Spice86 running INDYU.EXE, MCP on port 8081)
 
 Samples about two physics steps per second between 1646 and 1D1E, like
-live_tyre_forces.py, which provides the sampling loop. The slow parts run only every 10 and
+sampler.py, which provides the sampling loop. The slow parts run only every 10 and
 40 steps, so it samples more often than the other checkers. Start it when the car is on
 track. Ends when the emulator is closed.
 """
-from indy500.live import live_tyre_forces as live
+from indy500.live import sampler as live
 from indy500.sim import tyre_forces as t
 from indy500.sim import tyres as y
 from indy500.sim import wall_response as w
@@ -25,7 +25,7 @@ live.BLOCKS = ((0x9580, 0x300), (0xA870, 0x20))
 live.MAX_CYCLES = 8000
 live.INTERVAL = 0.5
 live.REBUILD = y.tyres
-live.WRITTEN = {address + i for address in WORDS for i in (0, 1)}
+WRITTEN = live.WRITTEN = {address + i for address in WORDS for i in (0, 1)}
 live.WRITTEN |= {w.DAMAGE_FLAGS, y.BLOWOUT_MARK}
 
 if __name__ == "__main__":

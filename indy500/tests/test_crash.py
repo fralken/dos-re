@@ -16,9 +16,8 @@ from indy500.sim import cars as c
 from indy500.sim import crash as k
 from indy500.sim import player as pl
 from indy500.sim import special as s
-from indy500.tests import test_behaviour as tb
-from indy500.tests import test_special as ts
-from indy500.tests.test_wall_response import DATA, STACK, machine
+from indy500.tests.machine import DATA, STACK, machine
+from indy500.tests.scenarios import lane_situation, listed_cars
 
 EFFECT, EVENT, RETURN = 0xC8D1, 0x4F52, 0xFFF2
 stops, reached, effects, events = set(), [], [], []
@@ -62,8 +61,8 @@ def original(state, start, car, other=0, distance=0, registers=()):
 
 
 def situation(rng):
-    m, car = tb.situation(rng)
-    cars = ts.c_cars(m)
+    m, car = lane_situation(rng)
+    cars = listed_cars(m)
     for each in cars:
         m[each + c.SPEED] = rng.choice((rng.randrange(18000), rng.randrange(2000),
                                         m[car + c.SPEED], 0))

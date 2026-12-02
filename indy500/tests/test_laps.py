@@ -19,7 +19,7 @@ from indy500.sim import session
 from indy500.sim import settings as s
 from indy500.sim import wall_response as w
 from indy500.sim.suspension import ALONG_LAP, LATERAL
-from indy500.tests.test_wall_response import DATA, DATA_IMAGE, STACK, machine
+from indy500.tests.machine import DATA, DATA_IMAGE, STACK, machine
 
 STEP, STEP_END, RESULT, START, START_END = 0x312F, 0x3353, 0x7AC4, 0x38A1, 0x3A5A
 PANEL, RETURN = 0x3B89, 0xFFF2

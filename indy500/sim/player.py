@@ -6,8 +6,7 @@ speeds of the player's record become the velocity of the real car, the steering 
 get a random jolt, and a hard hit may damage the car. Names are interpretations (see
 docs/indy500/notes.md).
 """
-from indy500.sim.behaviour import abs16, distance, random
-from indy500.sim.controls import REDRAW_MARK
+from indy500.sim.behaviour import distance, random
 from indy500.sim.crash import (CLOSING_SPEED, DIRECTION_ALONG, DIRECTION_SIDE, SEARCH, collide,
                    collide_near, pair_known)
 from indy500.sim.fixed_math import angle_of, length, polar, signed

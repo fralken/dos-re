@@ -10,18 +10,16 @@ The key table lies in the code segment and is read at the entry. Between bursts 
 breakpoints are removed, so that the game stays playable. Start it when the car is on
 track. Ends when the emulator is closed.
 """
-import collections, importlib, json, sys, time
+import collections, json, sys, time
 from urllib.error import URLError
 
-from indy500.live import live_motion
-from indy500.live import live_tyre_forces as live
+from indy500.live import (live_air, live_controls, live_engine, live_motion, live_suspension,
+                          live_tyre_forces, live_tyres, live_wheel_slip)
 
 WRITTEN = set(live_motion.WRITTEN)
-WRITTEN |= live.WRITTEN                     # of the tyre forces, before the others change it
-for name in ("live_controls", "live_air", "live_tyres", "live_suspension",
-             "live_wheel_slip", "live_engine"):
-    importlib.import_module("indy500.live." + name)
-    WRITTEN |= live.WRITTEN
+for module in (live_tyre_forces, live_controls, live_air, live_tyres, live_suspension,
+               live_wheel_slip, live_engine):
+    WRITTEN |= module.WRITTEN               # the bytes each block of the step writes
 
 from indy500.sim import controls as c
 from indy500.sim import physics
@@ -29,9 +27,8 @@ from indy500.sim import wall_response as w
 from indy500.sim import wheel_slip as s
 from indy500.sim import suspension as q
 import http.client
-from spice86_client import call, set_breakpoints, stopped_at
+from indy500.live.link import CS, call, set_breakpoints, stopped_at
 
-CS = live.CS
 ENTRY, EXIT = 0x1297, 0x2CCC
 BLOCKS = ((0x9580, 0x320), (0xA870, 0x20), (s.GRIP_CURVE, 0x90), (q.BUMP_TABLE, 0x200))
 BURST = 5                                   # consecutive steps

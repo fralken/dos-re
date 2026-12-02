@@ -15,9 +15,9 @@ from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_CS, UC_X86_REG_DS, UC_X
 from indy500.sim import behaviour as b
 from indy500.sim import cars as c
 from indy500.sim import special as s
-from indy500.tests import test_behaviour as tb
 from indy500.sim.settings import SESSION
-from indy500.tests.test_wall_response import DATA, STACK, machine
+from indy500.tests.machine import DATA, STACK, machine
+from indy500.tests.scenarios import lane_situation, listed_cars
 
 ENTRIES = ((0x8C8F, s.pit_route), (0x8F0A, s.pit_queue), (0x8C35, s.following),
            (0x8918, s.player_route), (0x89BA, s.car_step))
@@ -53,8 +53,8 @@ def original(state, car, start):
 
 
 def situation(rng):
-    m, car = tb.situation(rng)
-    cars = [each for each in c_cars(m)]
+    m, car = lane_situation(rng)
+    cars = [each for each in listed_cars(m)]
     for each in cars:
         m.data[each + c.COUNTDOWN] = rng.choice((0, 1, 2, 3, 0x80, rng.randrange(256)))
         m.data[each + s.SERVICE] = rng.choice((0, 0, 1, 0x3F, 0x40, 0x5F, 0x60, 0x61,
@@ -105,15 +105,6 @@ def situation(rng):
     m[SESSION] = rng.choice((0, 1, 2))
     m.data[s.PIT_OPEN] = rng.choice((0, 1))
     return m, car
-
-
-def c_cars(m):
-    first = m[c.FIRST_CAR]
-    cars, car = [first], m[first + c.NEXT]
-    while car != first:
-        cars.append(car)
-        car = m[car + c.NEXT]
-    return cars
 
 
 def main():

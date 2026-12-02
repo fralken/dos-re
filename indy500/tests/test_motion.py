@@ -13,7 +13,7 @@ from unicorn.x86_const import (UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SP,
 
 from indy500.sim import motion as p
 from indy500.sim import wall_response as w
-from indy500.tests.test_wall_response import DATA, DATA_IMAGE, STACK, machine
+from indy500.tests.machine import DATA, DATA_IMAGE, STACK, machine
 from unicorn import UC_HOOK_CODE
 
 START, END = 0x2AC0, 0x2CCC

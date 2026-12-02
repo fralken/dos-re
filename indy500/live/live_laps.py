@@ -13,13 +13,10 @@ import collections, http.client, json, sys, time
 from urllib.error import URLError
 
 from indy500.sim import laps as g
-from indy500.live import live_tyre_forces as live
 from indy500.sim import session
 from indy500.sim import wall_response as w
-from indy500.sim.fixed_math import DATA_SEGMENT, _table
-from spice86_client import call, set_breakpoints, stopped_at
+from indy500.live.link import BASE_IMAGE, CS, Written, call, set_breakpoints, stopped_at
 
-CS = live.CS
 SAMPLE, CROSSING, PIT_CHANGE, START = 0x312F, 0x31E0, 0x332A, 0x38A1
 PARTS = {SAMPLE: (0x3353, "sample"), CROSSING: (0x32CC, "crossing"),
          PIT_CHANGE: (0x3353, "pit change"), START: (0x3A5A, "start")}
@@ -29,28 +26,16 @@ POLL = 0.02
 FIRST, LENGTH = 0x9540, 0xA320 - 0x9540
 
 
-class Written(bytearray):
-    """A memory image that remembers which bytes were stored."""
-
-    def __setitem__(self, index, value):
-        if isinstance(index, slice):
-            self.touched.update(range(*index.indices(len(self))))
-        else:
-            self.touched.add(index)
-        super().__setitem__(index, value)
-
-
 def read(ds):
     return bytes.fromhex(call("read_memory", {"segment": ds, "offset": FIRST,
                                               "length": LENGTH})["Data"])
 
 
-_BASE = bytes(_table(DATA_SEGMENT, 0, 0xFFFF, "B")).ljust(0x10000, b"\0")
 
 
 def compare(entry, before, after):
     """Return (differences in written bytes, other changes, calls)."""
-    image = bytearray(_BASE)
+    image = bytearray(BASE_IMAGE)
     image[FIRST:FIRST + LENGTH] = before
     m = w.Memory(image)
     m.data = Written(image)

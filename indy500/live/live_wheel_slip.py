@@ -6,9 +6,8 @@ Samples one physics step per second between 2142 and 2452, like live_tyre_forces
 provides the sampling loop. Start it when the car is on track. Ends when the emulator is
 closed.
 """
-import sys
 
-from indy500.live import live_tyre_forces as live
+from indy500.live import sampler as live
 from indy500.sim import tyre_forces as t
 from indy500.sim import wheel_slip as s
 
@@ -23,7 +22,7 @@ live.ENTRY, live.EXIT = 0x2142, 0x2452
 live.BLOCKS = ((0x9580, 0x300), (0xA870, 0x20), (s.GRIP_CURVE, 0x90))
 live.MAX_CYCLES = 8000
 live.REBUILD = s.wheel_slip
-live.WRITTEN = {address + i for address in WORDS for i in (0, 1)}
+WRITTEN = live.WRITTEN = {address + i for address in WORDS for i in (0, 1)}
 live.WRITTEN |= {t.SQUEAL, t.SQUEAL_PEAK, s.SLIP_SOUND}
 
 if __name__ == "__main__":

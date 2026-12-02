@@ -7,7 +7,7 @@ provides the sampling loop. Start it when the car is on track. Ends when the emu
 closed. The part that runs once every 15 steps is captured in about one sample in 15.
 """
 from indy500.sim import engine as e
-from indy500.live import live_tyre_forces as live
+from indy500.live import sampler as live
 from indy500.sim import tyre_forces as t
 from indy500.sim.motion import MASS
 from indy500.sim.wall_response import DAMAGE_FLAGS
@@ -19,7 +19,7 @@ WORDS = [e.RPM, e.GEAR, e.RATIO, e.BOOST_SMOOTHED, e.MIXTURE_TARGET, e.MIXTURE,
 live.__doc__ = __doc__
 live.ENTRY, live.EXIT = 0x2452, 0x26DC
 live.REBUILD = e.engine
-live.WRITTEN = {address + i for address in WORDS for i in (0, 1)}
+WRITTEN = live.WRITTEN = {address + i for address in WORDS for i in (0, 1)}
 live.WRITTEN |= {e.WARNING, DAMAGE_FLAGS, e.FAILURE_MARK}
 
 if __name__ == "__main__":

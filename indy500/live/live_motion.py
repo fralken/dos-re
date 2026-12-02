@@ -8,15 +8,12 @@ twice per step, so it runs in slow motion while this script is active.
 Start it when the car is on track. Ends when the emulator is closed.
 """
 import collections, http.client, json, sys, time
-from pathlib import Path
 from urllib.error import URLError
 
-sys.path.insert(0, str(Path(__file__).parents[2] / "scripts"))
-from spice86_client import call, set_breakpoints, stopped_at
+from indy500.live.link import CS, call, set_breakpoints, stopped_at
 from indy500.sim import motion as p
 from indy500.sim import wall_response as w
 
-CS = 0x17D
 ENTRY, EXIT = 0x2AC0, 0x2CCC
 START, LENGTH = 0x9580, 0x300       # block of game variables used by the routine
 MAX_CYCLES = 3000                   # one pass is a few hundred instructions plus interrupts

@@ -61,12 +61,15 @@ Personal study only: never publish code or data from the game.
 
 ### Layout of `indy500/` (a package; run everything from the repository root)
 - `indy500/sim/`: the rebuilt game logic, one module per group of routines. It imports
-  nothing from `live` or `tests`.
+  nothing from `live` or `tests`, and nothing that needs Unicorn or a window.
 - `indy500/live/`: comparisons with the original running in Spice86 (MCP port 8081). They run
   with the system `python3` (no Unicorn): `python3 -m indy500.live.live_laps LOG.jsonl`.
-  They never import from `tests`.
+  They never import from `tests`. `link.py` is the connection to Spice86 (and the images that
+  remember which bytes the rebuild writes); `sampler.py` is the loop of the comparisons that
+  sample a routine at its entry and exit (a comparison sets ENTRY, EXIT, REBUILD, WRITTEN).
 - `indy500/tests/`: comparisons with the original bytes in Unicorn:
   `uv run --python 3.13 --with unicorn==2.1.4 python -m indy500.tests.test_laps [cases]`.
+  `machine.py` loads the original code in Unicorn; `scenarios.py` builds random fields of
+  cars; `recorded.py` takes states recorded in play.
 - `indy500/drive.py`, `drive_setup.py`: the driving program, built on `sim`:
   `python3 -m indy500.drive`.
-

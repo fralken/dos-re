@@ -13,12 +13,9 @@ import collections, http.client, json, sys, time
 from urllib.error import URLError
 
 from indy500.sim import cars as c
-from indy500.live import live_tyre_forces as live
 from indy500.sim import wall_response as w
-from indy500.live.live_laps import Written, _BASE
-from spice86_client import call, set_breakpoints, stopped_at
+from indy500.live.link import BASE_IMAGE, CS, Written, call, set_breakpoints, stopped_at
 
-CS = live.CS
 BLOCKS = ((0x15DC, 2), (0x9540, 0xA320 - 0x9540))
 MOVE, CROSSING, PASSING, SORTING, STEER = 0x8735, 0x8712, 0x87AF, 0x8844, 0x89BF
 PARTS = {MOVE: (0x888B, "move"), CROSSING: (0x872B, "crossing"),
@@ -36,7 +33,7 @@ def read(ds):
 
 def compare(entry, cpu, before, after):
     """Return the differences in the bytes the rebuild writes."""
-    image = bytearray(_BASE)
+    image = bytearray(BASE_IMAGE)
     for start, data in before.items():
         image[start:start + len(data)] = data
     m = w.Memory(image)

@@ -12,13 +12,11 @@ import collections, http.client, json, sys, time
 from urllib.error import URLError
 
 from indy500.sim import barriers as b
-from indy500.live import live_tyre_forces as live
 from indy500.sim import wall_response as w
 from indy500.sim import world
 from indy500.sim.fixed_math import DATA_SEGMENT, _table
-from spice86_client import call, set_breakpoints, stopped_at
+from indy500.live.link import CS, call, set_breakpoints, stopped_at
 
-CS = live.CS
 SHAPES = 0x08D0, 0x0962                     # the barrier tables in the data segment
 STORE, STORE_END, WALK, CONTACT, CLEAR = 0x2CCC, 0x2D01, 0x2F36, 0x2FA0, 0x2FB0
 SAMPLED = (STORE, STORE_END, WALK, CONTACT, CLEAR)

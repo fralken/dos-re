@@ -15,7 +15,7 @@ from unicorn.x86_const import (UC_X86_REG_BX, UC_X86_REG_CS, UC_X86_REG_DS,
 from indy500.sim import settings as s
 from indy500.sim import tyres as y
 from indy500.sim import wall_response as w
-from indy500.tests.test_wall_response import DATA, DATA_IMAGE, STACK, finished, machine
+from indy500.tests.machine import DATA, DATA_IMAGE, STACK, finished, machine
 
 RETURN = 0xFFF0
 CHANGE = {1: 0x3BE8, -1: 0x3BDC}

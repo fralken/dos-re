@@ -7,7 +7,6 @@ whether collisions do damage. Left out: finding the position and the plane coord
 docs/indy500/notes.md).
 """
 from indy500.sim import settings as s
-from indy500.sim import tyres as y
 from indy500.sim.controls import (HOLD_SPEED, INPUT_MODE, PIT_FLAGS, PREVIOUS_HOLD, REDRAW_MARK,
                       STEERING_CENTRING, STEERING_STEP)
 from indy500.sim.engine import GEAR, RATIO, RATIOS, RPM, SHIFT_UP, THROTTLE, THROTTLE_LIMIT, IDLE_RPM

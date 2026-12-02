@@ -3,13 +3,13 @@
 Usage: python3 -m indy500.live.live_controls LOG.jsonl     (Spice86 running INDYU.EXE, MCP on port 8081)
 
 Samples one physics step every 1.5 seconds between 1297 and 14C9, like
-live_tyre_forces.py, which provides the sampling loop. The key table lies in the code
+sampler.py, which provides the sampling loop. The key table lies in the code
 segment, so it is read too and stored after the data blocks. Sampling is sparse because key
 releases may be lost while the emulator is paused. Start it when the car is on track. Ends
 when the emulator is closed.
 """
 from indy500.sim import controls as c
-from indy500.live import live_tyre_forces as live
+from indy500.live import sampler as live
 from indy500.sim import wall_response as w
 
 KEY_BYTES = 128
@@ -46,7 +46,7 @@ live.MAX_CYCLES = 8000
 live.INTERVAL = 1.5
 live.REBUILD = lambda m: c.controls(m, held)
 live.read, live.compare = read, compare
-live.WRITTEN = {address + i for address in WORDS for i in (0, 1)} | {c.REDRAW_MARK}
+WRITTEN = live.WRITTEN = {address + i for address in WORDS for i in (0, 1)} | {c.REDRAW_MARK}
 
 if __name__ == "__main__":
     live.main()

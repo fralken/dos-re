@@ -3,12 +3,12 @@
 Usage: python3 -m indy500.live.live_air LOG.jsonl     (Spice86 running INDYU.EXE, MCP on port 8081)
 
 Samples one physics step every two seconds between 14C9 and 1646, like
-live_tyre_forces.py, which provides the sampling loop. Sampling is sparse because key
+sampler.py, which provides the sampling loop. Sampling is sparse because key
 releases may be lost while the emulator is paused. Start it when the car is on track. Ends
 when the emulator is closed.
 """
 from indy500.sim import air as a
-from indy500.live import live_tyre_forces as live
+from indy500.live import sampler as live
 from indy500.sim import suspension as q
 from indy500.sim import tyre_forces as t
 from indy500.sim import wall_response as w
@@ -23,7 +23,7 @@ live.BLOCKS = ((0x9580, 0x300), (0xA870, 0x20))
 live.MAX_CYCLES = 8000
 live.INTERVAL = 2.0
 live.REBUILD = a.air_and_slope
-live.WRITTEN = {address + i for address in WORDS for i in (0, 1)}
+WRITTEN = live.WRITTEN = {address + i for address in WORDS for i in (0, 1)}
 
 if __name__ == "__main__":
     live.main()

@@ -15,7 +15,7 @@ from indy500.sim import engine as e
 from indy500.sim import tyre_forces as t
 from indy500.sim import wall_response as w
 from indy500.sim import wheel_slip as s
-from indy500.tests.test_wall_response import DATA, DATA_IMAGE, STACK, events, machine
+from indy500.tests.machine import DATA, DATA_IMAGE, STACK, events, machine
 
 START, END = 0x2452, 0x26DC
 reached = []

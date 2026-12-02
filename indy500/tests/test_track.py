@@ -14,7 +14,7 @@ from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_BX, UC_X86_REG_CS,
 
 from indy500.sim import track as k
 from indy500.sim import wall_response as w
-from indy500.tests.test_wall_response import DATA, DATA_IMAGE, STACK, machine
+from indy500.tests.machine import DATA, DATA_IMAGE, STACK, machine
 
 POSITION, POSITION_END, DIRECTION, RETURN = 0x2D01, 0x2EAE, 0x4779, 0xFFF0
 reached = []

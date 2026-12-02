@@ -15,7 +15,7 @@ from indy500.sim import air as a
 from indy500.sim import tyre_forces as t
 from indy500.sim import wall_response as w
 from indy500.sim.motion import MASS
-from indy500.tests.test_wall_response import DATA, DATA_IMAGE, STACK, machine
+from indy500.tests.machine import DATA, DATA_IMAGE, STACK, machine
 
 START, END = 0x14C9, 0x1646
 reached = []
