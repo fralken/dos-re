@@ -486,7 +486,22 @@ Seen without the window: 2250 steps of a simple driver
   restarts, 84h ends. Compared with the original in Unicorn (`indy500/tests/test_adlib.py`:
   writes to the ports and the whole block after each of 15000+ random calls, 40 runs half of them
   with random scripts and instruments): identical; 9 planted errors in the rebuild all detected.
-  Not rebuilt yet: the music (tick 00h, start 03h; the sequencer and the instrument loader BC6).
+- The music sequencer (start 03h, tick 00h, with the instrument loader BC6) is also rebuilt. The
+  music is item 0 of INDY.1: a word at 0 with the offset of the first message (it is also
+  the loop point), a byte per voice at 22h-2Ah saying which channel of the music that voice
+  plays (9 = drums), then MIDI-like messages each followed by a wait in ticks (0 = the next
+  one at once; running status is used): 9n note on (velocity 0 = off), 8n off, Cn program change,
+  En pitch bend (two 7-bit bytes; the bend multiplies the frequency of the voice
+  `(f * bend) >> 13`, with 2000h as no bend), An/Bn/Dn ignored (two data bytes skipped), FCh
+  followed by 80h = loop, otherwise the music ends. A note takes the first free voice of its
+  channel, or the voice that has been sounding longest; the volume of the note comes from the
+  velocity (`level - velocity/4`), the pitch from a table of 96 words at 26h with the
+  transposition of the instrument (byte 9). Drums (channel 9) have a fixed pitch and a voice
+  per note number (table 22Eh). Compared with the original in Unicorn
+  (`indy500/tests/test_adlib_music.py`): 4000 ticks of the game's own music and 40 random (400 ticks each)
+  musics with random instruments, writes and block identical after every tick; 19 of 20
+  planted errors detected (the one that survives is equivalent: the state it depends on never
+  occurs).
 - To rebuild: the game's sound variables (from the physics: rpm, tyre squeal, the other cars
   by distance, the crash level), the driver (sequencer, instruments and effects), then the
   OPL2 itself to make a sound. Only the second can be compared with the original, through the

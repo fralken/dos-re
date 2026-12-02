@@ -30,10 +30,20 @@ INSTRUMENTS = ((0, 0x28F), (1, 0x29B), (2, 0x29B), (4, 0x2A7), (5, 0x2BF), (3, 0
 EFFECT_SCRIPTS = {"crash": (4, 0x388), "effect 7": (5, 0x393), "effect 8": (5, 0x39E),
                   "effect 9": (5, 0x3A9)}
 CHANNELS = 9
+MUSIC_SEGMENT, MUSIC_POSITION, MUSIC_LOOP = 0x24, 0x276, 0x278
+STATUS, VOICE_CHANNEL, WAIT, SKIPPING, DATA_BYTES, PLAYING = 0x27A, 0x27B, 0x27C, 0x27D, 0x27E, 0x27F
+FOUND, BEND, BEND_KEEP = 0x281, 0x283, 0x285
+CHANNEL_OF_VOICE = 0x20A                    # the channel of the music each voice plays (from the header)
+VOICE_BUSY, VOICE_NOTE, TRANSPOSE = 0x213, 0x21C, 0x225
+DRUM_OF_VOICE, DRUM_PITCH, VOICE_PROGRAM = 0x22E, 0x237, 0x240
+VOICE_LEVEL, SHOWN_LOW, SHOWN_HIGH, VOICE_AGE = 0x249, 0x252, 0x25B, 0x264
+PITCHES, PROGRAM_TO_INSTRUMENT, INSTRUMENT_TABLE = 0x26, 0x161, 0x170
+DRUMS = 9
 
 
 class AdlibDriver:
-    def __init__(self, image=None):
+    def __init__(self, image=None, music=b""):
+        self.music = music                       # the music data, in a segment of its own
         self.m = bytearray(image if image is not None
                            else archive.item(gamefiles.read("INDY.1"), 2))
         self.writes = []
@@ -200,3 +210,200 @@ class AdlibDriver:
         self.set_word(FREQUENCY_SHOWN + di, value)
         m[KEY_ON] = 0x20
         self.frequency(channel, high | value)
+
+    # --- the sequencer of the music ---------------------------------------------------------
+    def music_byte(self, position):
+        position &= 0xFFFF
+        return self.music[position] if position < len(self.music) else 0
+
+    def music_word(self, position):
+        return self.music_byte(position) | self.music_byte(position + 1) << 8
+
+    def start_music(self, music, segment):       # entry 03h (7D5)
+        m = self.m
+        self.music = music
+        self.set_word(MUSIC_SEGMENT, segment)
+        self.set_word(MUSIC_POSITION, self.music_word(0))
+        self.set_word(MUSIC_LOOP, self.music_word(0))
+        for voice in range(CHANNELS):
+            m[CHANNEL_OF_VOICE + voice] = self.music_byte(0x22 + voice)
+        self.initialise_chip()
+        for voice in range(CHANNELS):
+            m[VOICE_BUSY + voice] = m[VOICE_NOTE + voice] = 0
+            self.set_word(VOICE_AGE + 2 * voice, 0)
+        for voice in range(CHANNELS):
+            if m[CHANNEL_OF_VOICE + voice] == DRUMS:
+                self.music_instrument(voice, m[VOICE_PROGRAM + voice])
+        m[WAIT] = 0
+        m[PLAYING] = 1
+
+    def music_instrument(self, voice, program):  # BC6
+        m, op1, op2 = self.m, self.m[OPERATOR_1 + voice], self.m[OPERATOR_2 + voice]
+        pointer = self.word(INSTRUMENT_TABLE + ((m[PROGRAM_TO_INSTRUMENT + program] << 1) & 0xFF))
+        for offset, base in ((0, 0x20), (1, 0x40), (2, 0x60), (3, 0x80)):
+            self.register(op1 + base, m[pointer + offset])
+        self.register(op2 + 0x20, m[pointer + 4])
+        m[VOICE_LEVEL + voice] = m[pointer + 5]
+        self.register(op2 + 0x40, m[pointer + 5])
+        self.register(op2 + 0x60, m[pointer + 6])
+        self.register(op2 + 0x80, m[pointer + 7])
+        self.register(0xC0 + voice, m[pointer + 8])
+        m[TRANSPOSE + voice] = m[pointer + 9]
+        self.register(op1 + 0xE0, m[pointer + 10])
+        self.register(op2 + 0xE0, m[pointer + 11])
+
+    def start_note(self, voice, low, high, velocity):   # AED
+        m = self.m
+        if m[KEY_ON]:
+            self.register(m[OPERATOR_2 + voice] + 0x40,
+                          (m[VOICE_LEVEL + voice] - (velocity >> 2)) & 0xFF)
+        self.register(0xA0 + voice, low)
+        m[SHOWN_LOW + voice] = low
+        value = high | m[KEY_ON]
+        self.register(0xB0 + voice, value)
+        m[SHOWN_HIGH + voice] = value
+
+    def pitch_of(self, note):
+        return self.word(PITCHES + ((note << 1) & 0xFF))
+
+    def bend_voice(self, voice):                 # B45: the note of a voice, times the bend
+        m = self.m
+        high = m[SHOWN_HIGH + voice]
+        m[BEND_KEEP] = high & 0xFC
+        value = (((high & 3) << 8 | m[SHOWN_LOW + voice]) * self.word(BEND) >> 13) & 0xFFFF
+        self.register(0xA0 + voice, value & 0xFF)
+        self.register(0xB0 + voice, (value >> 8) | m[BEND_KEEP])
+
+    def play_voice(self, voice, note, velocity, transposed=True):
+        m = self.m
+        m[KEY_ON] = 0x20
+        m[VOICE_BUSY + voice] = 1
+        m[VOICE_NOTE + voice] = note
+        index = (note + m[TRANSPOSE + voice]) & 0xFF if transposed else m[DRUM_PITCH + voice]
+        pitch = self.pitch_of(index)
+        self.start_note(voice, pitch & 0xFF, pitch >> 8, velocity)
+
+    def note_on(self, position):                 # 990-AEA
+        m = self.m
+        note, velocity = self.music_byte(position), self.music_byte(position + 1)
+        if velocity == 0:
+            return self.note_off(position)
+        position += 2
+        channel = m[VOICE_CHANNEL]
+        if channel == DRUMS:
+            for voice in range(CHANNELS):
+                if m[CHANNEL_OF_VOICE + voice] == DRUMS and note == m[DRUM_OF_VOICE + voice]:
+                    m[KEY_ON] = 0x20
+                    m[VOICE_BUSY + voice] = 1
+                    m[VOICE_NOTE + voice] = note
+                    pitch = self.pitch_of(m[DRUM_PITCH + voice])
+                    self.start_note(voice, pitch & 0xFF, pitch >> 8, velocity)
+                    break
+            return position
+        for voice in range(CHANNELS):
+            if m[CHANNEL_OF_VOICE + voice] == channel and m[VOICE_BUSY + voice] != 1:
+                self.play_voice(voice, note, velocity)
+                return position
+        oldest, age = None, 0                    # all busy: take the voice that has sounded longest
+        self.set_word(FOUND, 0xFFFF)
+        for voice in range(CHANNELS):
+            if m[CHANNEL_OF_VOICE + voice] == channel and age < self.word(VOICE_AGE + 2 * voice):
+                oldest, age = voice, self.word(VOICE_AGE + 2 * voice)
+                self.set_word(FOUND, voice)
+        if oldest is None:
+            return position
+        m[KEY_ON] = 0
+        self.start_note(oldest, 0, 0, velocity)  # silence it first
+        self.set_word(VOICE_AGE + 2 * oldest, 0)
+        self.play_voice(oldest, note, velocity)
+        return position
+
+    def note_off(self, position):                # A59-AAD
+        m = self.m
+        note = self.music_byte(position)
+        position += 2
+        channel = m[VOICE_CHANNEL]
+        for voice in range(CHANNELS):
+            if m[CHANNEL_OF_VOICE + voice] == channel and m[VOICE_NOTE + voice] == note:
+                m[KEY_ON] = 0
+                m[VOICE_BUSY + voice] = 0
+                if channel == DRUMS:
+                    index = m[DRUM_PITCH + voice]
+                else:
+                    index = m[VOICE_NOTE + voice]
+                m[VOICE_NOTE + voice] = 0
+                index = (index + m[TRANSPOSE + voice]) & 0xFF
+                self.set_word(VOICE_AGE + 2 * voice, 0)
+                pitch = self.pitch_of(index)
+                self.start_note(voice, pitch & 0xFF, pitch >> 8, 0)
+                break
+        return position
+
+    def event(self, status, position):           # 8C5-93A: what a message does
+        m = self.m
+        if status == 0xE0:                       # pitch bend: two bytes of 7 bits
+            m[DATA_BYTES] = 1
+            low, high = self.music_byte(position), self.music_byte(position + 1)
+            position += 2
+            if high & 1:
+                low |= 0x80
+            self.set_word(BEND, low | (high >> 1) << 8)
+            for voice in range(CHANNELS):
+                if m[VOICE_CHANNEL] == m[CHANNEL_OF_VOICE + voice] and m[VOICE_BUSY + voice] == 1:
+                    self.bend_voice(voice)
+            return position
+        m[SKIPPING] = 0
+        m[DATA_BYTES] = 1
+        if status == 0xC0:                       # a new instrument
+            m[DATA_BYTES] = 0
+            program = self.music_byte(position)
+            position += 1
+            for voice in range(CHANNELS):
+                if m[VOICE_CHANNEL] != DRUMS and m[VOICE_CHANNEL] == m[CHANNEL_OF_VOICE + voice]:
+                    self.music_instrument(voice, program)
+            return position
+        if status == 0x90:
+            return self.note_on(position)
+        if status == 0x80:
+            return self.note_off(position)
+        m[SKIPPING] = 1                          # messages the driver ignores: two data bytes
+        return position + 2
+
+    def tick(self):                              # entry 00h (850)
+        m = self.m
+        if m[PLAYING] != 1:
+            return
+        position = self.word(MUSIC_POSITION)
+        for voice in range(CHANNELS):
+            if m[VOICE_BUSY + voice] == 1:
+                self.set_word(VOICE_AGE + 2 * voice, self.word(VOICE_AGE + 2 * voice) + 1)
+        if m[WAIT]:
+            m[WAIT] -= 1
+            return
+        while True:
+            code = self.music_byte(position)
+            position += 1
+            if code & 0x80:
+                if code == 0xFC:                 # end of the music, or back to the start
+                    follow = self.music_byte(position)
+                    position += 1
+                    if follow == 0x80:
+                        position = self.word(MUSIC_LOOP)
+                        continue
+                    m[PLAYING] = 0
+                    return
+                m[VOICE_CHANNEL] = code & 0xF
+                m[STATUS] = code & 0xF0
+                position = self.event(m[STATUS], position)
+            else:
+                position -= 1
+                if m[SKIPPING]:
+                    position += 1 + (1 if m[DATA_BYTES] else 0)
+                else:
+                    position = self.event(m[STATUS], position)
+            wait = self.music_byte(position)
+            position += 1
+            if wait:
+                m[WAIT] = wait - 1
+                self.set_word(MUSIC_POSITION, position)
+                return

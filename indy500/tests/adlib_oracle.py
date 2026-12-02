@@ -60,6 +60,9 @@ class AdlibDriver:
         self.last = self.writes[before:]
         return self.chip_writes(self.last)
 
+    def load_music(self, data):
+        self.machine.mem_write(MUSIC * 16, bytes(data))
+
     def poke(self, address, data):
         self.machine.mem_write(DRIVER * 16 + address, bytes(data))
 
