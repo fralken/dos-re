@@ -57,7 +57,14 @@ class AdlibDriver:
         machine.reg_write(UC_X86_REG_CS, DRIVER)
         before = len(self.writes)
         machine.emu_start(stub, RETURN * 16, count=2000000)
-        return self.chip_writes(self.writes[before:])
+        self.last = self.writes[before:]
+        return self.chip_writes(self.last)
+
+    def poke(self, address, data):
+        self.machine.mem_write(DRIVER * 16 + address, bytes(data))
+
+    def image(self):
+        return bytes(self.machine.mem_read(DRIVER * 16, len(archive.item(gamefiles.read("INDY.1"), 2))))
 
     @staticmethod
     def chip_writes(writes):

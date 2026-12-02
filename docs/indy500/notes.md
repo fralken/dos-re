@@ -474,6 +474,19 @@ Seen without the window: 2250 steps of a simple driver
   reset writes 181 registers, the start of the music 165, 1200 ticks of the title music 3429, an
   update of the engine sounds 12 (the frequencies A0-A3 and B0-B3 of four channels and the
   levels 43h and 44h), a one-shot effect 3.
+- Rebuilt in `indy500/app/adlib.py` (the driver keeps its tables and variables in its own code
+  segment, so the rebuild works on a copy of the same 3648 bytes at the same addresses):
+  reset (21h), stop (06h), start and stop of the engine sounds (09h, 0Ch), update (0Fh) and the
+  four one-shot effects (12h-1Bh). The engine sounds are channels 0-3 of the chip: four
+  frequencies (rpm and the like, scaled by a word per channel in a table at 340h: 1590h for
+  three channels, 243h for the fourth, so frequency = value * scale >> 13, with the octave
+  bits taken out in B0+) and four levels (the carrier's level is `((v >> 1) ^ 3Fh)`). The
+  effects are small scripts (388h, 393h, 39Eh, 3A9h): 83h = a note (length, start frequency,
+  step), 81h/82h = repeat the note n times (82h also re-keys the note), 80h skips a byte, 85h
+  restarts, 84h ends. Compared with the original in Unicorn (`indy500/tests/test_adlib.py`:
+  writes to the ports and the whole block after each of 15000+ random calls, 40 runs half of them
+  with random scripts and instruments): identical; 9 planted errors in the rebuild all detected.
+  Not rebuilt yet: the music (tick 00h, start 03h; the sequencer and the instrument loader BC6).
 - To rebuild: the game's sound variables (from the physics: rpm, tyre squeal, the other cars
   by distance, the crash level), the driver (sequencer, instruments and effects), then the
   OPL2 itself to make a sound. Only the second can be compared with the original, through the
