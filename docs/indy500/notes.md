@@ -359,6 +359,50 @@ restored it after every fault.
 Pending: comparison in Spice86 (`indy500/live_contacts.py`, `indy500/live_field.py`, written
 and tried only against Unicorn).
 
+## The start of a session and the race rules (`plane.py`, `start.py`, `rules.py`), status `hypothesized`
+- 9414 (`plane.py`): the exact conversion of a position on the track (distance round the lap,
+  lateral position) to the plane (x, y), the height and the direction of the road, for the
+  two straights, the two chutes and the four banked corners (tables SS:3B64, 1BC2, 3AB2). The
+  rough inverse used for drawing agreed with it on the four starts seen in play.
+- 6036: the random numbers (`98A0`-`990D`) are filled from a seed (`9865`): ax + 3, xor with
+  the seed, rotate left, 55 words.
+- 7CED: every record is cleared and gets its own drive, from a table of 15 bytes per car at
+  DS:2322 (acceleration, drag and corner drag between a base and a range, drawn from the
+  random numbers), a stall in the pit lane (`+2Eh`, from 9A65 stepping back by 96h) and the
+  behaviour 910C (parked). The player's record is at the pit box (9A65, lateral 270h).
+- 7B25: practice places each of the 32 other cars with a 23% chance every 4B0h along the lap
+  (speed 3A98h) and links them after the player; qualifying leaves the player alone, moving
+  (1770h, 2080h, speed 3A98h); a race puts the cars in rows of three (lanes 0, 2, 4, each row
+  255h further and 237h slower than the one before, from 12Ch and speed 32C8h, plus a random
+  amount) in the order of the qualifying list built by 7AC4, the player in his place. 9CBF
+  clears the camera queue. The player's plane position is returned in AX and BX.
+- Race rules, every step of a race (3639-3715, `rules.director`): the finish of the player
+  shows the standings and the winner effect; without the yellow flag rule (`985B` bit 0, only
+  in the long races) a crash only shows the flag for 75 steps; with it, 75 steps after a crash
+  the yellow flag starts (7E43): all cars queue behind the leader (`+2Ah`), cars far from the
+  end are sent to the pits at random, drivers follow (8C35, 8F0A), and the player's throttle is
+  limited (`9845`) by a behaviour (893E) that keeps him behind the car ahead. The crashed cars
+  are towed away one by one (7F02) once the player is 2000 units away, and the green flag
+  (7F4D) comes back when the leader is between FA0h and 1770h; the white flag shows when the
+  leader has one lap left.
+
+Compared in Unicorn (whole data segment): `test_plane.py` 40000 positions, `test_start.py`
+600 starts (200 of each session), `test_rules.py` 4000 cases of the flags, the yellow flag,
+the tow, the green flag and the player's behaviour. About 40 planted errors in the rules, the
+start and the plane were all detected except four: three change nothing (a car sent to the pit
+route directly instead of through the following behaviour, a boundary where the road is
+continuous, a zero gap) and one needs a random number exactly equal to a limit.
+
+## Driving program with the other cars (`indy500/drive.py`)
+`E` starts a race of 10 laps and `Y` one of 60 laps (with the yellow flag and damage), with the
+32 other cars: each step runs the physics, the laps (312F), the field (8732) and the flags.
+The cars are drawn from their records (blue; grey when crashed or retired), the place and the
+laps left are shown, and the yellow and last lap flags are announced. A race without a
+qualifying puts the player last. Only the cars in the circular list are drawn (the others
+are parked, with old values in their records); the map shows them all. User report: it works.
+Seen without the window: 2250 steps of a simple driver
+(10 laps race) run in about a second, with a crash among the other cars.
+
 ## Car settings and pit changes 0000:3AA0-4209 (`indy500/settings.py`), status `verified`
 Keys go through tables in the data segment: `1562` item opened by F1-F10 and by 3B89 with
 45h (item 23, the pit board: the call made when braking in the pit, formerly read as a

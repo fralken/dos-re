@@ -386,6 +386,9 @@ def player_route(m, car):
     return along
 
 
+EXTRA_BEHAVIOURS = {}               # routines added by other modules (rules.py)
+
+
 class NotRebuilt(Exception):
     """The behaviour of the car is not rebuilt (the crash, 9614, or an unknown routine)."""
 
@@ -401,6 +404,7 @@ def run_behaviour(m, car):
         raise Retired
     routines = {DRIVING: drive, FOLLOWING: following, PIT_ROUTE: pit_route,
                 FOLLOW_QUEUE: pit_queue, PLAYER_ROUTE: player_route}
+    routines.update(EXTRA_BEHAVIOURS)
     if behaviour not in routines:
         raise NotRebuilt(hex(behaviour))
     return routines[behaviour](m, car)

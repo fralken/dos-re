@@ -12,7 +12,8 @@ Keys:  arrows or A/D steer, Up/W/N throttle, Space/B/S brake, Down/X reverse (pe
        rest), C hold speed, T practice from the pit, Q qualifying, R start the session
        again, P practice standing on the main straight, G damage on/off, PageUp/PageDown
        zoom, Esc quit.
-Sessions: as in the game. Practice starts in the pit box with cold tyres and no damage;
+Sessions: as in the game. E starts a race of 10 laps, Y one of 60 laps (yellow flags and damage),
+       with the 32 other cars. Practice starts in the pit box with cold tyres and no damage;
        qualifying starts moving before the line, with damage, and is the average of four
        laps. Standing in the box opens the pit board (Space and Backspace choose, . and ,
        change the fuel, Enter refuels or mounts a new tyre).
@@ -27,10 +28,18 @@ from math import cos, pi, sin
 from pathlib import Path
 
 import barriers as b
+from cars import RACE_PLACE
 import controls as c
 import engine as e
+import cars
+import field
 import laps as g
+import plane
+import rules
 import session
+import special
+import start
+from random import Random
 import track as k
 import wall_response as w
 import world
@@ -52,6 +61,7 @@ SCANCODES = {"left": 0x4B, "right": 0x4D, "up": 0x48, "down": 0x50, "a": 0x1E, "
              "c": 0x2E}
 CORNER_MIDDLE = 300                         # a lateral inside the asphalt
 OTHER_BASES = {0x360: 0x9540, 0xA320 - 0x9540: 0x9540}  # logs that start lower, by length
+ALONG_RECORD = 6
 SESSION_NAMES = ("practice", "qualifying", "race")
 
 
@@ -60,7 +70,10 @@ def starting_state(paths):
     image = bytearray(bytes(_table(DATA_SEGMENT, 0, 0xFFFF, "B")).ljust(0x10000, b"\0"))
     for path in paths:
         for line in path.read_text().splitlines():
-            block = bytes.fromhex(json.loads(line).get("before", ""))
+            before = json.loads(line).get("before", "")
+            if not isinstance(before, str):         # logs of other scripts keep blocks apart
+                continue
+            block = bytes.fromhex(before)
             if len(block) < 0x300:
                 continue
             m = w.Memory(image)
@@ -70,6 +83,14 @@ def starting_state(paths):
                     and m[LATERAL] < 100):
                 return bytes(m.data)
     sys.exit("no standing car found in the logs; give a log recorded from the pit lane")
+
+
+def c_next():
+    return cars.NEXT
+
+
+def special_error():
+    return special.NotRebuilt
 
 
 def lap_time(m, text):
@@ -84,6 +105,7 @@ class Car:
     def __init__(self, image):
         self.start = image
         self.m, self.setup, self.session = None, Setup(), s.PRACTICE
+        self.random, self.laps = Random(), 10
         self.reset()
 
     def reset(self, on_straight=False):
@@ -100,14 +122,16 @@ class Car:
             m[g.BEST_SPEED] = old[g.BEST_SPEED]
             m.data[g.BEST_TEXT:g.BEST_TEXT + 5] = old.data[g.BEST_TEXT:g.BEST_TEXT + 5]
         m[s.SESSION] = self.session
-        record = session.QUALIFYING_RECORD if self.session == s.QUALIFYING else \
-            session.PRACTICE_RECORD
-        for offset, value in zip((session.RECORD_ALONG, session.RECORD_LATERAL,
-                                  session.RECORD_SPEED), record):
-            m[g.PLAYER + offset] = value
+        m.data[w.OPTIONS] = 0
+        m.data[0x0272] = 0                                # not a replay: the player drives
+        m[start.SEED] = self.random.randrange(0x10000)
+        m.data[start.LAPS_AT_START] = self.laps
+        if self.session == s.RACE and not m[g.FASTEST]:   # no qualifying: last on the grid
+            g.qualifying_result(m, g.SLOWEST_SPEED - 1)
+        x, y = start.setup_field(m)                       # the cars and the player's record
         session.start_session(m)
-        # The game also sets the plane position (7B25, not rebuilt): use the drawing inverse.
-        x, y = plane_point(m[ALONG_LAP])(signed(m[LATERAL]))
+        if self.session == s.RACE:                        # the rules of the race chosen
+            m.data[w.OPTIONS] = 3 if self.laps >= 60 else 1 if self.laps >= 30 else 0
         if on_straight:
             x, y = -4000, 6722 + 450
             m[w.HEADING] = m[w.VELOCITY_ANGLE] = 0
@@ -120,7 +144,7 @@ class Car:
         m[b.PREVIOUS_ALONG], m[b.PREVIOUS_LATERAL] = m[ALONG_LAP], m[LATERAL]
         k.track_direction(m, m[ALONG_LAP], m[LATERAL])
         self.setup.close_pit()
-        self.steps = 0
+        self.steps, self.flags = 0, 0
         self.error = self.result = None
         self.message, self.message_until = "", 0
 
@@ -134,7 +158,11 @@ class Car:
         m = self.m
         try:
             calls = world.world_step(m, keys) + g.laps_and_pit(m)
-        except (ZeroDivisionError, OverflowError, RuntimeError) as problem:
+            more, _ = field.field_step(m)
+            calls += more
+            if m[s.SESSION] == s.RACE:
+                calls += rules.director(m)
+        except (ZeroDivisionError, OverflowError, RuntimeError, special_error()) as problem:
             self.error = f"the rebuild stopped ({problem}): press R"
             return
         self.steps += 1
@@ -146,6 +174,11 @@ class Car:
             elif (kind, number) == g.LAP_INFO and m.data[g.LAP_FLAG] and m[g.LAPS] > 1:
                 self.say(f"timed lap {m[g.LAPS] - 1} of {g.QUALIFYING_LAPS}: "
                          f"{lap_time(m, g.LAST_TEXT)}", 4)
+            elif (kind, number) == g.STANDINGS and m[s.SESSION] == s.RACE:
+                self.result = "\n".join((
+                    "RACE FINISHED",
+                    f"position   {m[RACE_PLACE]} of {g.OTHER_COUNT + 1}",
+                    "", "Enter or Esc close   E new race"))
             elif (kind, number) == g.STANDINGS:
                 self.result = "\n".join((
                     "QUALIFYING RESULT",
@@ -155,6 +188,13 @@ class Car:
                     "", "Enter or Esc close   Q try again"))
         if not m.data[s.PIT_FLAGS] & 1:
             self.setup.close_pit()
+        flags = m.data[g.FLAG_STATE]
+        if m[s.SESSION] == s.RACE and flags != self.flags:
+            self.flags = flags
+            if flags & 2:
+                self.say("YELLOW FLAG", 4)
+            elif flags & 0x04:
+                self.say("LAST LAP", 4)
 
     def report(self):
         m = self.m
@@ -172,6 +212,9 @@ class Car:
             if m[g.AVERAGE_SPEED]:
                 timing.append(f"average  {lap_time(m, g.AVERAGE_TEXT):>9} "
                               f"{m[g.AVERAGE_SPEED] / 100:6.2f} mph")
+        elif m[s.SESSION] == s.RACE:
+            timing.append(f"place    {m[RACE_PLACE]:4d} of {g.OTHER_COUNT + 1}")
+            timing.append(f"laps left {m.data[g.PLAYER + 4]:8d}")
         else:
             timing.append(f"laps     {m[g.LAPS]:9d}")
         return "\n".join((
@@ -268,9 +311,10 @@ class View:
             self.keys[name] = SCANCODES[name]
         elif name == "escape":
             self.root.destroy()
-        elif name in ("r", "p", "t", "q"):
-            if name in ("t", "q"):
-                self.car.session = s.QUALIFYING if name == "q" else s.PRACTICE
+        elif name in ("r", "p", "t", "q", "e", "y"):
+            if name in ("t", "q", "e", "y"):
+                self.car.session = {"t": s.PRACTICE, "q": s.QUALIFYING}.get(name, s.RACE)
+                self.car.laps = 60 if name == "y" else 10
             self.keys.clear()
             self.car.reset(on_straight=name == "p")
         elif name == "g":
@@ -318,9 +362,42 @@ class View:
                 ends = [(signed(x), signed(y)) for x, y in (start, end)]
                 canvas.create_line(self.screen(ends), fill="#ffd23f", width=2, tags="world")
 
+    def positions(self):
+        """The plane position, direction and behaviour of the other cars that are on the track.
+
+        The cars in the circular list round the lap are on the track; the others are parked
+        or not placed, and their records hold old values.
+        """
+        m = self.car.m
+        scratch = w.Memory(m.data)
+        found, record = [], m[g.PLAYER + c_next()]
+        while record != g.PLAYER and len(found) <= g.OTHER_COUNT:
+            if m[record + 0x8] != 0xD8F0:
+                plane.track_to_plane(scratch, m[record + ALONG_RECORD], m[record + 8])
+                found.append((signed(scratch[plane.X]), signed(scratch[plane.Y]),
+                              scratch[plane.DIRECTION], m[record + 0x26]))
+            record = m[record + c_next()]
+        return found
+
+    def draw_others(self, found, centre_x, centre_y, player_x, player_y):
+        """The cars near enough to be in the window."""
+        for x, y, direction, behaviour in found:
+            if abs(x - player_x) * self.scale > centre_x + 100 \
+                    or abs(y - player_y) * self.scale > centre_y + 100:
+                continue                                  # outside the window
+            body = {special.CRASH: "#9b30d0", special.RETIRED: "#2c3e50"}.get(behaviour, "#2a6fdb")
+            self.draw_shape(centre_x + (x - player_x) * self.scale,
+                            centre_y + (y - player_y) * self.scale, direction, body,
+                            0b1111 if behaviour == special.CRASH else 0)
+
     def draw_car(self, x, y):
         m = self.car.m
-        cosine, sine = (v / 0x4000 for v in cos_sin(m[w.HEADING]))
+        self.draw_shape(x, y, m[w.HEADING], "#d7261e", m.data[w.DAMAGE_FLAGS],
+                        signed(m[w.STEERING]))
+
+    def draw_shape(self, x, y, heading, body, broken=0, steering=0):
+        """The shape of a car seen from above (drawing size only, not game data)."""
+        cosine, sine = (v / 0x4000 for v in cos_sin(heading))
         forward, left = (cosine, -sine), (-sine, -cosine)
 
         def box(along, across, length, width, turn=0, **style):
@@ -334,14 +411,13 @@ class View:
                            y + self.scale * (a * forward[1] + c_ * left[1])]
             self.canvas.create_polygon(points, tags="car", **style)
 
-        box(0, 0, 90, 16, fill="#d7261e")               # drawing size only, not game data
-        box(8, 0, 30, 24, fill="#d7261e")
+        box(0, 0, 90, 16, fill=body)
+        box(8, 0, 30, 24, fill=body)
         box(44, 0, 6, 34, fill="#f4f4f4")
         box(-42, 0, 8, 36, fill="#f4f4f4")
         for wheel, (along, across) in enumerate(((-30, 18), (-30, -18), (28, 17), (28, -17))):
-            broken = m.data[w.DAMAGE_FLAGS] & 1 << wheel
-            turn = signed(m[w.STEERING]) if wheel >= 2 else 0
-            box(along, across, 18, 10, turn, fill="#ff9f1c" if broken else "#111111")
+            turn = steering if wheel >= 2 else 0
+            box(along, across, 18, 10, turn, fill="#ff9f1c" if broken & 1 << wheel else "#111111")
 
     def box(self, x, y, anchor, text, colour="white"):
         """Text on a dark background."""
@@ -360,6 +436,8 @@ class View:
         canvas.move("world", offset[0] - self.offset[0], offset[1] - self.offset[1])
         self.offset = offset
         canvas.delete("car", "panel")
+        found = self.positions()
+        self.draw_others(found, width / 2, height / 2, x, y)
         self.draw_car(width / 2, height / 2)
         self.box(16, 14, "nw", self.car.report())
         self.box(width - 16, 180, "ne", "\n".join(tyre_lines(m)))
@@ -368,6 +446,11 @@ class View:
         for edge in self.edges[:2]:
             points = [centre[i] + point[i] * small for point in edge for i in (0, 1)]
             canvas.create_line(points, fill="white", tags="panel")
+        for other_x, other_y, _, behaviour in found:        # the other cars on the map
+            colour = "#9b30d0" if behaviour == special.CRASH else "#2a6fdb"
+            canvas.create_oval(centre[0] + other_x * small - 2, centre[1] + other_y * small - 2,
+                               centre[0] + other_x * small + 2, centre[1] + other_y * small + 2,
+                               fill=colour, outline="", tags="panel")
         dot = centre[0] + x * small, centre[1] + y * small
         canvas.create_oval(dot[0] - 4, dot[1] - 4, dot[0] + 4, dot[1] + 4, fill="red",
                            tags="panel")
