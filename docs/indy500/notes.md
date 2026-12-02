@@ -516,7 +516,18 @@ Seen without the window: 2250 steps of a simple driver
   driver update with the three positions (limited to 0800h-7FFFh), the sum limited to
   1C00h-2400h, the levels `A87D` (0 when `A886` bit 0), `A87C`, `A87E`, `A87F`; then the one-shot
   effects `A882` (crash), `A884`, `A883`, `A885` are passed to the driver and cleared.
-- Who sets the sound variables (not rebuilt, except where noted): `A876` and `A87F`/`A880`
+- The engine of the player and the two nearest cars (3360-362F, every frame, rebuilt in
+  `indy500/sim/car_sound.py`, compared with the original in Unicorn on 3000 random fields with
+  the cars at the limits of the hearing range: whole data segment identical; 22 of 24 planted
+  errors detected, the other two are equivalent). The engine: `A86A` is a quarter of the gap
+  between `3 * rpm` (three quarters of it with the first gearing) and the smoothed `A864`; the
+  level `A87D` is `(9844 >> 4) + 73h`. For other cars: the first live car ahead in the list
+  (distance 0..2000 along the lap, in units of 2) and the first live car behind (distance -1999..-1)
+  take one of two slots (`A87A` is the active one); the pitch is `-(c / (|d| + |x| + 1) - D3h)` with
+  `c = d * closing speed + y * x` (x, y the lateral position and speed gap divided by 32), scaled
+  by a table indexed by the car's speed byte (`2F6A`), with a ring of eight values to smooth it; the
+  level is `7D64h / (|d| + |x| + 1)` (6Ch if close).
+- Who sets the sound variables (the rest is not rebuilt): `A876` and `A87F`/`A880`
   tyre squeal (sim/tyre_forces.py), `A882` (crash, blowout and failure marks, in sim/tyres.py and
   sim/engine.py), the engine and other cars sound in A4C0-A622 (uses the per-car table at 2F4C and
   the distance to the viewed car), 3380-339A (`A86A`, `A87D`), 2815 (`A880`), the effects in
