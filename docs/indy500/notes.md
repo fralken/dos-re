@@ -301,6 +301,34 @@ their stall, the service timer), retired cars (318, nothing written). Not covere
 the pit queue 8F0A, the failure reasons (8F3A) and the queue routines.
 Status `verified` for what was covered.
 
+## Contacts between cars and the start of a crash 0000:981A-9848, 9A6A-9CBE (`indy500/crash.py`), status `hypothesized`
+- 981A: for a crashed car, the cars up to 40 units ahead and behind (distance by 93F4) are
+  tested once per step: 9A6A keeps up to 32 pairs already dealt with (`99AE`, `99B0`).
+- 9AA0 and 9AB8: two cars touch when their lateral positions, seen with their lateral speeds,
+  differ by less than 270h. The closing speed (`99AA`, half the speed gap divided by 4 plus
+  the lateral speed gap) below A0h is a light touch: the lateral speeds are swapped when they
+  oppose the contact side, the speeds are shared when they oppose it along, and the lean
+  rates are halved. From A0h it is a hard hit: the lean rates change, the lateral speeds
+  and the speeds are exchanged with weights from the distance (`99A6`, `99A8`), and the other
+  car crashes (9C68). The effect routine C8D1 is called with the contact point, the closing
+  speeds and the weights; it makes the debris and raises the crash sound level (`A882`) and
+  is not rebuilt. The player's record takes part but is never zeroed.
+- 9C68: a car that is not already crashing (behaviour 9614) nor the player is put in the crash
+  state: a camera entry (`2F42`: 300 steps, car), reason 18h in `+34h`, linked in the list of
+  crashed cars `99AC` through `+32h`, and taken out of the pit queue. Byte `A51D` = 4Bh when
+  no pit is open.
+- 9D63 (end of 8732) is not game logic: it copies the cars into a circular buffer (the
+  replay) and, in a race, counts down the camera entries (`2EB8` = the car to show).
+- Not yet rebuilt: the crash behaviour 9614 and the wall limits of crashed cars (96D5, 9589),
+  and what happens to the player's own car (985E and the response 9949: the speed of the
+  player's record becomes the car's velocity, with random jolts of the steering and yaw).
+
+Compared in Unicorn (`indy500/test_crash.py`, whole data segment, carry and the arguments of
+C8D1): 8000 cases (2000 each of 981A, 9AA0, 9AB8, 9C68) identical, 1863 with effects. 44
+planted errors: 43 detected; the other (a weight of 7FFEh instead of 7FFFh) changes only the
+high word of a product, practically never. Pending: comparison in Spice86
+(`indy500/live_contacts.py`, written, not run).
+
 ## Car settings and pit changes 0000:3AA0-4209 (`indy500/settings.py`), status `verified`
 Keys go through tables in the data segment: `1562` item opened by F1-F10 and by 3B89 with
 45h (item 23, the pit board: the call made when braking in the pit, formerly read as a
