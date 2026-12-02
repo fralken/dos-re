@@ -1192,6 +1192,20 @@ checked against the game's screens.
   `width / 2` plus a constant, so they are probably a different packing, for instance 2 bits
   per pixel for the CGA versions). INDY.1 items 0-5 and INDY.2 items 0-4, 8-13 are code, music
   or other data.
+- Palettes (`indy500/sim/palette.py`): the EGA/VGA driver is the second code segment of the
+  executable (0CDF, file offset 0CDF0 of the unpacked file), not an item of the archives (INDY.1
+  item 5 is the driver of the CGA and Tandy cards, which set modes 4, 6 and 8 and the Tandy palette
+  ports). It sets mode 0Dh (320x200, 16 colours, four planes) and programs a palette of 89 bytes
+  (17 EGA palette registers, then 24 DAC colours of 6 bits) chosen with the routine at 486B from
+  three addresses at 6106h: palette 0 (pale blue-grey background), palette 1 (black, the one the
+  driver starts with and the one the setup panel, flags, car and wheels look right in) and palette
+  2, a ramp of 16 greys (0 to 63) that the photographs are drawn with. The pictures that look sheared (INDY.1
+  items 10-17, INDY.2 items 59-62, 110-113, 147-149) are probably artwork of slanted stripes: they
+  fit the layout exactly and look the same in the three palettes.
+- Not bitmaps: INDY.1 items 0-5 (music, four sound drivers and the CGA/Tandy driver), INDY.2
+  items 0-4 (two big ones of 78386 and 27644 bytes that start `02 00 3e 01 7f 81 09 3e`, and
+  three of 1344-4320 bytes: probably the 3D data of the track and the scene), 8-11 (8320 bytes
+  each, 1-bit pictures or masks) and a few more. These are the next thing to read.
 - `python3 -m indy500.app.viewer` browses them (Left/Right, Tab, P palette); `--sheet` writes a
   contact sheet.
 

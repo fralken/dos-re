@@ -4,7 +4,7 @@ Usage: python3 -m indy500.app.viewer [INDY.1|INDY.2]            a window to brow
        python3 -m indy500.app.viewer --sheet INDY.2 FIRST LAST OUT.png [COLUMNS [SCALE]]
 
 Window keys: Left/Right previous/next item (Shift: ten), Tab the other archive, P palette
-(grey levels or the standard EGA colours: the game's own palette is not read yet), +/- zoom,
+(grey levels, the standard EGA colours, then the three palettes of the game), +/- zoom,
 Esc quit. Items that are not bitmaps show their size and first bytes. The game's data are read
 from the user's own files (see CLAUDE.md) and nothing is saved except by --sheet, which writes
 where it is told (use work/).
@@ -14,13 +14,22 @@ import sys
 import tkinter
 import zlib
 
-from indy500.sim import archive, bitmap, gamefiles
+from indy500.sim import archive, bitmap, gamefiles, palette
 
 EGA = ((0, 0, 0), (0, 0, 170), (0, 170, 0), (0, 170, 170), (170, 0, 0), (170, 0, 170),
        (170, 85, 0), (170, 170, 170), (85, 85, 85), (85, 85, 255), (85, 255, 85),
        (85, 255, 255), (255, 85, 85), (255, 85, 255), (255, 255, 85), (255, 255, 255))
 GREY = tuple((level * 17,) * 3 for level in range(16))
 PALETTES = {"grey": GREY, "ega": EGA}
+
+
+def add_game_palettes():
+    """The palettes of the game's own driver, if the executable is there."""
+    try:
+        for name, _, colours in palette.load():
+            PALETTES[name] = colours[:16]
+    except OSError:
+        pass
 BACKGROUND = (64, 64, 96)
 
 
@@ -94,7 +103,8 @@ class Viewer:
             self.name = "INDY.2" if self.name == "INDY.1" else "INDY.1"
             self.load()
         elif name == "p":
-            self.palette = "ega" if self.palette == "grey" else "grey"
+            names = list(PALETTES)
+            self.palette = names[(names.index(self.palette) + 1) % len(names)]
         elif name in ("plus", "equal", "kp_add"):
             self.scale = min(self.scale + 1, 8)
         elif name in ("minus", "kp_subtract"):
@@ -135,8 +145,10 @@ def main():
         name, first, last, path = arguments[1], int(arguments[2]), int(arguments[3]), arguments[4]
         columns = int(arguments[5]) if len(arguments) > 5 else 6
         scale = int(arguments[6]) if len(arguments) > 6 else 2
-        sheet(name, first, last, path, columns, scale)
+        add_game_palettes()
+        sheet(name, first, last, path, columns, scale, sys.argv[-1] if sys.argv[-1] in PALETTES else "grey")
         return
+    add_game_palettes()
     Viewer(arguments[0] if arguments else "INDY.1").root.mainloop()
 
 

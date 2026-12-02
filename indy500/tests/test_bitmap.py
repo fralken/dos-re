@@ -8,7 +8,7 @@ the decoder on a small made-up item. This test does not need Unicorn.
 """
 import struct
 
-from indy500.sim import archive, bitmap, gamefiles
+from indy500.sim import archive, bitmap, gamefiles, palette
 
 EXPECTED = {"INDY.1": (27, 6), "INDY.2": (148, 12)}
 
@@ -27,6 +27,13 @@ def main():
         assert all(0 <= p <= 15 for d in decoded if d for row in d.pixels for p in row)
         assert (count, len(decoded) - count) == (good, other), (name, count, len(decoded) - count)
         print(f"{name}: {count} bitmaps, {len(decoded) - count} other items")
+    palettes = palette.load()
+    assert len(palettes) == 3 and all(len(colours) == 24 for _, _, colours in palettes)
+    ramp = [colour[0] for colour in palettes[2][2][:16]]
+    six_bit = (0, 4, 8, 12, 17, 21, 25, 29, 34, 38, 42, 46, 51, 55, 59, 63)
+    assert ramp == [round(value * 255 / 63) for value in six_bit], ramp
+    assert all(colour[0] == colour[1] == colour[2] for colour in palettes[2][2][:16])
+    print("palettes: three, the last a ramp of 16 grey levels")
 
 
 if __name__ == "__main__":
