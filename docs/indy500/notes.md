@@ -456,6 +456,29 @@ Seen without the window: 2250 steps of a simple driver
 - Everything is read from `work/indy500/run` (see CLAUDE.md, `scripts/prepare_indy500.sh`); the
   tests that used recorded states now generate them (`indy500/tests/generated.py`).
 
+## The sound system (read in the code, status `hypothesized`)
+- Two layers. The game's own layer is in C1ED-C640: the handler of the timer interrupt calls
+  `C3A3` (from 116B and 11D4), which calls the routine whose address is in `A822`: `C2E6`
+  (nothing), `C3B4` (the music: tick of the sequencer of the driver) or `C3B9` (the sound of
+  the cars: it smooths the sound variables `A864`-`A880` and calls the driver). The driver
+  is in the segment of its own loaded by C1ED (see the sound devices above). The twelve
+  jumps at its start are called as far calls through the table `3950`: 0 tick of the
+  sequencer, 1 start the music (CX = segment of the music, item 0 of INDY.1), 2 stop it,
+  3 prepare the effects (called by C5A7), 5 update the engine sounds (from C472 with DI, SI, BP,
+  BL, BH, DL, DH and AX read from `A864`-`A880`), 6-9 one-shot effects (DL = the strength, taken
+  and cleared from `A882`, `A883`, `A884`, `A885`: `A882` is the crash level), 10 nothing and 11
+  reset of the chip.
+- The AdLib driver (3648 bytes, item 2 of INDY.1) is a sequencer of the 9 FM channels of the
+  OPL2 (the ports 388h and 389h, with the delay loops that the chip needs) and a few effects
+  made with 4 of the channels. It was run in Unicorn (`indy500/tests/adlib_oracle.py`): the
+  reset writes 181 registers, the start of the music 165, 1200 ticks of the title music 3429, an
+  update of the engine sounds 12 (the frequencies A0-A3 and B0-B3 of four channels and the
+  levels 43h and 44h), a one-shot effect 3.
+- To rebuild: the game's sound variables (from the physics: rpm, tyre squeal, the other cars
+  by distance, the crash level), the driver (sequencer, instruments and effects), then the
+  OPL2 itself to make a sound. Only the second can be compared with the original, through the
+  writes to the chip.
+
 ## Car settings and pit changes 0000:3AA0-4209 (`indy500/sim/settings.py`), status `verified`
 Keys go through tables in the data segment: `1562` item opened by F1-F10 and by 3B89 with
 45h (item 23, the pit board: the call made when braking in the pit, formerly read as a
