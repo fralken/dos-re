@@ -390,17 +390,25 @@ class NotRebuilt(Exception):
     """The behaviour of the car is not rebuilt (the crash, 9614, or an unknown routine)."""
 
 
-def car_step(m, car):
-    """89BA-8A65: call the behaviour of the car, then steer toward the target it returns.
+def run_behaviour(m, car):
+    """Call the behaviour of the car through its pointer; return the target it gives.
 
-    Raises Retired for a retired car, whose behaviour skips the steering, and Incident (from
-    behaviour) after the part of 8A66 that precedes a crash.
+    Raises Retired for a retired car, NotRebuilt for the crash and unknown routines, and
+    Incident (from behaviour) after the part of 8A66 that precedes a crash.
     """
     behaviour = m[car + BEHAVIOUR]
     if behaviour == RETIRED:
         raise Retired
     routines = {DRIVING: drive, FOLLOWING: following, PIT_ROUTE: pit_route,
-                FOLLOW_QUEUE: pit_queue}
+                FOLLOW_QUEUE: pit_queue, PLAYER_ROUTE: player_route}
     if behaviour not in routines:
         raise NotRebuilt(hex(behaviour))
-    steer(m, car, routines[behaviour](m, car))
+    return routines[behaviour](m, car)
+
+
+def car_step(m, car):
+    """89BA-8A65: call the behaviour of the car, then steer toward the target it returns.
+
+    A retired car, or one in the crash behaviour, drops the steering of the caller.
+    """
+    steer(m, car, run_behaviour(m, car))

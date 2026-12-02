@@ -319,15 +319,45 @@ Status `verified` for what was covered.
   no pit is open.
 - 9D63 (end of 8732) is not game logic: it copies the cars into a circular buffer (the
   replay) and, in a race, counts down the camera entries (`2EB8` = the car to show).
-- Not yet rebuilt: the crash behaviour 9614 and the wall limits of crashed cars (96D5, 9589),
-  and what happens to the player's own car (985E and the response 9949: the speed of the
-  player's record becomes the car's velocity, with random jolts of the steering and yaw).
 
-Compared in Unicorn (`indy500/test_crash.py`, whole data segment, carry and the arguments of
-C8D1): 8000 cases (2000 each of 981A, 9AA0, 9AB8, 9C68) identical, 1863 with effects. 44
-planted errors: 43 detected; the other (a weight of 7FFEh instead of 7FFFh) changes only the
-high word of a product, practically never. Pending: comparison in Spice86
-(`indy500/live_contacts.py`, written, not run).
+Compared in Unicorn (`indy500/test_crash.py`, whole data segment, carry, the arguments of
+C8D1 and the calls of 4F52): 6000 cases each of 981A, 9AA0, 9AB8 and 9C68 identical (1416
+with effects), then the parts below.
+
+## Crashed cars, the player's contacts and the whole field step (`crash.py`, `player.py`, `field.py`), status `hypothesized`
+- 9614, the crash behaviour (it drops its return address like 910C: no steering): the lean
+  rate is pushed toward the side it leans on, the speed falls by a drag made of the grip curve
+  `0962`, the tables SS:6067 and SS:6113 and the record's drag `+14h`; at zero the car stops
+  (all rates cleared). 96D5 keeps a crashed car between the walls given by 9589 (tables
+  SS:1402, 17E2 by distance, with fixed values near the start of the lap and the pit entrance),
+  kills its speed when it presses on a wall and puts it back on the track side of the pit wall
+  (distance 9024-9088 and 9556-95BA). Both call C8D1 for the sparks.
+- 92DB, every step: the player's record takes the real car's lateral position (times 16),
+  the heading relative to the road and the distance round the lap; its speed is the difference
+  in distance (low byte times 256, `99A0`); when the real car crosses the line (`95C6` bit 0)
+  the record gains a lap and moves up the circular list, with the race order updated as in
+  8732 (place `9A52` falls by one).
+- 985E: contacts of the player's record with the cars within 40 units (80 when `99A0` is
+  negative, with the speeds of the two records added to the distance); after each contact 9949
+  gives the real car the speed and direction of its record (length and angle of the record's
+  speed and 8 times its lateral speed, plus the track angle), may damage it (`985B` bit 1
+  set, closing speed from FAh, table at 152E or 1536 by the octant of the hit: events 20h
+  and 24h of 4F52) and jolts the camera, the steering (clamped to +-0C80h) and the yaw rate.
+- 8732 as a whole (`field.py`): 92DB, movement and order, walls of the crashed cars, the pair
+  list cleared, 985E (unless `0272` = 1), contacts of the crashed cars, the behaviour and
+  steering of four cars (`9A30`), and the player's record behaviour every eight steps.
+  Not rebuilt: the replay buffer and the camera (9D63), the crash sound level and sparks (C8D1:
+  only their arguments are returned), and the branch for `0272` = 1.
+
+Compared in Unicorn: `test_crash.py` 2000 each of 9589, 9614, 96D5, 985E, 9949 and 92DB
+identical (635 with sparks, 365 with events); 90 mutants over the crash, wall and player
+routines were all detected except boundary values that change nothing. `test_field.py`
+(`field.py` against 8732, whole data segment, sparks and events): 40 random fields of 40
+steps each, 1600 steps identical, 284 with sparks, 142 cars crashed. A test run that went
+astray in the original wrote over its own code and corrupted later runs until the test
+restored it after every fault.
+Pending: comparison in Spice86 (`indy500/live_contacts.py`, `indy500/live_field.py`, written
+and tried only against Unicorn).
 
 ## Car settings and pit changes 0000:3AA0-4209 (`indy500/settings.py`), status `verified`
 Keys go through tables in the data segment: `1562` item opened by F1-F10 and by 3B89 with

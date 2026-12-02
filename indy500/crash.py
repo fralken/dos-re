@@ -9,9 +9,10 @@ docs/indy500/notes.md).
 The player's record is a car like the others here; what the game does to the player's own car
 after a contact (985E and 9949) is not part of this module.
 """
-from behaviour import abs16, distance
-from cars import ANGLE_RATE, ALONG, LATERAL, LATERAL_SPEED, NEXT, PREVIOUS, SPEED
-from fixed_math import signed
+from behaviour import abs16, distance, stack_word
+from cars import (ANGLE, ANGLE_RATE, ALONG, DRAG, LATERAL, LATERAL_ACCELERATION, LATERAL_SPEED,
+                  NEXT, PREVIOUS, SPEED, TARGET, _BANKED, _BANK_PULL, _ROLL_DRAG)
+from fixed_math import polar, signed
 from laps import PLAYER
 from special import CRASH, ON_ROUTE, REASON, leave_queue
 
@@ -206,3 +207,182 @@ def crashed_contacts(m, car):
             continue
         effects += collide(m, car, other, value)[1]
     return effects
+
+
+GRIP_CURVE = 0x0962             # in the data segment
+INNER_TABLE, OUTER_TABLE = 0x1402, 0x17E2     # in the stack segment
+EFFECT_WORD = 0x19
+
+
+def wall_limits(m, along, lateral):
+    """9589: the lateral positions (times 16) between which a car can be at this distance."""
+    if along >= 0x77E2:
+        if along < 0x8F16:
+            before = along
+            along = (along - 0x7F9E) & 0xFFFF
+            if before < 0x7F9E:
+                return 0x140, 0x2800
+            along = (-along + 0xF78) & 0xFFFF
+            return _table_limits(m, along)
+        if along < 0x91BE:
+            return 0x140, 0x2440
+        return _end_of_lap(lateral)
+    if along >= 0x3246:
+        before = along
+        along = (along - 0x41BE) & 0xFFFF
+        if before < 0x41BE:
+            return _table_limits(m, (-along) & 0xFFFF)
+        before = along
+        along = (along - 0x26AC) & 0xFFFF
+        if before < 0x26AC:
+            return 0x140, 0x2440
+        return _table_limits(m, along)
+    before = along
+    along = (along - 0x1B12) & 0xFFFF
+    if before >= 0x1B12:
+        if along < 0xF78:
+            return _table_limits(m, along)
+        return 0x140, 0x2800
+    along = (along + 0xAF0) & 0xFFFF
+    if along & 0x8000:
+        return _end_of_lap(lateral)
+    along = (-along + 0xAF0) & 0xFFFF
+    return (0x140 + ((along * 0xC12E) >> 16)) & 0xFFFF, 0x2440
+
+
+def _table_limits(m, along):
+    """95D2-95EA."""
+    index = ((along >> 3) << 1) & 0xFFFF
+    return (stack_word(INNER_TABLE, index) << 4) & 0xFFFF, (stack_word(OUTER_TABLE, index) << 4) & 0xFFFF
+
+
+def _end_of_lap(lateral):
+    """9598-95AB."""
+    if lateral < 0x12C0:
+        return 0x140, 0x1180
+    return 0x1400, 0x2440
+
+
+def _mul_high(first, second):
+    """mul: high word of the unsigned product."""
+    return (first * second) >> 16
+
+
+def crashed_wall(m, car):
+    """96D5-9819: keep a crashed car between the walls and out of the pit wall.
+
+    Return the argument lists of the effect routine C8D1 (the sparks of a hit).
+    """
+    effects = []
+    previous = (m[car + LATERAL] - m[car + LATERAL_SPEED]) & 0xFFFF
+    bp = m.data[car + ALONG + 1]
+    if _BANKED[bp] & 1:
+        bp = m.data[car + SPEED + 1]
+        pull = _BANK_PULL[bp] if bp < len(_BANK_PULL) else 0
+        m.add(car + LATERAL_SPEED, (((pull << 2) & 0xFFFF) >> 8))
+        bp = m[car + SPEED]
+    inner, outer = wall_limits(m, m[car + ALONG], previous)
+    lateral = m[car + LATERAL]
+    if s16(inner) - s16(lateral) > 0:                   # past the inner limit
+        inside = (inner - lateral) & 0xFFFF
+        m.add(car + LATERAL, inside)
+        m.add(car + LATERAL_SPEED, inside)
+        scaled = (inside << 2) & 0xFFFF
+        if s16(m[car + SPEED]) - s16(scaled) < 0:
+            m[car + SPEED] = 0
+        else:
+            m.add(car + SPEED, -scaled)
+        sign = -1 if (m[car + ANGLE] << 1) & 0x8000 else 0
+        m.add(car + ANGLE_RATE, -(((scaled ^ sign) - sign) & 0xFFFF))
+        m[car + LATERAL_ACCELERATION] = 0
+        effects.append(_effect(m, car, scaled))
+    elif s16(outer) - s16(lateral) < 0:                 # past the outer limit
+        beyond = (outer - lateral) & 0xFFFF
+        m.add(car + LATERAL, beyond)
+        m.add(car + LATERAL_SPEED, beyond)
+        scaled = (beyond << 2) & 0xFFFF
+        if s16(m[car + SPEED]) + s16(scaled) < 0:
+            m[car + SPEED] = 0
+        else:
+            m.add(car + SPEED, scaled)
+        sign = -1 if (m[car + ANGLE] << 1) & 0x8000 else 0
+        m.add(car + ANGLE_RATE, ((scaled ^ sign) - sign) & 0xFFFF)
+        m[car + LATERAL_ACCELERATION] = 0
+        effects.append(_effect(m, car, (-scaled) & 0xFFFF))
+    effects += _pit_wall(m, car, bp)
+    return effects
+
+
+def _effect(m, car, size):
+    """9770-978F: the arguments of the sparks of a hit on the wall."""
+    magnitude = ((size >> 2) + (size >> 3)) & 0xFFFF
+    return (m[car + ALONG], m[car + LATERAL], m[car + SPEED], m[car + LATERAL_SPEED],
+            m[car + EFFECT_WORD], magnitude)
+
+
+def _pit_wall(m, car, bp):
+    """9791-9819: a car on the pit wall is put back on the track side of it."""
+    along = m[car + ALONG]
+    if 0x9024 <= along < 0x9088:
+        if (along + bp) & 0xFFFF < 0x9074 or signed(m[car + LATERAL]) > 0x988:
+            return []
+        m[car + ALONG] = 0x9088
+    elif 0x9556 <= along < 0x95BA:
+        if (along + bp) & 0xFFFF < 0x95A6:
+            return []
+        lateral = signed(m[car + LATERAL])
+        if lateral < 0xD08 or lateral > 0x1180:
+            return []
+        m[car + ALONG] = 0x95BA
+    else:
+        return []
+    effects = []
+    if m[car + SPEED]:
+        total = (abs16(m[car + LATERAL_SPEED]) + (s16(m[car + SPEED]) >> 3)) & 0xFFFF
+        effects.append((m[car + ALONG], m[car + LATERAL], 0, 0, m[car + EFFECT_WORD], total))
+    for field in (SPEED, LATERAL_SPEED, LATERAL_ACCELERATION):
+        m[car + field] = 0
+    m[car + TARGET] = m[car + LATERAL]
+    return effects
+
+
+def crash_motion(m, car):
+    """9614-96D4: a crashed car slides, slows down and loses its lean.
+
+    The routine drops its return address: the steering of the caller is skipped.
+    """
+    angle = m[car + ANGLE]
+    mask = 0xFFFF if angle & 0x8000 else 0
+    value = abs16(angle)
+    if value > 0x4000:
+        value = (0x4000 - value) & 0xFFFF
+    grip = m[GRIP_CURVE + 2 * (value >> 8)]
+    speed_byte = m.data[car + SPEED + 1]
+    push = (((0x32 - speed_byte) & 0xFFFF) << 2) & 0xFFFF
+    if not m[car + ANGLE_RATE] & 0x8000:
+        push = (-push) & 0xFFFF
+    m.add(car + ANGLE_RATE, push)
+    pull = max(_BANK_PULL[speed_byte], 0x5DC)
+    along, across = polar(_mul_high(grip, pull), m[car + ANGLE])
+    drag = abs16(across)
+    drag = ((_mul_high(_ROLL_DRAG[speed_byte], m[car + DRAG]) + drag) & 0xFFFF)
+    if drag < 0x320:
+        drag = 0x320
+    drag >>= 1
+    borrow = m[car + SPEED] < drag
+    m.add(car + SPEED, -drag)
+    if borrow:
+        for field in (SPEED, ANGLE_RATE, LATERAL_SPEED, LATERAL_ACCELERATION):
+            m[car + field] = 0
+        m[car + TARGET] = m[car + LATERAL]
+        return
+    lateral = (((-along) & 0xFFFF) << 2) & 0xFFFF
+    value = lateral >> 8 | (0xFF00 if lateral & 0x8000 else 0)
+    value = ((value & 0xFFFF) ^ mask) - mask & 0xFFFF
+    limit = m[car + SPEED] >> 6
+    kept = value
+    if abs16(value) >= limit:
+        kept = ((limit ^ (0xFFFF if value & 0x8000 else 0))
+                - (0xFFFF if value & 0x8000 else 0)) & 0xFFFF
+    m[car + LATERAL_ACCELERATION] = kept
+    m[car + TARGET] = m[car + LATERAL]
