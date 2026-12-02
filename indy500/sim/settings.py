@@ -8,6 +8,7 @@ executable. Names are interpretations (see docs/indy500/notes.md).
 
 Wheels are in the order rear left, rear right, front left, front right.
 """
+import struct
 from dataclasses import dataclass
 
 from indy500.sim import tyres as y
@@ -220,3 +221,27 @@ def anti_roll_bar(m, bar, direction):
     if m[bar] != (BAR_MAX if direction > 0 else BAR_MIN):
         m.add(bar, direction * BAR_STEP)
     suspension_sums(m)
+
+
+FILE_WORDS = 27                             # a settings file: DEFSET.n and SETTING.n, 54 bytes
+FILE_TABLE = 0x35D0                         # in the data segment: where each word goes
+SAVED_ITEM = 0x363C                         # where the loading keeps the selected item
+LAST_ITEM = 23
+
+
+def load_settings(m, data):
+    """BB39-BB91: put the settings of a file in the car and apply them, last item first.
+
+    The words go where a table of the data segment says (the bars, the boost, the fuel, the
+    wings, the compounds, the stagger, the pressures, the shocks, the camber and the gears,
+    each in the order rear left, rear right, front left, front right), then every item is
+    applied as if its key had been pressed, as far as the session allows it.
+    """
+    for index, value in enumerate(struct.unpack(f"<{FILE_WORDS}H", data)):
+        m[m[FILE_TABLE + 2 * index]] = value
+    saved = m[SAVED_ITEM] = m[SELECTED]
+    for item in range(LAST_ITEM, 0, -1):
+        m[SELECTED] = item
+        if allowed(m, item):
+            apply(m, item)
+    m[SELECTED] = saved

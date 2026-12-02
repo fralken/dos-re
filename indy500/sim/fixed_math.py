@@ -4,9 +4,9 @@ Angles are 16-bit words, 0x10000 per turn. The lookup tables are read from the u
 copy of the unpacked executable; no game data is stored here.
 """
 import struct
-from pathlib import Path
 
-EXECUTABLE = Path(__file__).parents[2] / "work/indy500/run/INDYU.EXE"
+from indy500.sim.gamefiles import read
+
 LOAD_SEGMENT = 0x017D
 DATA_SEGMENT, STACK_SEGMENT = 0x1600, 0x25A5    # as seen at run time in Spice86
 
@@ -17,7 +17,7 @@ def signed(value):
 
 
 def _table(segment, offset, count, code):
-    image = EXECUTABLE.read_bytes()
+    image = read("INDYU.EXE")
     header = struct.unpack_from("<H", image, 8)[0] * 16
     start = header + (segment - LOAD_SEGMENT) * 16 + offset
     return struct.unpack_from(f"<{count}{code}", image, start)

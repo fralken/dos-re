@@ -1,12 +1,12 @@
 """Drive the rebuilt car on the rebuilt track, seen from above.
 
-Usage: python3 -m indy500.app.drive [STATE.jsonl]
+Usage: python3 -m indy500.app.drive [SETTINGS_FILE]      (DEFSET.1 to 3 or SETTING.1 to 3)
 
 Only the rebuilt logic runs: no emulator and no original code. The tables are read from the
-user's own copy of the unpacked executable, and the starting state of the car from a log
-recorded in play (by default the first standing car found in work/indy500/*.jsonl), so
-nothing from the game is stored here. The simulation advances 15 times a second, as the
-original does (see docs/indy500/notes.md).
+user's own copy of the unpacked executable, and the setup of the car from a settings file of
+the game (DEFSET.1 by default), both in work/indy500/run (see CLAUDE.md), so nothing from the
+game is stored here. The simulation advances 15 times a second, as the original does (see
+docs/indy500/notes.md).
 
 Keys:  arrows or A/D steer, Up/W/N throttle, Space/B/S brake, Down/X reverse (pedals at
        rest), C hold speed, T practice from the pit, Q qualifying, R start the session
@@ -23,9 +23,10 @@ Setup: as in the game. F3 to F10 open a panel (the same key or Esc closes it); i
        rear bar. Outside practice the panels work only in the pit box. The settings and
        the best lap are kept when a session starts.
 """
-import json, sys, time, tkinter
+import sys
+import time
+import tkinter
 from math import cos, pi, sin
-from pathlib import Path
 
 from indy500.sim import barriers as b
 from indy500.sim.cars import RACE_PLACE
@@ -36,20 +37,18 @@ from indy500.sim import field
 from indy500.sim import laps as g
 from indy500.sim import plane
 from indy500.sim import rules
-from indy500.sim import session
 from indy500.sim import special
-from indy500.sim import start as grid
+from indy500.sim import boot, gamefiles
 from random import Random
 from indy500.sim import track as k
 from indy500.sim import wall_response as w
 from indy500.sim import world
 from indy500.sim import settings as s
 from indy500.app.drive_setup import Setup, bar_position, boost_level, tyre_lines
-from indy500.sim.fixed_math import DATA_SEGMENT, _table, cos_sin, signed
+from indy500.sim.fixed_math import cos_sin, signed
 from indy500.sim.suspension import ALONG_LAP, LATERAL, off_track
 from indy500.sim.track_limits import LAP_LENGTH
 
-LOGS = Path(__file__).parents[2] / "work/indy500"
 BLOCK = 0x9580
 STEPS_PER_SECOND = 15
 MPH = 15 * 3600 / (128 * 6 * 5280)          # speed units to miles per hour
@@ -65,24 +64,9 @@ ALONG_RECORD = 6
 SESSION_NAMES = ("practice", "qualifying", "race")
 
 
-def starting_state(paths):
-    """A data segment image holding a standing, undamaged car recorded in play."""
-    image = bytearray(bytes(_table(DATA_SEGMENT, 0, 0xFFFF, "B")).ljust(0x10000, b"\0"))
-    for path in paths:
-        for line in path.read_text().splitlines():
-            before = json.loads(line).get("before", "")
-            if not isinstance(before, str):         # logs of other scripts keep blocks apart
-                continue
-            block = bytes.fromhex(before)
-            if len(block) < 0x300:
-                continue
-            m = w.Memory(image)
-            base = OTHER_BASES.get(len(block), BLOCK)
-            m.data[base:base + len(block)] = block
-            if (m[w.SPEED] < 30 and not m.data[w.DAMAGE_FLAGS] and m[e.FUEL + 2]
-                    and m[LATERAL] < 100):
-                return bytes(m.data)
-    sys.exit("no standing car found in the logs; give a log recorded from the pit lane")
+def starting_state(settings="DEFSET.1"):
+    """A data segment image with the car set up as a settings file of the game says."""
+    return bytes(boot.initial_memory(gamefiles.read(settings)).data)
 
 
 def c_next():
@@ -121,28 +105,14 @@ class Car:
             self.setup.carry(old, m)
             m[g.BEST_SPEED] = old[g.BEST_SPEED]
             m.data[g.BEST_TEXT:g.BEST_TEXT + 5] = old.data[g.BEST_TEXT:g.BEST_TEXT + 5]
-        m[s.SESSION] = self.session
-        m.data[w.OPTIONS] = 0
-        m.data[0x0272] = 0                                # not a replay: the player drives
-        m[grid.SEED] = self.random.randrange(0x10000)
-        m.data[grid.LAPS_AT_START] = self.laps
-        if self.session == s.RACE and not m[g.FASTEST]:   # no qualifying: last on the grid
-            g.qualifying_result(m, g.SLOWEST_SPEED - 1)
-        x, y = grid.setup_field(m)                       # the cars and the player's record
-        session.start_session(m)
-        if self.session == s.RACE:                        # the rules of the race chosen
-            m.data[w.OPTIONS] = 3 if self.laps >= 60 else 1 if self.laps >= 30 else 0
+        x, y = boot.start_session(m, self.session, self.laps, self.random.randrange(0x10000))
         if on_straight:
             x, y = -4000, 6722 + 450
             m[w.HEADING] = m[w.VELOCITY_ANGLE] = 0
             m[g.CROSSING] = 0                   # the first crossing only starts the timing
             m[g.LAP_TIME] = 0
             m.data[g.CURRENT_TEXT:g.CURRENT_TEXT + 5] = b"00000"
-        m[w.X], m[w.Y] = x & 0xFFFF, y & 0xFFFF
-        m[w.IMPACT] = 0
-        k.track_position(m)
-        m[b.PREVIOUS_ALONG], m[b.PREVIOUS_LATERAL] = m[ALONG_LAP], m[LATERAL]
-        k.track_direction(m, m[ALONG_LAP], m[LATERAL])
+        boot.place_car(m, x, y)
         self.setup.close_pit()
         self.steps, self.flags = 0, 0
         self.error = self.result = None
@@ -490,9 +460,7 @@ class View:
 def main():
     if len(sys.argv) > 2:
         sys.exit(__doc__)
-    paths = [Path(sys.argv[1])] if len(sys.argv) == 2 else \
-        sorted(LOGS.glob("live*.jsonl"), reverse=True)
-    View(Car(starting_state(paths))).run()
+    View(Car(starting_state(sys.argv[1] if len(sys.argv) == 2 else "DEFSET.1"))).run()
 
 
 if __name__ == "__main__":

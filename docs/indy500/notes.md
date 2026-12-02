@@ -432,6 +432,30 @@ Seen without the window: 2250 steps of a simple driver
   their size and use their packed bytes exactly; the AdLib driver (INDY.1 item 2, 3648 bytes)
   equals the copy in the memory of a session except 111 bytes in data areas (variables).
 
+## Settings files and the initial state (`indy500/sim/settings.py`, `boot.py`, `gamefiles.py`)
+- A settings file (DEFSET.1-3: the three teams' defaults; SETTING.1-3: saved by the player) is 27
+  words (54 bytes). BAE6 reads it into 3606; BB39-BB91 copy each word to the variable named by a
+  table of 27 addresses in the data segment (`35D0`) and apply the items from 23 down to 1 as
+  if their keys had been pressed (`3BAA`, with the same permission test: outside practice only
+  in the pit box). Order of the words: front bar `9805`, rear bar `9811`, boost `984B`, fuel
+  `9796`, front wing `9630`, rear wing `962C`, compounds (rear left, rear right, front left,
+  front right), stagger `984F`, pressures, shocks, camber (the same wheel order) and the four
+  gear ratios `9782`-`9788` (the file keeps all four; applying recomputes three of them from
+  the fourth). The names of the files are in a table at `358B` (SETTING.1-3, then
+  DEFSET.2, DEFSET.1, DEFSET.3). `load_settings` rebuilds it and was compared with the original
+  in Unicorn (`indy500/tests/test_settings_file.py`: practice, qualifying and race, 4 planted
+  errors detected).
+- The initial state needs no recording of a game in play: the data segment of the executable
+  already holds the initial values (tyre counters, grips, resistances...), a settings file gives
+  the car, and `boot.start_session` (the part of the program's reset that is game logic: seed
+  of the random numbers, the field, the session start) places the cars. The 23 bytes that
+  still differed from a car recorded in play were free-running counters and smoothed values:
+  tyre heat and pressure counters (10 and 40 steps), the grip and resistance they last
+  computed, the decimals of the fuel, the weight transfers and the smoothed boost; they only
+  depend on how long the car has been running.
+- Everything is read from `work/indy500/run` (see CLAUDE.md, `scripts/prepare_indy500.sh`); the
+  tests that used recorded states now generate them (`indy500/tests/generated.py`).
+
 ## Car settings and pit changes 0000:3AA0-4209 (`indy500/sim/settings.py`), status `verified`
 Keys go through tables in the data segment: `1562` item opened by F1-F10 and by 3B89 with
 45h (item 23, the pit board: the call made when braking in the pit, formerly read as a

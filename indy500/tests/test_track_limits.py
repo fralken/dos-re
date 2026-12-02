@@ -3,12 +3,12 @@
 Usage: uv run --with unicorn python -m indy500.tests.test_track_limits [cases]
 """
 import collections, random, struct, sys
-from pathlib import Path
 
 from unicorn import UC_ARCH_X86, UC_HOOK_CODE, UC_MODE_16, Uc, UcError
 from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_CS, UC_X86_REG_DS,
                                UC_X86_REG_DX, UC_X86_REG_SP, UC_X86_REG_SS)
 
+from indy500.sim.gamefiles import read
 from indy500.sim.track_limits import INNER, State, check_limits
 
 START, HIT_EXIT, MISS_EXIT = 0x2EAE, 0x2F30, 0x2F36
@@ -18,7 +18,7 @@ ADDRESS = {"track_angle": 0x95CA, "along": 0x9592, "lateral": 0x9594, "prev_alon
 OUTPUTS = (0x95D8, 0x95DC, 0x95DA)
 UNTOUCHED = 0xA5A5
 
-image = (Path(__file__).parents[2] / "work/indy500/run/INDYU.EXE").read_bytes()
+image = read("INDYU.EXE")
 header = struct.unpack_from("<H", image, 8)[0] * 16
 code = image[header + START:header + MISS_EXIT]
 

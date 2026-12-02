@@ -73,3 +73,21 @@ Personal study only: never publish code or data from the game.
   cars; `recorded.py` takes states recorded in play.
 - `indy500/app/`: the driving program (`drive.py`, `drive_setup.py`), built on `sim`:
   `python3 -m indy500.app.drive`.
+
+### Preparing the files of the game (needed to run anything in `indy500/`)
+The code reads the user's own copy of the game, never data kept in this repository. Everything
+it needs is in `work/indy500/run/` (ignored by Git): `INDYU.EXE` (the executable with its EXEPACK
+compression removed), `INDY.1`, `INDY.2`, `DEFSET.1-3` and, if present, `SETTING.1-3`.
+1. Put the original files of the game (`INDY.EXE`, `INDY.1`, `INDY.2`, `DEFSET.n`...) in a folder,
+   for instance `games/indianapolis-500-the-simulation/`.
+2. Install `deark` (https://entropymine.com/deark/, version 1.7.3 was used), or build the copy
+   in `tools/deark`.
+3. Run `scripts/prepare_indy500.sh FOLDER`: it copies the files, unpacks the executable and
+   prints the SHA-256 of the original and of the unpacked executable, which must start with
+   `8f068e0a31cbccb5` and `0e91361eb580b13b`.
+4. Run the program (`python3 -m indy500.app.drive`, needs Python 3 with tkinter) or the tests
+   (`uv run --python 3.13 --with unicorn==2.1.4 python -m indy500.tests.test_laps`).
+Spice86, Ghidra, `work/indy500/*.jsonl` and `work/indy500/sessions/` serve only to compare the
+rebuild with the game while it runs (`indy500/live`) and to study it: the program and the tests
+never need them.
+

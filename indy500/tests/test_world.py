@@ -2,7 +2,7 @@
 
 Usage: uv run --with unicorn python -m indy500.tests.test_world [runs] [steps]
 
-Each run takes a game state recorded in play (from the logs in work/indy500/), sometimes
+Each run takes a game state generated from the game files (a car of a settings file, started in a session and driven for a while), sometimes
 moves the car next to the pit wall, changes the keys now and then, and runs many steps in a
 row, each continuing from its own previous result. The original runs 0000:1297-2FAF, the
 few instructions at 2FB0 and the routine 4779; the rebuild runs world_step. The whole 64 KB
@@ -20,10 +20,11 @@ from indy500.sim import engine as e
 from indy500.sim import wall_response as w
 from indy500.sim import world
 from indy500.sim.suspension import ALONG_LAP, LATERAL
-from indy500.tests.recorded import SOUND, note_sound, recorded_states
+from indy500.tests.generated import SOUND, generated_states, note_sound
 from indy500.tests.machine import DATA, STACK, events, machine
 from indy500.sim.track import track_direction, track_position
 
+STATES = 300                                # states generated, then reused by the runs
 START, COLLIDED, DIRECTION, RETURN = 0x1297, 0x2FB0, 0x4779, 0xFFF2
 AFTER_HOLD, NO_CONTACT = 0x2FBE, 0x3011
 stops, reached = set(), []
@@ -89,9 +90,7 @@ def starting_state(rng, states):
 def main():
     runs = int(sys.argv[1]) if len(sys.argv) > 1 else 500
     steps = int(sys.argv[2]) if len(sys.argv) > 2 else 300
-    states = list(recorded_states())
-    if not states:
-        sys.exit("no recorded states in work/indy500/")
+    states = list(generated_states(STATES))
     machine.hook_add(UC_HOOK_CODE, stop)
     machine.hook_add(UC_HOOK_CODE, note_sound)
     machine.mem_write(SOUND, b"\xc3")            # ret
@@ -139,7 +138,7 @@ def main():
             seen.update(f"{kind} {value:02X}h" for kind, value in calls)
         else:
             seen["runs completed"] += 1
-    print(f"{len(states)} recorded states, {runs} runs of {steps} steps: {dict(seen)}")
+    print(f"{len(states)} generated states, {runs} runs of {steps} steps: {dict(seen)}")
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
 
 Usage: uv run --with unicorn python -m indy500.tests.test_physics [runs] [steps]
 
-Each run takes a game state recorded in play (from the logs in work/indy500/), changes the
+Each run takes a game state generated from the game files (a car of a settings file, started in a session and driven for a while), changes the
 keys now and then, and runs 0000:1297-2CCB and the rebuild for many steps in a row, each
 continuing from its own previous result. The whole 64 KB data segment and the calls must
 match after every step.
@@ -20,8 +20,9 @@ from indy500.sim import engine as e
 from indy500.sim import physics
 from indy500.sim import wall_response as w
 from indy500.tests.machine import DATA, STACK, events, machine
-from indy500.tests.recorded import SOUND, note_sound, recorded_states
+from indy500.tests.generated import SOUND, generated_states, note_sound
 
+STATES = 300                                # states generated, then reused by the runs
 START, END = 0x1297, 0x2CCC
 reached = []
 
@@ -53,9 +54,7 @@ def original(state, keys):
 def main():
     runs = int(sys.argv[1]) if len(sys.argv) > 1 else 1000
     steps = int(sys.argv[2]) if len(sys.argv) > 2 else 200
-    states = list(recorded_states())
-    if not states:
-        sys.exit("no recorded states in work/indy500/")
+    states = list(generated_states(STATES))
     machine.hook_add(UC_HOOK_CODE, stop_at_end)
     machine.hook_add(UC_HOOK_CODE, note_sound)
     machine.mem_write(SOUND, b"\xc3")            # ret
@@ -97,7 +96,7 @@ def main():
             seen.update(f"{kind} {value:02X}h" for kind, value in calls)
         else:
             seen["runs completed"] += 1
-    print(f"{len(states)} recorded states, {runs} runs of {steps} steps: {dict(seen)}")
+    print(f"{len(states)} generated states, {runs} runs of {steps} steps: {dict(seen)}")
 
 
 if __name__ == "__main__":

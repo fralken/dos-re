@@ -10,12 +10,13 @@ import struct
 from unicorn import UC_ARCH_X86, UC_HOOK_CODE, UC_MODE_16, Uc
 from unicorn.x86_const import UC_X86_REG_BX
 
-from indy500.sim.fixed_math import DATA_SEGMENT, EXECUTABLE, LOAD_SEGMENT, STACK_SEGMENT
+from indy500.sim.fixed_math import DATA_SEGMENT, LOAD_SEGMENT, STACK_SEGMENT
+from indy500.sim.gamefiles import read
 
 EVENT, STOP = 0x4F52, 0xFFF0
 DATA, STACK = 0x20000, 0x30000
 
-image = EXECUTABLE.read_bytes()
+image = read("INDYU.EXE")
 header = struct.unpack_from("<H", image, 8)[0] * 16
 
 

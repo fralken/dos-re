@@ -3,25 +3,24 @@
 Usage: python3 -m indy500.tests.test_archive
 
 Every item of INDY.1 and INDY.2 must unpack to the size in its header and use its packed
-bytes exactly, none left over. The AdLib driver (item 2 of INDY.1) is compared with the copy the
-game holds in memory in a session recorded with /ad, if there is one. This test does not need
-Unicorn.
+bytes exactly, none left over. If a development session recorded with /ad is present, the AdLib
+driver (item 2 of INDY.1) is also compared with the copy the game holds in memory; it is not
+needed. This test does not need Unicorn.
 """
 import glob
 import struct
 import sys
 from pathlib import Path
 
-from indy500.sim import archive
+from indy500.sim import archive, gamefiles
 
-RUN = Path(__file__).parents[2] / "work/indy500/run"
 SESSIONS = Path(__file__).parents[2] / "work/indy500/sessions"
 DRIVER_SEGMENT = 0x2FC7 + 0x17D             # relative to the load segment, as in Spice86
 
 
 def main():
     for name in ("INDY.1", "INDY.2"):
-        data = (RUN / name).read_bytes()
+        data = gamefiles.read(name)
         table = archive.offsets(data)
         sizes = []
         for index in range(archive.count(data)):
@@ -33,7 +32,7 @@ def main():
                 sys.exit(f"{name} item {index}: bytes left over after the unpacking")
             sizes.append(size)
         print(f"{name}: {archive.count(data)} items unpacked, {sum(sizes)} bytes in all")
-    driver = archive.read_item(RUN / "INDY.1", 2)
+    driver = archive.item(gamefiles.read("INDY.1"), 2)
     dumps = glob.glob(str(SESSIONS / "live2[4-9]*/*/spice86dumpMemoryDump.bin"))
     if dumps:
         memory = Path(dumps[0]).read_bytes()
