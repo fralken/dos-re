@@ -423,6 +423,14 @@ Seen without the window: 2250 steps of a simple driver
   42h, 43h and 61h), item 4 the Tandy (C0h). No digitised sound was found. S (200h) adds 2
   to `A886` and 1 to `A887` and its use is not known. CTVDSK.DRV in the folder (Creative
   Voice driver, 1992) is not named in the executable and belongs to the later files.
+- The archives (`indy500/sim/archive.py`, `indy500/tests/test_archive.py`): a table of 32-bit
+  offsets (INDY.1: 33 items, INDY.2: 160, the last offset being the file size) and, for
+  each item, its unpacked size (32 bits) and a stream of the LZSS method: a ring of 4096
+  bytes filled with spaces and written from 4078, flags bytes read from the lowest bit, a set
+  bit a literal, a clear bit two bytes (position low byte, then position high 4 bits and length
+  less 3), lengths 3 to 18 (loader 0000-01C3, unpacking CBB3-CDEF). All 193 items unpack to
+  their size and use their packed bytes exactly; the AdLib driver (INDY.1 item 2, 3648 bytes)
+  equals the copy in the memory of a session except 111 bytes in data areas (variables).
 
 ## Car settings and pit changes 0000:3AA0-4209 (`indy500/sim/settings.py`), status `verified`
 Keys go through tables in the data segment: `1562` item opened by F1-F10 and by 3B89 with
