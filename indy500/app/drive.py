@@ -435,9 +435,9 @@ class View:
                            font=("sans", 16, "bold"), tags="panel")
         canvas.create_text(width / 2, height - 6, anchor="s", justify="center",
                            fill="white", font=("sans", 9), tags="panel",
-                           text="arrows drive · Space brake · C hold · T practice · Q qualify"
-                                " · R restart · P straight\nF3-F10 setup · 1-9 boost"
-                                " · G damage · PgUp/PgDn zoom · Esc quit")
+                           text="arrows drive · Space brake · C hold · R restart · P straight\n"
+                                "T practice · Q qualify · E race 10 laps · Y race 60 laps\n"
+                                "F3-F10 setup · 1-9 boost · G damage · PgUp/PgDn zoom · Esc quit")
 
     def tick(self):
         now = time.monotonic()
