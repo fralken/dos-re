@@ -147,45 +147,59 @@ class OPL2:
             done += size
         return np.tanh(out * self.master).astype(np.float32)
 
+    def idle(self, channel):
+        """True while both operators of a channel are released and silent: it adds nothing."""
+        return all(self.state[slot] == RELEASE and self.attenuation[slot] >= SILENT
+                   for slot in self.slots(channel))
+
     def block(self, size):
+        active = [channel for channel in range(9) if not self.idle(channel)]
+        for channel in range(9):
+            if channel not in active:
+                self.feedback_memory[channel] = 0.0
+        self.clock += size
+        if not active:
+            return np.zeros(size)
         seconds = size / SAMPLE_RATE
+        clock = self.clock - size
         trem_depth = 4.8 if self.registers[0xBD] & 0x80 else 1.0
         vib_cents = 14.0 if self.registers[0xBD] & 0x40 else 7.0
-        tremolo = trem_depth * (1 - abs((self.clock / SAMPLE_RATE * 3.7 % 1) * 2 - 1))
-        vibrato = vib_cents * np.sin(2 * np.pi * self.clock / SAMPLE_RATE * 6.1)
-        self.clock += size
-        increments, amplitudes, kinds = np.zeros(18), np.zeros(18), np.zeros(18, dtype=int)
+        tremolo = trem_depth * (1 - abs((clock / SAMPLE_RATE * 3.7 % 1) * 2 - 1))
+        vibrato = vib_cents * math.sin(2 * math.pi * clock / SAMPLE_RATE * 6.1)
+        count = len(active)
+        increments, amplitudes = np.zeros((2, count)), np.zeros((2, count))
+        kinds = np.zeros((2, count), dtype=int)
         waveforms = self.registers[0x01] & 0x20
-        for channel in range(9):
+        for index, channel in enumerate(active):
             fnum, block = self.channel_pitch(channel)
-            for slot in self.slots(channel):
+            for part, slot in enumerate(self.slots(channel)):
                 self.envelope(slot, channel, seconds)
                 flags = self.operator_register(0x20, slot)
-                multiplier = MULTIPLIER[flags & 15]
                 cents = vibrato if flags & 0x40 else 0.0
-                increments[slot] = fnum * 2 ** block * multiplier / 2 ** 20 * 2 ** (cents / 1200)
+                increments[part, index] = (fnum * 2 ** block * MULTIPLIER[flags & 15] / 2 ** 20
+                                           * 2 ** (cents / 1200))
                 attenuation = (self.attenuation[slot] + self.static_attenuation(slot, channel)
                                + (tremolo if flags & 0x80 else 0.0))
-                amplitudes[slot] = 0.0 if attenuation >= SILENT else 10 ** (-attenuation / 20)
-                kinds[slot] = self.operator_register(0xE0, slot) & 3 if waveforms else 0
+                amplitudes[part, index] = (0.0 if attenuation >= SILENT
+                                           else 10 ** (-attenuation / 20))
+                kinds[part, index] = self.operator_register(0xE0, slot) & 3 if waveforms else 0
+        slots = np.array([self.slots(channel) for channel in active]).T       # (2, count)
         steps = np.arange(1, size + 1)
-        cycles = self.phase[:, None] + increments[:, None] * steps
-        self.phase = cycles[:, -1] % 1.0
-        first = np.array([self.slots(c)[0] for c in range(9)])
-        second = first + 3
-        feedback = np.array([self.registers[0xC0 + c] >> 1 & 7 for c in range(9)])
-        connection = np.array([self.registers[0xC0 + c] & 1 for c in range(9)])
-        modulator = np.zeros((9, size))
+        cycles = self.phase[slots][:, :, None] + increments[:, :, None] * steps
+        self.phase[slots] = cycles[:, :, -1] % 1.0
+        feedback = np.array([self.registers[0xC0 + c] >> 1 & 7 for c in active])
+        connection = np.array([self.registers[0xC0 + c] & 1 for c in active])
+        modulator = np.zeros((count, size))
         plain = feedback == 0
         if plain.any():
-            modulator[plain] = amplitudes[first][plain, None] * waveform(
-                cycles[first][plain], kinds[first][plain])
-        for channel in np.nonzero(~plain)[0]:
-            slot, scale = first[channel], 2.0 ** (feedback[channel] - 7)
-            amplitude, kind = float(amplitudes[slot]), int(kinds[slot])
-            previous = self.feedback_memory[channel]
+            modulator[plain] = amplitudes[0][plain, None] * waveform(
+                cycles[0][plain], kinds[0][plain])
+        for index in np.nonzero(~plain)[0]:
+            scale = 2.0 ** (feedback[index] - 7)
+            amplitude, kind = float(amplitudes[0, index]), int(kinds[0, index])
+            previous = self.feedback_memory[active[index]]
             older, newer = float(previous[1]), float(previous[0])
-            for index, base in enumerate(cycles[slot].tolist()):
+            for step, base in enumerate(cycles[0, index].tolist()):
                 x = base + (newer + older) * scale
                 s = math.sin(2 * math.pi * x)
                 if kind == 1:
@@ -195,10 +209,10 @@ class OPL2:
                 elif kind == 3:
                     s = abs(s) if x % 0.5 < 0.25 else 0.0
                 older, newer = newer, amplitude * s
-                modulator[channel, index] = newer
+                modulator[index, step] = newer
             previous[0], previous[1] = newer, older
         fm = connection == 0
-        argument = cycles[second] + np.where(fm[:, None], 2.0 * modulator, 0.0)
-        carrier = amplitudes[second][:, None] * waveform(argument, kinds[second])
+        argument = cycles[1] + np.where(fm[:, None], 2.0 * modulator, 0.0)
+        carrier = amplitudes[1][:, None] * waveform(argument, kinds[1])
         mixed = carrier + np.where(fm[:, None], 0.0, modulator)
         return mixed.sum(axis=0)
