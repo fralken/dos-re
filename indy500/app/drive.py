@@ -1,6 +1,6 @@
 """Drive the rebuilt car on the rebuilt track, seen from above.
 
-Usage: python3 -m indy500.app.drive [SETTINGS_FILE]      (DEFSET.1 to 3 or SETTING.1 to 3)
+Usage: python3 -m indy500.app.drive [SETTINGS_FILE] [--no-sound]      (DEFSET.1 to 3 or SETTING.1 to 3)
 
 Only the rebuilt logic runs: no emulator and no original code. The tables are read from the
 user's own copy of the unpacked executable, and the setup of the car from a settings file of
@@ -38,7 +38,9 @@ from indy500.sim import laps as g
 from indy500.sim import plane
 from indy500.sim import rules
 from indy500.sim import special
-from indy500.sim import boot, gamefiles
+from indy500.sim import boot, car_sound, gamefiles
+from indy500.app import audio
+from indy500.app.adlib import AdlibDriver
 from random import Random
 from indy500.sim import track as k
 from indy500.sim import wall_response as w
@@ -91,6 +93,7 @@ class Car:
         self.start = image
         self.m, self.setup, self.session = None, Setup(), s.PRACTICE
         self.random, self.laps = Random(), 10
+        self.driver = self.layer = None            # the sound, once the program wants it
         self.reset()
 
     def reset(self, on_straight=False):
@@ -115,6 +118,8 @@ class Car:
             m.data[g.CURRENT_TEXT:g.CURRENT_TEXT + 5] = b"00000"
         boot.place_car(m, x, y)
         self.setup.close_pit()
+        if self.driver is not None:
+            self.driver, self.layer = audio.new_driver_and_layer(m, self.driver)
         self.steps, self.flags = 0, 0
         self.error = self.result = None
         self.message, self.message_until = "", 0
@@ -131,6 +136,7 @@ class Car:
             calls = world.world_step(m, keys) + g.laps_and_pit(m)
             more, _ = field.field_step(m)
             calls += more
+            car_sound.engine_and_nearby(m)
             if m[s.SESSION] == s.RACE:
                 calls += rules.director(m)
         except (ZeroDivisionError, OverflowError, RuntimeError, special_error()) as problem:
@@ -251,7 +257,7 @@ def plane_point(along):
 
 
 class View:
-    def __init__(self, car):
+    def __init__(self, car, no_sound=False):
         self.car, self.scale = car, 0.35
         self.keys, self.releases = {}, {}
         self.root = tkinter.Tk()
@@ -262,9 +268,19 @@ class View:
         self.root.bind("<KeyPress>", self.press)
         self.root.bind("<KeyRelease>", self.release)
         self.root.bind("<FocusOut>", lambda event: self.keys.clear())
+        self.audio = audio.AudioOutput(car)
+        if self.audio.available and not no_sound:
+            car.driver = AdlibDriver()
+            car.reset()                         # starts the car sounds
+            self.audio.start()
+        self.root.protocol("WM_DELETE_WINDOW", self.quit)
         self.edges = edge_points(car.m)
         self.draw_world()
         self.next_step = time.monotonic()
+
+    def quit(self):
+        self.audio.stop()
+        self.root.destroy()
 
     def press(self, event):
         name = event.keysym.lower()
@@ -281,7 +297,11 @@ class View:
         elif name in SCANCODES:
             self.keys[name] = SCANCODES[name]
         elif name == "escape":
-            self.root.destroy()
+            self.quit()
+        elif name == "m":
+            self.audio.muted = not self.audio.muted
+            self.car.say("sound off" if self.audio.muted else "sound on", 2)
+            self.draw()
         elif name == "l":                       # the length of the next race
             lengths = RACE_LENGTHS
             self.car.laps = lengths[(lengths.index(self.car.laps) + 1) % len(lengths)] \
@@ -444,7 +464,7 @@ class View:
                            text="arrows drive · Space brake · C hold · R restart · P straight\n"
                                 f"T practice · Q qualify · E race {self.car.laps} laps · "
                                 "L race length (10, 30, 60, 200)\n"
-                                "F3-F10 setup · 1-9 boost · G damage · PgUp/PgDn zoom · Esc quit")
+                                "F3-F10 setup · 1-9 boost · G damage · M sound · PgUp/PgDn zoom · Esc quit")
 
     def tick(self):
         now = time.monotonic()
@@ -455,6 +475,7 @@ class View:
             self.car.step(set(self.keys.values()))
             self.next_step += 1 / STEPS_PER_SECOND
             stepped = True
+        self.audio.pump(now)
         if stepped:
             self.draw()
         self.root.after(5, self.tick)
@@ -465,9 +486,11 @@ class View:
 
 
 def main():
-    if len(sys.argv) > 2:
+    arguments = [a for a in sys.argv[1:] if a != "--no-sound"]
+    if len(arguments) > 1:
         sys.exit(__doc__)
-    View(Car(starting_state(sys.argv[1] if len(sys.argv) == 2 else "DEFSET.1"))).run()
+    View(Car(starting_state(arguments[0] if arguments else "DEFSET.1")),
+         no_sound="--no-sound" in sys.argv).run()
 
 
 if __name__ == "__main__":
