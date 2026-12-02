@@ -1,6 +1,6 @@
 """Drive the rebuilt car on the rebuilt track, seen from above.
 
-Usage: drive.py [STATE.jsonl]
+Usage: python3 -m indy500.drive [STATE.jsonl]
 
 Only the rebuilt logic runs: no emulator and no original code. The tables are read from the
 user's own copy of the unpacked executable, and the starting state of the car from a log
@@ -27,27 +27,27 @@ import json, sys, time, tkinter
 from math import cos, pi, sin
 from pathlib import Path
 
-import barriers as b
-from cars import RACE_PLACE
-import controls as c
-import engine as e
-import cars
-import field
-import laps as g
-import plane
-import rules
-import session
-import special
-import start
+from indy500.sim import barriers as b
+from indy500.sim.cars import RACE_PLACE
+from indy500.sim import controls as c
+from indy500.sim import engine as e
+from indy500.sim import cars
+from indy500.sim import field
+from indy500.sim import laps as g
+from indy500.sim import plane
+from indy500.sim import rules
+from indy500.sim import session
+from indy500.sim import special
+from indy500.sim import start
 from random import Random
-import track as k
-import wall_response as w
-import world
-import settings as s
-from drive_setup import Setup, bar_position, boost_level, tyre_lines
-from fixed_math import DATA_SEGMENT, _table, cos_sin, signed
-from suspension import ALONG_LAP, LATERAL, TRACK_ANGLE, off_track
-from track_limits import LAP_LENGTH
+from indy500.sim import track as k
+from indy500.sim import wall_response as w
+from indy500.sim import world
+from indy500.sim import settings as s
+from indy500.drive_setup import Setup, bar_position, boost_level, tyre_lines
+from indy500.sim.fixed_math import DATA_SEGMENT, _table, cos_sin, signed
+from indy500.sim.suspension import ALONG_LAP, LATERAL, TRACK_ANGLE, off_track
+from indy500.sim.track_limits import LAP_LENGTH
 
 LOGS = Path(__file__).parent.parent / "work/indy500"
 BLOCK = 0x9580

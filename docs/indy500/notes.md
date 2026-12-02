@@ -105,18 +105,18 @@ Log: `work/indy500/live2-limits.jsonl` (not committed).
 - Not examined: meaning of `95DA`, effect of 44E0 on speed, damage.
 - Open: the upper branch also ran in `race2`, `solo-clean` and `live1`.
 
-## Rebuilt: lateral limit check (`indy500/track_limits.py`)
+## Rebuilt: lateral limit check (`indy500/sim/track_limits.py`)
 - An earlier reading (outer limit = `95D4` + `95D6`) was wrong; the differential test found
   it. With the correct limit, the only `live2` records past a limit are the logged hits.
-- `indy500/test_track_limits.py`: 1,000,000 generated inputs run on the original bytes in
+- `indy500/tests/test_track_limits.py`: 1,000,000 generated inputs run on the original bytes in
   Unicorn 2.1.4 and on the rebuild; same exit, `95D8`, `95DC`, `95DA`, DX, and the same
   divide faults.
-- `indy500/live_track_limits.py`: comparison inside Spice86 while the game runs.
+- `indy500/live/live_track_limits.py`: comparison inside Spice86 while the game runs.
 - `95DA`: movement along the lap, scaled by depth / lateral movement (sign flipped on the
   inner side). `95D0`, `95D2`: previous along and lateral position.
 
-## Track geometry 0000:2D01-2EAD and 4779-487D (`indy500/track.py`), status `verified`
-Rebuilt and compared with the original bytes in Unicorn (`indy500/test_track.py`): 100000
+## Track geometry 0000:2D01-2EAD and 4779-487D (`indy500/sim/track.py`), status `verified`
+Rebuilt and compared with the original bytes in Unicorn (`indy500/tests/test_track.py`): 100000
 plane positions identical, and 4779 for every distance 0-FFFFh with four lateral positions
 (182359 identical; 79785 not compared because the lateral value led outside the tables,
 which did not happen for laterals -50 to 700 tried every 7 units of distance). 25 of 31
@@ -124,7 +124,7 @@ planted errors were detected; the other 6 give the same results at their boundar
 (`>` or `>=` where both sides agree), checked separately.
 
 Session `live19` (qualifying, log `work/indy500/live19-track.jsonl`,
-`indy500/live_track.py`): 87 calls of the position routine and 88 of the direction routine
+`indy500/live/live_track.py`): 87 calls of the position routine and 88 of the direction routine
 identical in every byte they write; one pair discarded (entry and exit from different
 passes). The only other change inside a valid pair was byte `9865` (position part, 6 pairs),
 changed by other code. Covered: all four straights and chutes and all four corners; along
@@ -150,7 +150,7 @@ a 2.5 mile lap, so one unit of `along` would be 1/3 ft.
   earlier: the road also slopes along the track where the banking changes.
 - `95C8` is copied with x and y to `9586`-`958A`, probably the camera position.
 
-## Laps, pit box, qualifying and session start (`indy500/laps.py`, `session.py`), status `verified` except as noted
+## Laps, pit box, qualifying and session start (`indy500/sim/laps.py`, `session.py`), status `verified` except as noted
 Times in hundredths of a second, speeds in hundredths of a mile per hour.
 - 312F-31B4, every step: lap time `95A6` gains 10 in two steps of three (capped display at
   2:59.99 = 464Fh), session time `95AC` in tenths, shown digits at `95B0`.
@@ -170,13 +170,13 @@ Times in hundredths of a second, speeds in hundredths of a mile per hour.
   engine, fuel to the setting, new tyres at 149 F in practice and 229 F otherwise, damage
   on in qualifying (`985B` = 2), off in practice; the race value is set elsewhere.
 
-Compared in Unicorn (`indy500/test_laps.py`, whole data segment and 3B89 calls, replaced
+Compared in Unicorn (`indy500/tests/test_laps.py`, whole data segment and 3B89 calls, replaced
 by `ret`): 95974 single steps identical (4026 divide faults in both), 10000 qualifying
 results, 49950 session starts (50 outside a table), and 126800 chained steps with 129
 completed qualifying attempts. 38 of 39 planted errors detected; the other cannot change
 the result.
 
-Session `live23` (log `work/indy500/live23-laps.jsonl`, `indy500/live_laps.py`), every byte
+Session `live23` (log `work/indy500/live23-laps.jsonl`, `indy500/live/live_laps.py`), every byte
 the rebuild writes in 9540-A31F: 414 of 418 sampled passes identical; the other four span
 more than one step and match exactly when the rebuild is applied two or three times. All
 identical: 4 crossings (practice: first lap counted, a lap of 77.21 s giving 116.56 mph, a
@@ -188,7 +188,7 @@ average, completion and ranking (7AC4), losing an attempt in the box, anything i
 Between samples the game clock advanced 0.23 s per second of real time (this machine, GUI,
 breakpoints active; cause not determined).
 
-## The other cars 0000:8732 (`indy500/cars.py`), movement and order status `verified` within the limits below
+## The other cars 0000:8732 (`indy500/sim/cars.py`), movement and order status `verified` within the limits below
 Records of 44h bytes from `9A5A` (the player) for 33 cars. +0/+2 circular list by distance,
 +36/+38 race order (behind/ahead), head `9A50`; +4 laps left; +5..+7 position counting down
 (+6 is the distance to the line); +8 lateral * 16; +0Ah lean and +10h its rate; +0Ch speed;
@@ -206,11 +206,11 @@ Player race place `9A52`; gaps shown `9A48`-`9A4D`, shown car `15DC`.
 - Behaviours seen assigned: 8A66 driving (chooses among three lines at SS:53B0, 561C,
   5888, avoiding occupied ones), 8C8F, 8F0A, 8918, 910C, 9614. Not rebuilt.
 
-Compared in Unicorn (`indy500/test_cars.py`, whole data segment): 5000 single movements,
+Compared in Unicorn (`indy500/tests/test_cars.py`, whole data segment): 5000 single movements,
 3000 chained steps, 25000 steering calls, all identical; all 18 planted errors detected.
 
 Session `live24` (a race, 11 minutes, log `work/indy500/live24-cars.jsonl`,
-`indy500/live_cars.py`), every byte the rebuild writes: 266 movement passes, 1084 steering
+`indy500/live/live_cars.py`), every byte the rebuild writes: 266 movement passes, 1084 steering
 calls, 89 laps completed (87 by other cars, 2 by the player) and 58 changes of
 race order, all identical except six that span more than one step (the exit was taken from
 a later pass): five movement passes (800000-930000 cycles) and one lap (4 million cycles). In the
@@ -220,7 +220,7 @@ a change of behaviour at a lap. Not covered live: the finishing flag and the lap
 counter reaching zero, the player leading, an overtake involving the player, the overtake
 at the line (87AF), qualifying and practice. Status `verified` for what was covered.
 
-## Driving behaviour of the other cars 0000:8A66-8C33, 910E, 9200, 93F4, 6056 (`indy500/behaviour.py`), status `verified` within the limits below
+## Driving behaviour of the other cars 0000:8A66-8C33, 910E, 9200, 93F4, 6056 (`indy500/sim/behaviour.py`), status `verified` within the limits below
 Each car follows one of three lanes (lateral tables SS:53B0, 561C, 5888 indexed by the
 distance round the lap in steps of 128; limits SS:5AF4, 5D60). Per call (four cars a step):
 - Every 16 calls (`+35h`) a chance of an incident: a random number (`6056`: a lagged
@@ -239,14 +239,14 @@ distance round the lap in steps of 128; limits SS:5AF4, 5D60). Per call (four ca
   `+20h`, then the middle one, then 0 or 4 chosen by a random number); the target is the
   lane's lateral unless outside the free range, then the nearest lane to the edge.
 
-Compared in Unicorn (`indy500/test_behaviour.py`, whole data segment, the returned lateral
+Compared in Unicorn (`indy500/tests/test_behaviour.py`, whole data segment, the returned lateral
 position and the incident): 20000 situations (4886 incidents, 1380 with no room) identical.
 37 planted errors: 29 detected, the 8 others change nothing (a limit written with an equal
 value, odd values never compared with an even constant, a tie between lanes with distinct
 lateral positions).
 
 Session `live25` (a 10 lap race, 18 minutes, log `work/indy500/live25-behaviour.jsonl`,
-`indy500/live_behaviour.py`): 2520 calls caught at their start and end, every byte the
+`indy500/live/live_behaviour.py`): 2520 calls caught at their start and end, every byte the
 rebuild writes plus the returned lateral position. 2465 identical. Of the 55 others, 50 span
 two calls of the behaviour (the car counters of two cars changed; the exit taken was the
 next call's): the first call's own bytes agree and the rest belongs to the second car. The
@@ -259,7 +259,7 @@ when 8C8F is studied. No incident was caught (about 2% of the calls were sampled
 `verified` for the lane choice, traffic and pressure in 8A66; the incident part is
 compared only in Unicorn.
 
-## Special behaviours of the other cars 0000:8C35-9039, 8918, 929A (`indy500/special.py`), status `verified` within the limits below
+## Special behaviours of the other cars 0000:8C35-9039, 8918, 929A (`indy500/sim/special.py`), status `verified` within the limits below
 The behaviour pointer `+26h` holds one of 8A66 (lanes), 8C35 (follow a car), 8C8F (the
 route to the pits), 8F0A (the route plus the pit queue), 910C (retired: `pop ax; ret` drops the
 return address, so 89BA ends without steering), 9614 (crash, not rebuilt) or 8918 (the
@@ -281,7 +281,7 @@ player's record). Names are readings of the code.
   taking laps done `+2Ch` into account); 8C38 keeps the car behind the one it follows.
 - 8918: the player's record is flagged on the road (`+2Dh`) by speed, lateral and distance.
 
-Compared in Unicorn (`indy500/test_special.py`, whole data segment, AX, incident, faults):
+Compared in Unicorn (`indy500/tests/test_special.py`, whole data segment, AX, incident, faults):
 14000 situations over 8C8F, 8F0A, 8C35 and 8918 identical, then 2500 of the whole 89BA
 (behaviour plus steering) identical. 53 planted errors: 40 detected, 5 equivalent (even
 values compared with odd constants, a table value written twice) and 8 whose boundary value
@@ -289,7 +289,7 @@ the generator does not reach (an exact distance of 50 or 1000 between neighbours
 brake value equal to the one stored, `along` exactly 91AAh in the queue search).
 
 Session `live26` (a 10 lap race of 35 minutes, log `work/indy500/live26-behaviour.jsonl`,
-`indy500/live_behaviour.py`), the whole 89BA from its start to the return to 88C7, every byte
+`indy500/live/live_behaviour.py`), the whole 89BA from its start to the return to 88C7, every byte
 the rebuild writes: 4967 calls. 4467 identical, 422 not compared (the crash behaviour 9614,
 not rebuilt: 9% of the calls, many cars had crashed), 78 different. Of the 78, 67 changed the
 records of two neighbouring cars (the car and the next record, which the loop of 88BF
@@ -301,7 +301,7 @@ their stall, the service timer), retired cars (318, nothing written). Not covere
 the pit queue 8F0A, the failure reasons (8F3A) and the queue routines.
 Status `verified` for what was covered.
 
-## Contacts between cars and the start of a crash 0000:981A-9848, 9A6A-9CBE (`indy500/crash.py`), status `hypothesized`
+## Contacts between cars and the start of a crash 0000:981A-9848, 9A6A-9CBE (`indy500/sim/crash.py`), status `hypothesized`
 - 981A: for a crashed car, the cars up to 40 units ahead and behind (distance by 93F4) are
   tested once per step: 9A6A keeps up to 32 pairs already dealt with (`99AE`, `99B0`).
 - 9AA0 and 9AB8: two cars touch when their lateral positions, seen with their lateral speeds,
@@ -320,7 +320,7 @@ Status `verified` for what was covered.
 - 9D63 (end of 8732) is not game logic: it copies the cars into a circular buffer (the
   replay) and, in a race, counts down the camera entries (`2EB8` = the car to show).
 
-Compared in Unicorn (`indy500/test_crash.py`, whole data segment, carry, the arguments of
+Compared in Unicorn (`indy500/tests/test_crash.py`, whole data segment, carry, the arguments of
 C8D1 and the calls of 4F52): 6000 cases each of 981A, 9AA0, 9AB8 and 9C68 identical (1416
 with effects), then the parts below.
 
@@ -356,7 +356,7 @@ routines were all detected except boundary values that change nothing. `test_fie
 steps each, 1600 steps identical, 284 with sparks, 142 cars crashed. A test run that went
 astray in the original wrote over its own code and corrupted later runs until the test
 restored it after every fault.
-Pending: comparison in Spice86 (`indy500/live_contacts.py`, `indy500/live_field.py`, written
+Pending: comparison in Spice86 (`indy500/live/live_contacts.py`, `indy500/live/live_field.py`, written
 and tried only against Unicorn).
 
 ## The start of a session and the race rules (`plane.py`, `start.py`, `rules.py`), status `hypothesized`
@@ -403,7 +403,7 @@ are parked, with old values in their records); the map shows them all. User repo
 Seen without the window: 2250 steps of a simple driver
 (10 laps race) run in about a second, with a crash among the other cars.
 
-## Car settings and pit changes 0000:3AA0-4209 (`indy500/settings.py`), status `verified`
+## Car settings and pit changes 0000:3AA0-4209 (`indy500/sim/settings.py`), status `verified`
 Keys go through tables in the data segment: `1562` item opened by F1-F10 and by 3B89 with
 45h (item 23, the pit board: the call made when braking in the pit, formerly read as a
 sound), `156D`/`1589` next and previous component, `1436` Enter, `14A6` ".", `14DE` ",",
@@ -425,13 +425,13 @@ standing in the pit box, `9854` redraw request.
 - Keys 1-9: boost `984B` = BFFFh + 800h per step. Anti-roll bars `9805`/`9811`: 9 positions
   400h-2000h. Shocks and bars feed the suspension sums (3AFA).
 
-Compared in Unicorn (`indy500/test_settings.py`): 200000 key presses, whole data segment:
+Compared in Unicorn (`indy500/tests/test_settings.py`): 200000 key presses, whole data segment:
 191961 identical, 5025 divide faults in both, 3014 not compared (compound outside its
 table). 27 of 28 planted errors detected; the other (front heating factor + 1) gives the
 same three values.
 
 Session `live21` (practice, in the pit box, log `work/indy500/live21-settings.jsonl`,
-`indy500/live_settings.py`): 96 key presses, 94 identical in every byte compared. In one of
+`indy500/live/live_settings.py`): 96 key presses, 94 identical in every byte compared. In one of
 the other two only the counter `9865` differed. The other spans a whole step (534203
 cycles): the "," on item 7 plus a "." probably handled in between, whose return was taken
 for the first one; rebuilding both keys leaves only bytes written by the step. The script
@@ -529,7 +529,7 @@ is interpolated. `drive.py` draws the line there. Next to it,
 32D1-32F6: standing with lateral below 75 and `along` 6931-7079 is the pit box
 (`9855` = FFh).
 
-## Barriers and collisions 0000:2EAE-2FAF, 4647-4778 (`indy500/barriers.py`), status `verified`
+## Barriers and collisions 0000:2EAE-2FAF, 4647-4778 (`indy500/sim/barriers.py`), status `verified`
 Order after the position (2D01): lateral limits, then the barriers; a contact calls 44E0
 and starts again at 2D01, with no bound on the repetitions.
 - Shape tables are static in the executable. The shape is chosen from the previous position
@@ -541,22 +541,22 @@ and starts again at 2D01, with no bound on the repetitions.
   Only movement toward one side counts (velocity angle - segment direction in 0..7FFFh).
   On a contact: wall normal = segment direction - 4000h; the part of the movement past the
   contact point gives depth (plus 2) and shift along the wall.
-- `indy500/world.py` joins the physics step, 2CCC-2D00 (event 28h for a damaged car below
+- `indy500/sim/world.py` joins the physics step, 2CCC-2D00 (event 28h for a damaged car below
   speed 100, previous position, impact cleared), the collisions, 2FB0 (a contact switches
   off the speed hold) and 4779: one whole step that feeds itself. Left out: C8D1 after a
   contact and the branch taken when byte 0272 is 1.
 
 Compared with the original bytes in Unicorn, whole data segment and calls of 4F52:
-- `indy500/test_barriers.py`: 200000 segments identical (42585 contacts); 100000 car
+- `indy500/tests/test_barriers.py`: 200000 segments identical (42585 contacts); 100000 car
   situations, 98399 identical (12764 with a barrier contact, 6652 with several contacts),
   2 divide faults in both, 1599 not compared (still in contact after 300000 instructions).
   27 of 30 planted errors detected; 2 of the others cannot change the result and the third
   only for differences near +/-32768.
-- `indy500/test_world.py`: 400 runs of 200 chained steps from states recorded in play,
+- `indy500/tests/test_world.py`: 400 runs of 200 chained steps from states recorded in play,
   all 80000 identical (3843 with a contact). 8 of 8 planted errors in `world.py` detected
   (shorter runs). In both tests 4F52 and 3B89 are replaced by `ret`.
 
-Session `live20` (log `work/indy500/live20-barriers.jsonl`, `indy500/live_barriers.py`):
+Session `live20` (log `work/indy500/live20-barriers.jsonl`, `indy500/live/live_barriers.py`):
 322 barrier walks (11 ending in a contact), 70 contacts caught at 2FA0 (rebuilt from the
 memory there with the outputs blanked) and 313 passes of 2CCC-2D00, all identical in the
 bytes written; 2 walks and 6 bookkeeping pairs discarded (different passes). The only
@@ -645,7 +645,7 @@ divide faults were covered only in Unicorn; one live inner contact in a turn.
 Not part of this status: the code reached afterwards (44E0) and the names given to the
 variables.
 
-## Wall response 0000:44E0-4644 (`indy500/wall_response.py`), status `verified`
+## Wall response 0000:44E0-4644 (`indy500/sim/wall_response.py`), status `verified`
 Only two near calls in the executable reach it: 2F30 (track limits) and 2FA0 (barriers),
 so the car-to-car crash reported in `live7` is handled elsewhere.
 1. The shift along the wall `95DA` is capped to the depth `95D8`.
@@ -666,7 +666,7 @@ After a hit, 2FB0 reads `95F6` and, if not zero, passes it to C8D1 (not analysed
 
 Test: 200000 random states, the whole 64 KB data segment and the 4F52 calls identical to
 the original bytes in Unicorn (4F52 replaced by `ret`); six deliberate errors in the
-rebuild were each detected. Pending: comparison in Spice86 (`indy500/live_wall_response.py`).
+rebuild were each detected. Pending: comparison in Spice86 (`indy500/live/live_wall_response.py`).
 
 Naming correction: `95CA` is the direction of the track at the car (the wall normal is
 `95CA` -/+ 4000h), now `track_angle` in the rebuild; the car heading is `9606`.
@@ -759,10 +759,10 @@ tyre seen to burst. This independently supports the damage table reading.
   components within +/-12.
 - `9598` is zeroed by the wall response: it is the steering angle.
 
-## Motion step 0000:2AC0-2CCB (`indy500/motion.py`), status `verified`
+## Motion step 0000:2AC0-2CCB (`indy500/sim/motion.py`), status `verified`
 Rebuilt and compared with the original bytes in Unicorn: 200000 random states, whole data
 segment; 186892 identical, 13108 divide faults in both.
-Comparison in Spice86 (`indy500/live_motion.py`, session `live10`, free practice): 371
+Comparison in Spice86 (`indy500/live/live_motion.py`, session `live10`, free practice): 371
 steps, all identical in the bytes the routine writes; speed 0 to 5752, including 269 steps
 below speed 1000, 3 of them changed by the damping of a yaw reversal. Not covered live:
 steering values below zero (observed 0 to 3200), damage.
@@ -775,10 +775,10 @@ Details beyond the overview above:
 - `95E6`, `95E8` = old position minus new position.
 - Every step reduces each velocity component and the yaw rate by one unit toward zero.
 
-## Tyre forces 0000:26DC-2ABF (`indy500/tyre_forces.py`), status `verified`
+## Tyre forces 0000:26DC-2ABF (`indy500/sim/tyre_forces.py`), status `verified`
 Rebuilt and compared with the original bytes in Unicorn: 60000 random states, whole data
 segment, all identical; eleven planted errors were all detected.
-Comparison in Spice86 (`indy500/live_tyre_forces.py`, session `live11`): 695 steps, all
+Comparison in Spice86 (`indy500/live/live_tyre_forces.py`, session `live11`): 695 steps, all
 identical in the bytes the routine writes (3 more samples spanned two passes and were
 discarded). Speed up to 15289; both the free and the limited case of the friction circle;
 8 steps with the left wheels damaged (`9853` = 05h, damage option on). Not covered live:
@@ -807,11 +807,11 @@ Behaviour of the code:
 - Damaged wheel: both forces become a drag opposite to the wheel velocity, mass * speed / 4
   / 256 limited to 500.
 
-## Wheel slip and brakes 0000:2142-2451 (`indy500/wheel_slip.py`), status `verified`
+## Wheel slip and brakes 0000:2142-2451 (`indy500/sim/wheel_slip.py`), status `verified`
 Rebuilt and compared with the original bytes in Unicorn: 60000 random states, whole data
 segment; 56958 identical, 3042 divide faults in both. Planted errors were detected, except
 two that cannot change the result.
-Comparison in Spice86 (`indy500/live_wheel_slip.py`, session `live12`, one step per
+Comparison in Spice86 (`indy500/live/live_wheel_slip.py`, session `live12`, one step per
 second): 201 steps, all identical in the bytes the routine writes (4 samples discarded).
 67 of them with the car moving; steering in both directions, backward motion, surface
 flags set and side velocities of 300 or more all occurred.
@@ -839,11 +839,11 @@ Behaviour of the code:
 - Brakes: rolling resistance is limited to the stopping force; the rest times the brake
   pedal `9847` gives the brake force (rear wheels use 3/4 of the pedal, `9774`).
 
-## Engine, gearbox and fuel 0000:2452-26DB (`indy500/engine.py`), status `verified`
+## Engine, gearbox and fuel 0000:2452-26DB (`indy500/sim/engine.py`), status `verified`
 Rebuilt and compared with the original bytes in Unicorn: 60000 random states, whole data
 segment and events, all identical. Planted errors were detected except one that needs
 extreme values to change the result.
-Comparison in Spice86 (`indy500/live_engine.py`, session `live13`, one step per second):
+Comparison in Spice86 (`indy500/live/live_engine.py`, session `live13`, one step per second):
 106 steps, all identical in the bytes the routine writes (1 sample discarded). All four
 gears, gear changes up and down, rpm 1000 to 5787; 9 samples ran the part executed every
 15 steps. Not covered live: engine failure, empty tank, damage, engine warning.
@@ -869,13 +869,13 @@ Behaviour of the code:
 - A broken engine (bit 10h) or an empty tank sets bit 20h (no drive); empty tank sends
   event 1Ch.
 
-## Road surface and suspension 0000:1D1E-2141 (`indy500/suspension.py`), status `verified`
+## Road surface and suspension 0000:1D1E-2141 (`indy500/sim/suspension.py`), status `verified`
 Rebuilt and compared with the original bytes in Unicorn: 30000 random states, whole data
 segment (29508 identical, 492 divide faults in both), plus 851968 direct calls of the
 surface routine 420A covering every distance along the track. Planted errors were detected
 except one that cannot change the result.
 
-Comparison in Spice86 (`indy500/live_suspension.py`, session `live14`, one step per second):
+Comparison in Spice86 (`indy500/live/live_suspension.py`, session `live14`, one step per second):
 99 sampled steps identical in every byte the routine writes, 4 discarded (the exit belonged
 to another pass), no difference. Covered: 102 wheel samples off the asphalt (up to all four
 wheels), 30 on the rough strip near the inner edge, 107 changes of height.
@@ -899,16 +899,16 @@ Behaviour of the code:
 - `97E3`+2n: a value per wheel from base load, spring divisor and tilt, plus a fixed base:
   perhaps the wheel angle (camber).
 
-## Whole physics step 0000:1297-2CCB (`indy500/physics.py`), status `verified`
+## Whole physics step 0000:1297-2CCB (`indy500/sim/physics.py`), status `verified`
 The blocks below form one contiguous stretch; the rebuild calls them in order.
-Compared with the original bytes in Unicorn (`indy500/test_physics.py`), starting from
+Compared with the original bytes in Unicorn (`indy500/tests/test_physics.py`), starting from
 states recorded in play and continuing each run from its own result: 100 runs of 200 steps
 and 1662 runs of 20 steps, all 53240 steps identical in the whole data segment and in the
 calls to 4F52 and 3B89 (replaced by `ret`). Between steps nothing else ran, so the track
 position stayed fixed. Four planted errors (a block dropped, blocks swapped, calls lost)
 were all detected. Calls seen: events 4, 8, 1Ch (tank emptied on purpose) and call 45h of 3B89
 (the pit board); not 20h or 24h.
-Comparison in Spice86 (`indy500/live_physics.py`, session `live18`, 39 bursts of 5
+Comparison in Spice86 (`indy500/live/live_physics.py`, session `live18`, 39 bursts of 5
 consecutive steps): 190 steps identical, 5 discarded, no difference in any byte compared,
 written by the step or not. Covered: speed 0-15000, four gears, 15 steps off the asphalt,
 22 with a damaged wheel; no call to 4F52 or 3B89 occurred.
@@ -920,11 +920,11 @@ Four other pairs are excluded: two follow a wall contact (the wall response chan
 velocity, heading, position and steering between steps); in two the tyre and engine
 counters show one step that was not captured, cause not confirmed.
 
-## Controls 0000:1297-14C8 (`indy500/controls.py`), status `verified`
+## Controls 0000:1297-14C8 (`indy500/sim/controls.py`), status `verified`
 Rebuilt and compared with the original bytes in Unicorn: 60000 random states and key
 combinations, whole data segment and the calls to 4F52 and 3B89 (both replaced by `ret`),
 all identical. Planted errors (27) were all detected.
-Comparison in Spice86 (`indy500/live_controls.py`, session `live17`, one step every 1.5
+Comparison in Spice86 (`indy500/live/live_controls.py`, session `live17`, one step every 1.5
 seconds): 83 sampled steps identical in every byte the routine writes, none discarded, no
 difference. Covered: left, right, throttle, brake, reverse and hold keys (including A, D,
 W, N, B, S, X, C), key mode and mode 3, speed hold active in 10 samples, reverse in 12,
@@ -958,11 +958,11 @@ Behaviour of the code:
 A released key clears only through its release code, so a release lost while the emulator
 is paused leaves the key held (compare the stuck keys of `live15`).
 
-## Weight, slope and air 0000:14C9-1645 (`indy500/air.py`), status `verified`
+## Weight, slope and air 0000:14C9-1645 (`indy500/sim/air.py`), status `verified`
 Rebuilt and compared with the original bytes in Unicorn: 60000 random states, whole data
 segment (59312 identical, 688 divide faults in both). Planted errors (21) were all
 detected.
-Comparison in Spice86 (`indy500/live_air.py`, session `live16`, one step every two
+Comparison in Spice86 (`indy500/live/live_air.py`, session `live16`, one step every two
 seconds): 162 sampled steps identical in every byte the routine writes, none discarded, no
 difference. Covered: speed 1-15334, 59 samples with `95CE` non-zero and 17 with `95CC`
 non-zero (-782 to 653), 6 moving backwards, 11 sliding by more than 5 degrees, loads
@@ -984,11 +984,11 @@ Seen in the `live15` samples: `95CE` is 0 on most samples and 1664 (9.14 degrees
 close to the 9 degree banking of the real Indianapolis turns; factors `962A` 23410, `962E`
 13034, `982B` 120. A few samples have a non-zero `95CC`, not explained yet.
 
-## Tyres 0000:1646-1D1D (`indy500/tyres.py`), status `verified`
+## Tyres 0000:1646-1D1D (`indy500/sim/tyres.py`), status `verified`
 Rebuilt and compared with the original bytes in Unicorn: 60000 random states, whole data
 segment and 4F52 events (53955 identical, 6045 divide faults in both). Planted errors (27)
 were all detected.
-Comparison in Spice86 (`indy500/live_tyres.py`, session `live15`, two steps per second):
+Comparison in Spice86 (`indy500/live/live_tyres.py`, session `live15`, two steps per second):
 302 sampled steps identical in every byte the routine writes, 2 discarded, no difference,
 including 118 wheel temperature updates and 27 pressure updates. Seen in play: pressure
 about 13000, centre temperature 21349-22521. Limits: no tyre wore out (the blowout through

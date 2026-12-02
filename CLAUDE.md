@@ -58,3 +58,15 @@ Personal study only: never publish code or data from the game.
 - Mostly assembly: do not assume C calling conventions; check registers and flags.
 - A rebuilt routine is `verified` only after comparing registers and memory with the
   original in Spice86.
+
+### Layout of `indy500/` (a package; run everything from the repository root)
+- `indy500/sim/`: the rebuilt game logic, one module per group of routines. It imports
+  nothing from `live` or `tests`.
+- `indy500/live/`: comparisons with the original running in Spice86 (MCP port 8081). They run
+  with the system `python3` (no Unicorn): `python3 -m indy500.live.live_laps LOG.jsonl`.
+  They never import from `tests`.
+- `indy500/tests/`: comparisons with the original bytes in Unicorn:
+  `uv run --python 3.13 --with unicorn==2.1.4 python -m indy500.tests.test_laps [cases]`.
+- `indy500/drive.py`, `drive_setup.py`: the driving program, built on `sim`:
+  `python3 -m indy500.drive`.
+
