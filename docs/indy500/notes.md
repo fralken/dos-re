@@ -403,6 +403,27 @@ are parked, with old values in their records); the map shows them all. User repo
 Seen without the window: 2250 steps of a simple driver
 (10 laps race) run in about a second, with a crash among the other cars.
 
+## Sound devices and the launch options (read in the code, status `hypothesized`)
+- The command line is read at 0741-07D3 (the PSP at 80h); each letter after `/` (any case)
+  sets a bit of the word `0270`: V, E, C (with 1 or 2), T, M = video adapters (VGA, EGA, CGA,
+  Tandy, MCGA; bits 1, 2, 4 + 400h/800h, 8, 10h), and for the sound A = 20h, P = 40h, R = 80h,
+  S = 200h. The rest of a word is ignored: `/ad` is just `A`. RUNME.BAT runs `indy.exe /ad`.
+- 095D detects a Tandy (BIOS signature) and, if no sound letter was given, sets bit 100h.
+- C1ED (sound start, called at 08AA) chooses the driver from the bits: R -> item 1, A -> item
+  2, none of 20h/80h/100h with the others clear or P -> item 3, Tandy -> item 4. The item is
+  read from INDY.1 (a table of 34 offsets, items 1 to 4 of 2209, 2693, 1163 and 2498 bytes,
+  compressed; the first 4 bytes are the size when unpacked) into the segment 2FC7h (relative
+  to the load segment) by the loader in the first segment (0139h opens an item, 0192h reads
+  it, 01A8h allocates). The music data (item 0, 6688 bytes) goes to a second segment
+  (`A820`). A table of twelve far pointers at `3950` (3 bytes apart) holds the entry points
+  of the driver; `call far [3978]` starts it.
+- Driver contents (ports seen in the packed items and in the unpacked AdLib driver in a
+  session memory dump): item 1 the MPU-401 (330h, 331h: Roland), item 2 the AdLib (388h; the
+  Sound Blaster plays it too, its FM chip being the same), item 3 the PC speaker (timer
+  42h, 43h and 61h), item 4 the Tandy (C0h). No digitised sound was found. S (200h) adds 2
+  to `A886` and 1 to `A887` and its use is not known. CTVDSK.DRV in the folder (Creative
+  Voice driver, 1992) is not named in the executable and belongs to the later files.
+
 ## Car settings and pit changes 0000:3AA0-4209 (`indy500/sim/settings.py`), status `verified`
 Keys go through tables in the data segment: `1562` item opened by F1-F10 and by 3B89 with
 45h (item 23, the pit board: the call made when braking in the pit, formerly read as a
