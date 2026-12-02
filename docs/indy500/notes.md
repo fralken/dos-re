@@ -394,7 +394,7 @@ route directly instead of through the following behaviour, a boundary where the 
 continuous, a zero gap) and one needs a random number exactly equal to a limit.
 
 ## Driving program with the other cars (`indy500/app/drive.py`)
-`E` starts a race of 10 laps and `Y` one of 60 laps (with the yellow flag and damage), with the
+`E` starts a race and `L` chooses its length (10, 30, 60 or 200 laps: the yellow flag from 30 laps, damage from 60), with the
 32 other cars: each step runs the physics, the laps (312F), the field (8732) and the flags.
 The cars are drawn from their records (blue; grey when crashed or retired), the place and the
 laps left are shown, and the yellow and last lap flags are announced. A race without a

@@ -12,10 +12,10 @@ Keys:  arrows or A/D steer, Up/W/N throttle, Space/B/S brake, Down/X reverse (pe
        rest), C hold speed, T practice from the pit, Q qualifying, R start the session
        again, P practice standing on the main straight, G damage on/off, PageUp/PageDown
        zoom, Esc quit.
-Sessions: as in the game. E starts a race of 10 laps, Y one of 60 laps (yellow flags and damage),
-       with the 32 other cars. Practice starts in the pit box with cold tyres and no damage;
-       qualifying starts moving before the line, with damage, and is the average of four
-       laps. Standing in the box opens the pit board (Space and Backspace choose, . and ,
+Sessions: as in the game. E starts a race with the 32 other cars; L chooses its length: 10,
+       30 (yellow flags), 60 or 200 laps (yellow flags and damage). Practice starts in the
+       pit box with cold tyres and no damage; qualifying starts moving before the line, with
+       damage, and is the average of four laps. Standing in the box opens the pit board (Space and Backspace choose, . and ,
        change the fuel, Enter refuels or mounts a new tyre).
 Setup: as in the game. F3 to F10 open a panel (the same key or Esc closes it); in it
        . and , change, Space and Backspace choose, Enter refuels or mounts a new tyre.
@@ -62,6 +62,7 @@ CORNER_MIDDLE = 300                         # a lateral inside the asphalt
 OTHER_BASES = {0x360: 0x9540, 0xA320 - 0x9540: 0x9540}  # logs that start lower, by length
 ALONG_RECORD = 6
 SESSION_NAMES = ("practice", "qualifying", "race")
+RACE_LENGTHS = (10, 30, 60, 200)            # laps, as in the game
 
 
 def starting_state(settings="DEFSET.1"):
@@ -281,10 +282,15 @@ class View:
             self.keys[name] = SCANCODES[name]
         elif name == "escape":
             self.root.destroy()
-        elif name in ("r", "p", "t", "q", "e", "y"):
-            if name in ("t", "q", "e", "y"):
+        elif name == "l":                       # the length of the next race
+            lengths = RACE_LENGTHS
+            self.car.laps = lengths[(lengths.index(self.car.laps) + 1) % len(lengths)] \
+                if self.car.laps in lengths else lengths[0]
+            self.car.say(f"next race: {self.car.laps} laps", 3)
+            self.draw()
+        elif name in ("r", "p", "t", "q", "e"):
+            if name in ("t", "q", "e"):
                 self.car.session = {"t": s.PRACTICE, "q": s.QUALIFYING}.get(name, s.RACE)
-                self.car.laps = 60 if name == "y" else 10
             self.keys.clear()
             self.car.reset(on_straight=name == "p")
         elif name == "g":
@@ -436,7 +442,8 @@ class View:
         canvas.create_text(width / 2, height - 6, anchor="s", justify="center",
                            fill="white", font=("sans", 9), tags="panel",
                            text="arrows drive · Space brake · C hold · R restart · P straight\n"
-                                "T practice · Q qualify · E race 10 laps · Y race 60 laps\n"
+                                f"T practice · Q qualify · E race {self.car.laps} laps · "
+                                "L race length (10, 30, 60, 200)\n"
                                 "F3-F10 setup · 1-9 boost · G damage · PgUp/PgDn zoom · Esc quit")
 
     def tick(self):
