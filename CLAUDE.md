@@ -70,7 +70,8 @@ Personal study only: never publish code or data from the game.
 - `indy500/tests/`: comparisons with the original bytes in Unicorn:
   `uv run --python 3.13 --with unicorn==2.1.4 python -m indy500.tests.test_laps [cases]`.
   `machine.py` loads the original code in Unicorn; `scenarios.py` builds random fields of
-  cars; `recorded.py` takes states recorded in play.
+  cars; `generated.py` generates game states from the game files; `adlib_oracle.py` runs the
+  AdLib driver of the game and records its writes to the sound chip.
 - `indy500/app/`: the driving program (`drive.py`, `drive_setup.py`), built on `sim`:
   `python3 -m indy500.app.drive`.
 
