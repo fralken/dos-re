@@ -502,6 +502,25 @@ Seen without the window: 2250 steps of a simple driver
   musics with random instruments, writes and block identical after every tick; 19 of 20
   planted errors detected (the one that survives is equivalent: the state it depends on never
   occurs).
+- The game's layer over the driver (C2E7-C640) is rebuilt in `indy500/app/sound.py` and compared
+  with the original code in Unicorn (`indy500/tests/test_sound_layer.py`: 3000 random cases,
+  calls to the driver and the whole data segment identical; 21 of 21 planted errors detected).
+  The flags `A886` (bit 0 engine level muted, 1 option, 2 music running, 3 music wanted),
+  the counters `A887`/`A888` (nested requests to stop and start) and the dispatch word `A822`
+  (idle C2E6, music tick C3B4, car sounds C3B9) are changed by the routines C4AF (to music), C4C2,
+  C4CD, C4DD (start the music when the counter reaches 0), C4FD, C52A, C540 (leave the music and
+  start the car sounds: reset of the chip if the music ran, engine start) and C5B2 (stop).
+  The car sounds step (C3B9, every timer tick) adds the steps `A86A`, `A86C`, `A86E` to three
+  positions `A864`, `A866`, `A868`, keeps `A87F` as a saturated sum of itself and `A880`, every
+  30 ticks adds a random wander (-1024..1024) in `A878` to the base `A876`, and calls the
+  driver update with the three positions (limited to 0800h-7FFFh), the sum limited to
+  1C00h-2400h, the levels `A87D` (0 when `A886` bit 0), `A87C`, `A87E`, `A87F`; then the one-shot
+  effects `A882` (crash), `A884`, `A883`, `A885` are passed to the driver and cleared.
+- Who sets the sound variables (not rebuilt, except where noted): `A876` and `A87F`/`A880`
+  tyre squeal (sim/tyre_forces.py), `A882` (crash, blowout and failure marks, in sim/tyres.py and
+  sim/engine.py), the engine and other cars sound in A4C0-A622 (uses the per-car table at 2F4C and
+  the distance to the viewed car), 3380-339A (`A86A`, `A87D`), 2815 (`A880`), the effects in
+  C8D1.. (`A882`) and the initial values in A0FE-A11F.
 - To rebuild: the game's sound variables (from the physics: rpm, tyre squeal, the other cars
   by distance, the crash level), the driver (sequencer, instruments and effects), then the
   OPL2 itself to make a sound. Only the second can be compared with the original, through the
