@@ -286,6 +286,7 @@ class View:
         self.root.bind("<FocusOut>", lambda event: self.keys.clear())
         self.audio = audio.AudioOutput(car)
         self.cockpit, self.view_cockpit = None, False
+        self.timer_last, self.timer_owed = time.monotonic(), 0.0
         if self.audio.available and not no_sound:
             car.driver = AdlibDriver()
             car.reset()                         # starts the car sounds
@@ -452,21 +453,49 @@ class View:
                                              fill="#1b1b1b", outline="", tags="panel")
         self.canvas.tag_lower(shade, shown)
 
+    def advance_timer(self):
+        """The timer of the game ticks 60 times a second: the colours of the tyres turn with the speed of the wheel."""
+        now = time.monotonic()
+        owed = self.timer_owed + (now - self.timer_last) * 60
+        self.timer_last, ticks = now, int(owed)
+        self.timer_owed = owed - ticks
+        if self.cockpit is not None:
+            self.cockpit.advance(self.car.m, min(ticks, 12))
+
     def draw_cockpit(self):
         """The view from the car: the scene of the game at 320x200, three times larger."""
-        canvas = self.canvas
         if self.cockpit is None:
             self.cockpit = Cockpit()
+        self.advance_timer()
         self.cockpit.render(self.car.m)
-        image = tkinter.PhotoImage(data=self.cockpit.ppm()).zoom(3)
-        self.cockpit_image = image                       # keep a reference
+        self.show_cockpit()
+
+    def show_cockpit(self):
+        """Show the frame just drawn: the picture for the step of the colour cycle now; the pictures of the two
+        other steps are made when the cycle gets there (the palette of the original changes 60 times a second,
+        the pictures are only made when the scene is redrawn, 15 times a second)."""
+        canvas = self.canvas
+        self.cockpit_images = {}
         width, height = canvas.winfo_width(), canvas.winfo_height()
         canvas.delete("cockpit", "car", "panel")
-        canvas.create_image(width / 2, height / 2, image=image, tags="cockpit")
+        self.cockpit_item = canvas.create_image(width / 2, height / 2, tags="cockpit")
+        self.cockpit_state = None
+        self.show_palette()
         text = self.car.error or (self.car.message if self.car.steps < self.car.message_until else "")
         canvas.create_text(width / 2, 24, text=text, fill="yellow", font=("sans", 16, "bold"), tags="panel")
         canvas.create_text(width / 2, height - 6, anchor="s", fill="white", font=("sans", 9), tags="panel",
                            text="V top view · K car · arrows drive · Space brake · R restart · Esc quit")
+
+    def show_palette(self):
+        """Put on the canvas the picture for the step of the colour cycle (it changes at the speed of the timer)."""
+        state = self.cockpit.show_colours()
+        if state == self.cockpit_state:
+            return
+        image = self.cockpit_images.get(state)
+        if image is None:
+            image = self.cockpit_images[state] = tkinter.PhotoImage(data=self.cockpit.ppm(state)).zoom(3)
+        self.canvas.itemconfigure(self.cockpit_item, image=image)
+        self.cockpit_state = state
 
     def draw(self):
         if self.view_cockpit:
@@ -524,6 +553,9 @@ class View:
         self.audio.pump(now)
         if stepped:
             self.draw()
+        elif self.view_cockpit and self.cockpit is not None:
+            self.advance_timer()
+            self.show_palette()                          # only the colours moved
         self.root.after(5, self.tick)
 
     def run(self):

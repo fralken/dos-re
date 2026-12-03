@@ -30,8 +30,9 @@ class Cockpit:
         self.directory = shapes.near_directory()
         self.code = palette.segment()
         self.stack = w.Memory(bytearray(scene.stack_segment()))
-        colours = palette.load()[1][2]
-        self.colours = [colours[i] if i < 8 else colours[i + 8] for i in range(16)]
+        self.dac = palette.load()[1][2]
+        self.state226, self.pending, self.backwards = 2, 0, False
+        self.index = np.zeros((HEIGHT, WIDTH), dtype=np.uint8)
 
     def set_colour(self, colour):
         """The dashboard of the car (0 red, 1 blue, 2 yellow: INDY.2 items 8-10, and the upper edge 5-7) as the
@@ -53,11 +54,35 @@ class Cockpit:
         gfx_driver.set_colour(self.ega, 0x0F00)
         gauges.draw(self.ega, m, self.code)
 
+    def advance(self, m, ticks):
+        """The timer interrupt of the game, `ticks` times (60 a second): the colours 1-3 (the tread of the tyres) and the
+        texture of the crowd turn with the speed of the wheel. The steps of the colour cycle are counted for `show_colours`."""
+        gfx_driver.initialise_memory(m)
+        for _ in range(ticks):
+            calls = gfx_driver.timer_tick(m)
+            self.pending += calls
+            self.backwards = calls == 2 or (self.backwards and calls == 0)
+
+    def show_colours(self):
+        """The step of the colour cycle to show now. The game takes a step at every tick of the timer (60 a second) at any speed
+        above 5 mph, two steps for a wheel that turns backwards, and its screen is drawn as often. Here the window may be late
+        (the scene is drawn 15 times a second) and a delay would make the steps jump by two, which looks like a cycle that goes
+        the other way: so a picture takes one step of the cycle whatever the steps that were due, two if the wheel turns backwards."""
+        if self.pending:
+            step = 2 if self.backwards else 1
+            self.state226 = self.next_state(step)
+            self.pending = 0
+        return self.state226
+
+    def next_state(self, steps):
+        """The state of the cycle after `steps` calls of 34h (226h goes 2, 1, 3, 2...)."""
+        order = (2, 1, 3)
+        return order[(order.index(self.state226) + steps) % 3]
+
     def render(self, m):
-        """Draw the frame of the view of the car in the memory `m`; return the picture (rows of 0-15)."""
+        """Draw the frame of the view of the car in the memory `m` into the planes."""
         self.set_colour(min(m[0x348A], 2))               # the car (its gearing, 348Ah, chooses the dashboard)
         gfx_driver.initialise_memory(m)
-        gfx_driver.advance_texture(m)
         view = scene.Scene(self.ega, m, self.stack)
         scene.draw_cockpit(view, self.directory, self.code, self.stack.data)
         self.needles(m)
@@ -67,14 +92,20 @@ class Cockpit:
         status_bar.draw(self.ega, m, self.code)
         self.flag = status_bar.flag_state(m, self.flag)
         status_bar.draw_flag(self.ega, m, self.code, self.flag)
-
-    def ppm(self, picture=None):
-        """The screen as a PPM image (what tkinter reads), straight from the four planes."""
         rows = np.arange(HEIGHT)[:, None] * 40 + np.arange(WIDTH // 8)[None, :]
-        index = np.zeros((HEIGHT, WIDTH), dtype=np.uint8)
+        self.index = np.zeros((HEIGHT, WIDTH), dtype=np.uint8)
         for number, plane in enumerate(self.ega.planes):
             bytes_ = np.frombuffer(bytes(plane[:HEIGHT * 40]), dtype=np.uint8)[rows]
-            bits = np.unpackbits(bytes_, axis=1)
-            index |= (bits << number).astype(np.uint8)
-        rgb = np.array(self.colours, dtype=np.uint8)[index]
+            self.index |= (np.unpackbits(bytes_, axis=1) << number).astype(np.uint8)
+
+    def table(self, state=None):
+        """The colour of each of the 16 pixel values; the palette registers 1-3 turn with the wheels (the original
+        sets them at every tick of the timer, a step of the cycle `state`, the value of 226h)."""
+        dac = self.dac
+        registers = [0, *gfx_driver.CYCLES[state or self.state226], *range(4, 16)]
+        return [dac[r] if r < 8 else dac[r + 8] for r in registers]
+
+    def ppm(self, state=None):
+        """The last frame as a PPM image (what tkinter reads) with the colours of a step of the cycle."""
+        rgb = np.array(self.table(state), dtype=np.uint8)[self.index]
         return b"P6 %d %d 255\n" % (WIDTH, HEIGHT) + rgb.tobytes()

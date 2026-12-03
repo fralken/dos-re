@@ -1526,3 +1526,17 @@ checked against the game's screens.
   step now generate the states of the three cars with their engine (`tests/generated.py`): 36000 steps of the whole physics step are identical to the original,
   the red engine included.
 
+## The turning of the tyres (`gfx_driver.timer_tick`, `Cockpit.advance`, `show_colours`)
+- Found by recording the screen of the original in Spice86 while driving: in successive frames the pixels of colours 1, 2, 3 of the tread are permuted
+  while the pixel values drawn are the same. The driver entry 34h (C16) writes the attribute registers 1-3 with one of three permutations, (1,2,3), (3,1,2),
+  (2,3,1), each call the next one (the state is `[226]`: 2, 1, 3), and every sixth call moves the texture offset of the crowd `[230]` by 13 (so the crowd
+  shimmers with the speed, not every frame).
+- The timer handler (110F, 60 Hz) takes the speed of the wheel `|[96FE]|` (at most `[9602]` unless bit 2 of `986D`) from the counter `[13E8]`; when it
+  reaches 0 it adds 384 and calls 34h once, or twice if `[96FE]` is negative. So the colours step once a tick at any speed above about 5 mph (384 units):
+  20 turns a second; the colours of the tread have no spatial order (neighbours are mostly the same colour), so the effect is a flicker whose rate follows
+  the speed up to that limit, not a pattern that moves.
+- In the window the scene is drawn 15 times a second and each drawing delays the timer: the steps that came due would be taken together, and in a cycle of three
+  a jump of two looks like a step backwards. The window takes the ticks of the game (`timer_tick`, 60 a second of real time) but shows one step of the cycle at most
+  for each picture it puts on the canvas (two for a wheel that goes backwards); the pictures of the three states are made when the scene is drawn and swapped at the
+  rate of the timer. `test_gfx_colours.py`: 34h identical to the original in 300 cases. Confirmed by the user to look consistent with the speed.
+
