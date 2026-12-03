@@ -1,13 +1,11 @@
-"""A model of the EGA/VGA planar video memory for the tests that run the game's drawing code.
+"""A model of the EGA/VGA planar video memory, for the rebuilt drawing and for the tests that run
+the game's own drawing code.
 
 The drawing code of the game writes to A000:0000 with the bit mask, the map mask, the set/reset
 registers and the latches of the graphics controller (ports 3CEh and 3C4h). `Ega` keeps the four
 planes of 64 KB and the registers it needs, and is hooked to a Unicorn machine by `attach`.
 Only mode 0Dh (320x200, 16 colours, 40 bytes a row) is looked at by the tests.
 """
-from unicorn import UC_HOOK_INSN
-from unicorn.x86_const import UC_X86_INS_IN, UC_X86_INS_OUT
-
 VIDEO_BASE, VIDEO_SIZE = 0xA0000, 0x10000
 
 
@@ -103,19 +101,3 @@ class Ega:
                 row.append(sum((self.planes[p][address] >> bit & 1) << p for p in range(4)))
             result.append(row)
         return result
-
-
-def attach(machine, ega):
-    """Send the video memory and the video ports of a Unicorn machine to `ega`."""
-    def read_memory(uc, offset, size, data):
-        return sum(ega.read(offset + i) << (8 * i) for i in range(size))
-
-    def write_memory(uc, offset, size, value, data):
-        for i in range(size):
-            ega.write(offset + i, value >> (8 * i) & 0xFF)
-
-    machine.mmio_map(VIDEO_BASE, VIDEO_SIZE, read_memory, None, write_memory, None)
-    machine.hook_add(UC_HOOK_INSN, lambda uc, port, size, value, data: ega.out(port, size, value),
-                     None, 1, 0, UC_X86_INS_OUT)
-    machine.hook_add(UC_HOOK_INSN, lambda uc, port, size, data: ega.read_port(port, size),
-                     None, 1, 0, UC_X86_INS_IN)
