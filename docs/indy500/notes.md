@@ -1323,3 +1323,35 @@ checked against the game's screens.
   loading of the textures. After that, the main code of the scene (6900-6F00) that builds the edge
   tables.
 
+## The scene engine of the main code (6000-7A00 and 1046-10BA), status `hypothesized` (read, not rebuilt)
+- The scene is a tree of DISPLAY LISTS in the data segment, all static in the executable. `1046`
+  draws a list `[n] [ptr]*n`; every object starts with a word that is the address of a LIST PROCESSOR
+  (`call ax`) followed by its parameters; `105A` draws the entries `[threshold, list]` whose
+  threshold is not above `[9562]` (a level of detail or distance), `107B` the same with the absolute
+  value, `10A6` one list. The frame code (0CAB-0FFC and the section code at 0DD4-0F51) picks the
+  lists from the position along the lap (`954E` divided by 14Ah, 7BCh...) and draws the horizon
+  strips, the track sections, the grandstands, the dashboard and then the cars.
+- The processors, all taking AX = colour (AH) or style and a count (AL) from the first word of the
+  object: 6AFF polylines (colour, then point addresses: move to the first, line to the others),
+  6B9B and 6D6D polygons filled with a colour (`1F` then the edge tables and `28`), 6DD5/6DDE the same
+  only for some view (`9560`), 6DE7 textured polygons (`3D` and `46`), 6E4F polygons with the other
+  point fetch (62C9), 6EB7 polygons with the pattern fill (`40`), 6F20 points drawn as sprites, and
+  6C0B the road surface strips.
+- The points are records of 8 bytes in the data segment: [0] pointer to the transformed copy for
+  this frame (0 when not done), [2] x, [4] y, [6] z; the addresses are in the display lists (DS:7020
+  upwards). `62EF` transforms a point (subtract the camera `9924`-`9928`, matrix `993C`-`994C`,
+  14-byte records from `B330`, depth +2, side +4, up +6, outcode +8 with the five bits 10h/8/4/2/1
+  of the frustum, screen column +0Ah and row +0Ch with the centre and the factors in the driver
+  variables 1Ah, 20h) and `607C` builds the camera and its matrix from position and angles
+  (sines and cosines through 4955).
+- The polygon edge clipper `70B4` takes two transformed points (SI, DI), looks up a class of
+  each outcode in the tables at DS:2214 and 2234, adds them and jumps through the table at DS:2254
+  to one of about 60 cases (7104-7900) that clip the edge against the screen sides with the
+  interpolation helpers (6620-6900: 6640, 66D9, 6770, 6807) and add the visible part to the edge
+  tables `[28]` and `[2A]` through 7786, 772F, 77F0, 7817, 7854, 7897, 78C9. The first polygon point is kept in
+  `9960`, the row range in `24h`/`26h`.
+- Everything that this engine calls in the driver has been rebuilt (`1Fh`, `22h`, `25h`, `28h`,
+  `3Dh`, `46h`, `49h`). What is left of the scene is this engine: the display lists, the point
+  transform, the clipper with its ~60 cases, 6C0B, the camera and the choice of the lists per
+  frame.
+
