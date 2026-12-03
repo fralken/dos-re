@@ -5,8 +5,8 @@ height in rows as bytes), the type chosen by the car (`348Ah`: 0 red, 1 blue, 2 
 
 Rebuilt: the needles of the red car (5 gauges) and of the blue car (3), and the gauges that copy a picture: the gear
 (`374A`), the two bars (`3859`, `38F0`), the lamps and the small digit. The pictures are made at start-up by the driver
-(2545-28C5) in the off-screen planes from the bitmaps of INDY.2: `load_pieces` puts them at the same offsets. The yellow car
-has a digital display (3C7C, 3D08): not rebuilt.
+(2545-28C5) in the off-screen planes from the bitmaps of INDY.2: `load_pieces` puts them at the same offsets. The yellow car has a digital display
+(3C7C, 3D08, 3D16, 3D8D, 3D99, 3DA6): numbers of 7-segment-like glyphs and a bar of lines for the revolutions.
 
 A gauge whose value changed is first erased (34B6: the box is copied from the picture of the dashboard that the driver keeps,
 latch copies) and drawn again; a needle is a thin parallelogram of two lines (3531) from the centre to a point of a table
@@ -282,11 +282,11 @@ def bar(first, destination):                            # 3859 and 38F0
     return routine
 
 
-def lamp(x, row, number, destination, rows):            # 3AF6, 3B2B, 37EF, 3824
+def lamp(x, row, number, destination, rows, columns=2):   # 3AF6, 3B2B, 37EF, 3824, 3E27, 3E5C
     def routine(ega, m, code, entry, value, page):
-        box(m, entry, x, row, 2, rows)
+        box(m, entry, x, row, columns, rows)
         if value == 1:
-            blit(ega, piece(number), destination, 2, rows, page)
+            blit(ega, piece(number), destination, columns, rows, page)
     return routine
 
 
@@ -297,11 +297,114 @@ def small_digit(x, row, rows, destination):             # 3987 and 3B60
     return routine
 
 
+# --- the digital display of the yellow car --------------------------------------------------------------------------
+DISPLAY_FOREGROUND, DISPLAY_BACKGROUND = 8, 7           # colours of the glyphs and of the display; the latches are loaded with the background
+BAR_TABLE = 0x4A16                                      # the revolutions bar: (threshold, rows) a word each, a column per entry
+BAR_FIRST_COLUMN, BAR_LAST_LIMIT = 0x6A, 0x76C
+
+
+def _background(ega):
+    ega.latch = [0xFF if DISPLAY_BACKGROUND >> plane & 1 else 0 for plane in range(4)]
+
+
+def glyph_digits(ega, code, value, destination, count, base, stride, rows, page, cleanup):
+    """3C7C-3CF5 (stride 8, 7 rows) and 3D16-3D7F (stride 5, 5 rows): `count` digits of `value`, the least significant at
+    `destination` and the next ones one byte to the left, glyph pixels over the background of the display."""
+    g.set_colour(ega, DISPLAY_FOREGROUND << 8)
+    di = destination
+    for _ in range(count):
+        digit = value % 10
+        value //= 10
+        glyph = base + stride * digit
+        for row in range(rows):
+            ega.bit_mask = code[glyph + row]
+            _background(ega)
+            ega.write((page + di + row * g.ROW_BYTES) & 0xFFFF, 0)
+        di -= 1
+    ega.bit_mask = 0xFF
+    if cleanup:
+        g.set_colour(ega, 0x0F00)
+
+
+def revolutions_bar(ega, m, code, entry, new, page):
+    """3BCC: the bar of the revolutions, a vertical line a column for each threshold, drawn lit (colour 8) or erased
+    (colour 7) between the old and the new value."""
+    old = m[entry + 4]
+    box(m, entry, 0, 0x80, 1, 1)
+    low, high = new, new
+    pointer, column = BAR_TABLE, BAR_FIRST_COLUMN
+    if old != 0xFFFF:
+        if old <= new:
+            low, high, colour = old, new, DISPLAY_FOREGROUND
+        else:
+            low, high, colour = new, old, DISPLAY_BACKGROUND
+        g.set_colour(ega, colour << 8)
+        while word(code, pointer) <= low and pointer < BAR_TABLE + 0x400:
+            column += 1
+            pointer += 4
+    while word(code, pointer) <= high and pointer < BAR_TABLE + 0x400:
+        rows = word(code, pointer + 2)
+        if rows != 0xFFFF:
+            g.move_to(m, rows >> 8, column)
+            g.line_to(ega, m, rows & 0xFF, column)
+        column += 1
+        pointer += 4
+    g.set_colour(ega, 0x0F00)
+
+
+def digital_revolutions(ega, m, code, entry, value, page):          # 3C7C
+    glyph_digits(ega, code, value, 0x1BEA, 5, 0x49A2, 8, 7, page, cleanup=False)
+    if value < BAR_LAST_LIMIT:
+        g.set_colour(ega, 0x0F00)
+    else:
+        revolutions_bar(ega, m, code, entry, value, page)
+
+
+def digital_speed(ega, m, code, entry, value, page):                # 3D08
+    glyph_digits(ega, code, value, 0x1BE4, 3, 0x49A2, 8, 7, page, cleanup=False)
+    if value < BAR_LAST_LIMIT:
+        g.set_colour(ega, 0x0F00)
+    else:
+        revolutions_bar(ega, m, code, entry, value, page)
+
+
+def small_numbers(destination, count):                              # 3D16, 3D8D, 3D99
+    def routine(ega, m, code, entry, value, page):
+        glyph_digits(ega, code, value, destination, count, 0x4970, 5, 5, page, cleanup=True)
+    return routine
+
+
+def boost_digit(ega, m, code, entry, value, page):                  # 3DA6
+    """Three pixels of the display are cleared (mask 70h, colour 0), then the glyph of the setting `value` (4 rows from 49F2h)
+    in colour 0Bh."""
+    start = 0x1CF1
+    g.set_colour(ega, 0)
+    ega.bit_mask = 0x70
+    for row in range(4):
+        ega.read((page + start + row * g.ROW_BYTES) & 0xFFFF)
+        ega.write((page + start + row * g.ROW_BYTES) & 0xFFFF, 0x70)
+    g.set_colour(ega, 0x0B00)
+    glyph = 0x49F2 + 4 * ((value - 1) & 0xFFFF)
+    for row in range(4):
+        ega.bit_mask = code[(glyph + row) & 0xFFFF]
+        ega.read((page + start + row * g.ROW_BYTES) & 0xFFFF)
+        ega.write((page + start + row * g.ROW_BYTES) & 0xFFFF, code[(glyph + row) & 0xFFFF])
+    ega.bit_mask = 0xFF
+    g.set_colour(ega, 0x0F00)
+
+
+YELLOW = {
+    22: digital_revolutions, 23: digital_speed, 24: small_numbers(0x1DA0, 3), 25: small_numbers(0x1D96, 2),
+    26: gear, 27: small_numbers(0x1D9B, 2), 28: lamp(0xE8, 0x8C, 26, 0x19BD, 0x1C, 3), 29: bar(6, 0x1B80), 30: bar(15, 0x1B82),
+    31: boost_digit, 32: lamp(0x40, 0x89, 29, 0x1930, 0xD, 3),
+}
+
 PICTURES = {
     4: gear, 6: lamp(0xE0, 0xA5, 24, 0x1DA4, 0xB), 7: bar(6, 0x1B80), 8: bar(15, 0x1B82),
     9: small_digit(0x40, 0xA4, 5, 0x1D68), 10: lamp(0xE0, 0x7C, 27, 0x173C, 0xB),
     15: gear, 17: lamp(0xF8, 0x9C, 25, 0x1C3F, 0x10), 18: bar(6, 0x1B80), 19: bar(15, 0x1B82),
     20: small_digit(0x60, 0x9E, 1, 0x1C7C), 21: lamp(0x38, 0x9C, 28, 0x1C27, 0x10),
+    **YELLOW,
 }
 
 

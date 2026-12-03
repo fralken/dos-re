@@ -1509,5 +1509,10 @@ checked against the game's screens.
   or 3), so a practice (`985Ah` = 1) shows the green flag (state 0 is `4C04h`, item 22). Bit 4 starts a flashing of nine phases of five frames, the dark
   ones blank the three cells with the list at `21E3h` (`status_bar.flag_state`). Compared with a screenshot of the original the whole status bar
   is identical but for the digits of the lap time.
-- Not rebuilt: the yellow car (digital display, 3C7C and 3D08).
+- The digital display of the yellow car (types 22-32 of the table): `3C7C`/`3D08` the revolutions (5 digits at `1BEA`) and the speed (3 digits at `1BE4`)
+  with glyphs of 8 bytes (7 rows, `49A2h`) in colour 8 over the latches of colour 7 (the display); from 76Ch revolutions `3BCC` draws the bar of the
+  revolutions, a vertical line (rows in the word of the table `4A16h`, a column for each threshold) lit (colour 8) or erased (7) between the old and
+  the new value; `3D16`/`3D8D`/`3D99` small numbers of 5-byte glyphs (`4970h`); `3DA6` the boost digit (4 bytes a glyph at `49F2h`, colour 0Bh over a cleared
+  box); the gear, the bars and two lamps (24x28 and 24x13). Unlike the needles, the numbers do not update the old value, so they are redrawn every frame.
+  All identical to the original in 500 random cases for the three cars (`test_gauges.py`).
 
