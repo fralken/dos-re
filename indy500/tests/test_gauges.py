@@ -54,7 +54,7 @@ def main():
                 new = old = rng.randrange(0x100)
             m[entry + 2], m[entry + 4] = new, old
             if old != 0xFFFF:                                  # the box that the last drawing left
-                m[entry + 6], m[entry + 8] = rng.randrange(0x80, 0xA8), rng.randrange(0, 0x140)
+                m[entry + 6], m[entry + 8] = rng.randrange(0x63, 0xA8), rng.randrange(0, 0x140)
                 m.data[entry + 10], m.data[entry + 11] = rng.randrange(1, 6), rng.randrange(1, 20)
         reference = bytes(m.data)
         results = []

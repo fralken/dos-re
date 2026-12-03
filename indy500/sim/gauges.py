@@ -75,12 +75,14 @@ def erase(ega, m, code, page=0):
         row, x = m[entry + 6], m[entry + 8]
         width, height = m.data[entry + 10], m.data[entry + 11]
         destination = (word(code, ROW_ADDRESSES + 2 * row) + (x >> 3)) & 0xFFFF
-        source = DASHBOARD_COPY + ((destination - PICTURE_ROWS) & 0xFFFF)
+        source = (DASHBOARD_COPY + destination - PICTURE_ROWS) & 0xFFFF       # an offset of the segment A600h: it wraps
         for _ in range(height):
             for plane in ega.planes:
-                data = plane[g.TEXTURE_BASE + source:g.TEXTURE_BASE + source + width]
+                start = g.TEXTURE_BASE + source
+                data = plane[start:start + width] if start < 0x10000 else b""   # beyond the video memory the bus is empty
+                data = bytes(data) + bytes(width - len(data))
                 plane[page + destination:page + destination + width] = data
-            source += g.ROW_BYTES
+            source = (source + g.ROW_BYTES) & 0xFFFF
             destination += g.ROW_BYTES
     ega.write_mode = 0
 
