@@ -278,6 +278,21 @@ class Scene:
         for index in range(count):
             self.draw_object(m[pointer + 1 + 2 * index])
 
+    def draw_levels_absolute(self, pointer):
+        """107B: like 105A but it skips the first entry and compares the absolute value of the threshold."""
+        m = self.m
+        count = m.data[pointer]
+        for index in range(1, count):
+            threshold, target = m[pointer + 1 + 4 * index], m[pointer + 3 + 4 * index]
+            if abs(signed(threshold)) <= m[LEVEL]:
+                self.draw_list(target)
+
+    def draw_first_level(self, pointer):
+        """10A6: the list of the first entry if its threshold is below the level."""
+        m = self.m
+        if m[pointer + 1] < m[LEVEL]:
+            self.draw_list(m[pointer + 3])
+
     def draw_levels(self, pointer):
         """105A: [n] then n pairs (threshold, list): the lists whose threshold is not above the level."""
         m = self.m
@@ -327,11 +342,41 @@ def level_of_detail(m, si):
         m[0x956E] = m[(2 * mode + 4 * si + 0x878) & 0xFFFF]
 
 
+def draw_backward(scene):
+    """The scene when the car does not look along the track (the code of 0E94-0F4E): the same far lists and
+    section, but with the lists for the other way (the tables 4174h and 41A6h) and the lines of 6035h."""
+    m = scene.m
+    m.data[0x957C] = 0xFF
+    section = m[0x954E] // SECTION_LENGTH
+    m[0x9558] = section
+    far = m[0x954E] // LOD_LENGTH
+    if signed(far) <= 4 and signed(m[0x9550]) < 0x12C:
+        far = (far - 5) & 0xFFFF
+    far_index = (far << 1) & 0xFFFF
+    m[0x955A] = far_index
+    level_of_detail(m, far_index)
+    first = m[(far_index + LEVELS_BASE) & 0xFFFF]
+    m[LEVEL] = m[0x956C]
+    scene.draw_first_level(first)
+    m[LEVEL] = m[0x956E]
+    scene.draw_levels(m[(far_index + 0x47AA) & 0xFFFF])
+    m[LEVEL] = m[0x956C]
+    scene.draw_levels_absolute(first)
+    index = (section << 1) & 0xFFFF
+    scene.polylines(index * 2 + 0x6035, 11)
+    scene.draw_list(m[(0x4174 + far_index) & 0xFFFF])
+    m[LEVEL] = m[0x956E]
+    scene.draw_levels(m[(far_index + 0x47DC) & 0xFFFF])
+    m[LEVEL] = m[0x956C]
+    scene.draw_levels(m[(far_index + PROJECTION_LISTS) & 0xFFFF])
+    scene.draw_list(m[(0x41A6 + far_index) & 0xFFFF])
+
+
 def draw_in_car(scene):
     """The scene of the in-car view: the far lists by level, the lines, the section and the near lists."""
     m = scene.m
     if (m[0x9548] - m[0x9552] + 0x2000) & 0xFFFF >= 0x4000:
-        return
+        return draw_backward(scene)
     section = m[0x954E] // SECTION_LENGTH
     m[0x9558] = section
     far = m[0x954E] // LOD_LENGTH
@@ -422,7 +467,7 @@ def set_camera(m, x, y, z, heading, pitch, roll):
 CARS_PREVIOUS, CARS_NEXT, PLAYER = 0x02, 0x00, 0x9A5A
 CAR_ALONG, CAR_LATERAL, CAR_ANGLE, CAR_COLOURS = 0x06, 0x08, 0x0A, 0x19
 CAMERA_HEADING, CAMERA_REFERENCE = 0x9548, 0x9552
-DEPTH_THRESHOLDS, HEADING_THRESHOLDS, SCALE_POINTERS, COLUMN_ANGLES = 0x2527, 0x2553, 0x2513, 0x2B75
+DEPTH_THRESHOLDS, HEADING_THRESHOLDS, SCALE_POINTERS, COLUMN_ANGLES = 0x2527, 0x2553, 0x2513, 0x2865
 RANGE = 0x7D0
 
 
