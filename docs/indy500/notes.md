@@ -1484,3 +1484,19 @@ checked against the game's screens.
 - `9560` is the session, not a property of the view: `draw_cockpit` used to set it to 2, which turned a practice into a race for the
   rules of the rebuild; it does not any more (the scene reads it to decide which polygons are textured).
 
+## The needles of the dashboard (`sim/gauges.py`)
+- The dials are drawn by the driver entry 58h (348A) from a record of 11 gauges (3980h and 3A04h, one for each page, 12 bytes each: type,
+  new value, old value, the box of the last drawing as row, x, width in bytes, height). The type of the gauge number `k` is
+  `2 * (the car * 11 + k)`, the car being `348Ah` (0 red, 1 blue, 2 yellow), the index of a routine of the table 4B9Ah (33 entries). The game
+  fills the values at C693 from the engine: 0 `[977A]*2` (the revolutions), 1 the high word of `[9708]*369h` (the speed), 2 `[978C]>>5 - 1CBh`
+  (the temperature), 3 the high word of `[977C]*35h` (the manifold pressure), 4 `[9794]`-based and `[978A]+1` (gear), 6 and 10 the blinking
+  lamps (counters 3A8Ch/3A8Dh), 7-9 the settings of the car (C661).
+- A gauge whose new value is not its old one is first erased (34B6: its old box is copied by latches from the picture of the dashboard that the
+  driver keeps at A600:043Ah, `[4C68]`) and then drawn: a needle (3531) is two lines from the centre to a point of a table (code segment of the
+  driver: 65A8, 6B0C, 64A4, 70AC, 6400, 7290) that the value chooses, with another two moved by a pixel (the pair AX, BX of each routine), and
+  its box (3615) is kept for the next erasing. Rebuilt: the needles of the red car (revolutions, speed, temperature, manifold pressure, 37A8)
+  and of the blue car (revolutions, temperature, manifold pressure), identical to the original in 400 random cases (`test_gauges.py`; the harness
+  must give the driver the segment of the data at `[48B5]`, which it restores after copying).
+- Not rebuilt: the lamps, the gear digit and the bars of the red and blue cars, and everything of the yellow car (a digital display): the
+  routines blit pictures that the driver makes at start-up (2545-28C5) in the off-screen planes, at the offsets `4C0E`-`4C48`.
+

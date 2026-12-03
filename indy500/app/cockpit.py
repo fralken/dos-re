@@ -7,6 +7,7 @@ driver, for the driving program.
 import numpy as np
 
 from indy500.sim import archive, gamefiles, gfx_driver, palette, scene, shapes, status_bar
+from indy500.sim import gauges
 from indy500.sim import wall_response as w
 from indy500.sim.ega import Ega
 
@@ -20,6 +21,7 @@ class Cockpit:
         data = gamefiles.read("INDY.2")
         self.items = {number: archive.item(data, number) for number in (4, 8, 9, 10, 11)}
         self.colour = None
+        self.needles_for = None
         self.set_colour(1)
         self.sprites = gfx_driver.load_sprites(data)
         self.state = {}
@@ -38,6 +40,17 @@ class Cockpit:
         gfx_driver.load_resources(self.ega, {4: self.items[4], 9: self.items[8 + colour], 11: self.items[11]})
         gfx_driver.blit_picture(self.ega, gfx_driver.DASHBOARD_OFFSET)
 
+    def needles(self, m):
+        """The needles of the dashboard (C693 and entry 58h): what changed since the last frame is erased and drawn again, so the
+        record is made again when the dashboard or the memory of the car is a new one."""
+        if (self.needles_for is not m) or m[gauges.RECORD] != gauges.TYPE_BASE[self.colour]:
+            m.data[0x348A] = self.colour
+            gauges.initialise(m)
+            self.needles_for = m
+        gauges.update(m)
+        gfx_driver.set_colour(self.ega, 0x0F00)
+        gauges.draw(self.ega, m, self.code)
+
     def render(self, m):
         """Draw the frame of the view of the car in the memory `m`; return the picture (rows of 0-15)."""
         self.set_colour(min(m[0x348A], 2))               # the car (its gearing, 348Ah, chooses the dashboard)
@@ -45,6 +58,7 @@ class Cockpit:
         gfx_driver.advance_texture(m)
         view = scene.Scene(self.ega, m, self.stack)
         scene.draw_cockpit(view, self.directory, self.code, self.stack.data)
+        self.needles(m)
         gfx_driver.draw_tyres(self.ega, m, self.sprites, self.state, self.colour)
         gfx_driver.draw_hood(self.ega, m)
         status_bar.clear(self.ega)
