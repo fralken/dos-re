@@ -1497,6 +1497,12 @@ checked against the game's screens.
   its box (3615) is kept for the next erasing. Rebuilt: the needles of the red car (revolutions, speed, temperature, manifold pressure, 37A8)
   and of the blue car (revolutions, temperature, manifold pressure), identical to the original in 400 random cases (`test_gauges.py`; the harness
   must give the driver the segment of the data at `[48B5]`, which it restores after copying).
-- Not rebuilt: the lamps, the gear digit and the bars of the red and blue cars, and everything of the yellow car (a digital display): the
-  routines blit pictures that the driver makes at start-up (2545-28C5) in the off-screen planes, at the offsets `4C0E`-`4C48`.
+- The pictures that the other gauges copy (2ED0, latches, rows of `cx` bytes) are made at start-up by 2EFB from bitmaps of INDY.2 (nibbles to
+  planes, the colours 0Ch and 0Dh through `4C4A`/`4C4B`, here the identity) and put at `4C0Eh`-`4C48h` of the off-screen planes (A600:2C03 on,
+  `gauges.PIECE_OFFSETS`): items 46-51 the gear (24x24, `374A`: the gear +1, 1-4, at row 176 column 36), items 28-36 and 37-45 the two bars
+  (16x24, `3859`/`38F0`: nine pictures each chosen by thresholds of the setting, at row 176 columns 0 and 2: the sticks at the bottom left),
+  items 52-57 the lamps (oil, fuel...: 16x11 and 16x16, shown when the value is 1, blinking) and the digit of the small display (`3987`/`3B60`: 5 bytes
+  a digit at `cs:4943`). `test_gauges.py` compares all these routines with the original (400 cases, identical) with the pictures put by `load_pieces`
+  in both runs; the conversion itself was checked by eye against a screenshot of the original (bars, digit).
+- Not rebuilt: the yellow car (digital display, 3C7C and 3D08), and the flags that the status bar shows on the left (items 22-27, 24x17).
 

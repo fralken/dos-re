@@ -13,12 +13,15 @@ import sys
 
 from indy500.sim import archive, gamefiles, gfx_driver as g, palette, wall_response as w
 from indy500.sim import gauges
+from indy500.sim.ega import Ega
 from indy500.tests.gfx import GFX_BASE, Driver
 from indy500.tests.machine import DATA
 
 ENTRY, PAGE = 0x348A, 0xA000
 RANGES = {0: (0, 0x3000), 1: (0, 0xEE), 2: (0x90, 0x100), 3: (0, 0x30), 5: (0, 0x24),
-          11: (0, 0x3400), 13: (0xB0, 0xFA), 14: (0, 0x30)}
+          11: (0, 0x3400), 13: (0xB0, 0xFA), 14: (0, 0x30),
+          4: (0, 5), 6: (0, 1), 7: (0, 0x2000), 8: (0, 0x2000), 9: (1, 9), 10: (0, 1),
+          15: (0, 5), 17: (0, 1), 18: (0, 0x2000), 19: (0, 0x2000), 20: (1, 9), 21: (0, 1)}
 
 
 def main():
@@ -31,6 +34,8 @@ def main():
     ega = driver.ega
     pictures = {number: archive.item(data, number) for number in (8, 9, 10)}
     driver.machine.mem_write(GFX_BASE + 0x4C68, struct.pack("<H", gauges.DASHBOARD_COPY))
+    driver.machine.mem_write(GFX_BASE + 0x7394, struct.pack("<H", 0x1080))       # the byte of colour 0 the latches are loaded from
+    driver.machine.mem_write(GFX_BASE + gauges.PIECE_TABLE, b"".join(struct.pack("<H", o) for o in gauges.PIECE_OFFSETS))
     driver.machine.mem_write(GFX_BASE + 0x48B5, struct.pack("<H", DATA >> 4))     # the driver restores DS from here
     for case in range(cases):
         car = rng.choice((0, 1))
@@ -40,6 +45,13 @@ def main():
             offset = g.TEXTURE_BASE + gauges.DASHBOARD_COPY
             plane[offset:offset + 2080] = picture[number * 2080:(number + 1) * 2080]
             plane[gauges.PICTURE_ROWS:gauges.PICTURE_ROWS + 2080] = picture[number * 2080:(number + 1) * 2080]
+        scratch = Ega()
+        gauges.load_pieces(scratch, data)
+        for number, plane in enumerate(planes):
+            lo, hi = g.TEXTURE_BASE + gauges.PIECE_OFFSETS[0], g.TEXTURE_BASE + gauges.PIECE_OFFSETS[-1] + 0x80
+            plane[lo:hi] = scratch.planes[number][lo:hi]
+        for plane in ega.planes:
+            pass
         m = w.Memory(bytearray(driver.memory(0, 0x10000)))
         m.data[0x348A] = car
         gauges.initialise(m)
@@ -56,6 +68,8 @@ def main():
             if old != 0xFFFF:                                  # the box that the last drawing left
                 m[entry + 6], m[entry + 8] = rng.randrange(0x63, 0xA8), rng.randrange(0, 0x140)
                 m.data[entry + 10], m.data[entry + 11] = rng.randrange(1, 6), rng.randrange(1, 20)
+        for plane in planes:
+            plane[g.TEXTURE_BASE + 0x1080] = 0
         reference = bytes(m.data)
         results = []
         for original in (True, False):

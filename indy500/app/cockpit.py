@@ -24,6 +24,7 @@ class Cockpit:
         self.needles_for = None
         self.set_colour(1)
         self.sprites = gfx_driver.load_sprites(data)
+        gauges.load_pieces(self.ega, data)
         self.state = {}
         self.directory = shapes.near_directory()
         self.code = palette.segment()

@@ -3,9 +3,10 @@
 height in rows as bytes), the type chosen by the car (`348Ah`: 0 red, 1 blue, 2 yellow) as 2 * the index of the routine
 (`4B9Ah`).
 
-Only what is drawn with lines is rebuilt: the needles of the red car (5 gauges) and of the blue car (3). The lamps,
-the numbers and the bars of the other gauges are pictures that the driver makes at start-up in the off-screen planes;
-the yellow car has a digital display. For these the gauge is not drawn (its box is the one-byte dummy of the original).
+Rebuilt: the needles of the red car (5 gauges) and of the blue car (3), and the gauges that copy a picture: the gear
+(`374A`), the two bars (`3859`, `38F0`), the lamps and the small digit. The pictures are made at start-up by the driver
+(2545-28C5) in the off-screen planes from the bitmaps of INDY.2: `load_pieces` puts them at the same offsets. The yellow car
+has a digital display (3C7C, 3D08): not rebuilt.
 
 A gauge whose value changed is first erased (34B6: the box is copied from the picture of the dashboard that the driver keeps,
 latch copies) and drawn again; a needle is a thin parallelogram of two lines (3531) from the centre to a point of a table
@@ -20,6 +21,14 @@ PICTURE_ROWS = 0x1720                   # the first byte of the picture on the s
 TYPE_BASE = (0, 0x16, 0x2C)
 ROW_ADDRESSES = 0x4C74
 NEEDLE_CENTRE, NEEDLE_WIDTH = (0x4C4E, 0x4C50), (0x4C52, 0x4C54)
+
+# the pictures that the driver converts to planes, from `4C0Eh` on (the offsets in the off-screen planes, +56h or +3Eh each,
+# as the live driver has them) and the items of INDY.2 they come from
+PIECE_TABLE, PIECE_BASE = 0x4C0E, 0x2C03
+PIECE_SIZES = [0x56] * 6 + [0x3E] * 18 + [0x1D, 0x2A, 0x64, 0x1D, 0x2A, 0x2F]
+PIECE_ITEMS = list(range(46, 52)) + list(range(28, 46)) + list(range(52, 58))
+PIECE_OFFSETS = [PIECE_BASE + sum(PIECE_SIZES[:k]) for k in range(len(PIECE_SIZES))]
+GLYPHS, GLYPH_ROWS = 0x4943, 5                       # the digits of the small display: 5 bytes each, in the driver's code
 
 
 def word(code, offset):
@@ -62,6 +71,9 @@ def update(m):
         m.data[BLINKS + 1] = counter
         blink = 0 if counter > 4 else 1
     m[entry(10)] = blink
+    m[entry(7)] = m[0x9805]                              # C661: the settings of the car
+    m[entry(8)] = m[0x9811]
+    m[entry(9)] = ((((m[0x984B] - 0xBFFF) & 0xFFFF) >> 8) >> 3) + 1
 
 
 def erase(ega, m, code, page=0):
@@ -182,7 +194,7 @@ ROUTINES = {
 
 
 def draw(ega, m, code, page=0):
-    """348A: erase what changed, then draw the needles of the gauges whose value changed."""
+    """348A: erase what changed, then draw the gauges whose value changed: the needles, the pictures."""
     erase(ega, m, code, page)
     for index in range(GAUGES):
         entry = RECORD + SECTION_BYTES * index
@@ -190,8 +202,100 @@ def draw(ega, m, code, page=0):
         if new == old:
             continue
         routine = ROUTINES.get(kind // 2)
-        if routine is None:                               # lamps, numbers, bars: not rebuilt
-            continue
-        table, centre, (ax, bx) = routine(new)
-        tip = parallelogram(ega, m, code, table, centre, (bx, ax))
-        remember(m, entry, centre, tip)
+        if routine is not None:
+            table, centre, (ax, bx) = routine(new)
+            tip = parallelogram(ega, m, code, table, centre, (bx, ax))
+            remember(m, entry, centre, tip)
+        elif kind // 2 in PICTURES:
+            PICTURES[kind // 2](ega, m, code, entry, new, page)
+
+
+# --- the pictures ------------------------------------------------------------------------------------------------
+def load_pieces(ega, data):
+    """The conversion of 2EFB: each bitmap of INDY.2 as bytes of four planes, rows of `(width + 7) // 8` bytes one after the
+    other, at the offsets of the driver."""
+    from indy500.sim import archive, bitmap
+    for item, offset in zip(PIECE_ITEMS, PIECE_OFFSETS):
+        picture = bitmap.decode(archive.item(data, item))
+        stride = (picture.width + 7) // 8
+        for y, row in enumerate(picture.pixels):
+            for b in range(stride):
+                bits = [0, 0, 0, 0]
+                for x in range(8 * b, min(8 * b + 8, picture.width)):
+                    for plane in range(4):
+                        if row[x] >> plane & 1:
+                            bits[plane] |= 0x80 >> (x & 7)
+                for plane in range(4):
+                    ega.planes[plane][g.TEXTURE_BASE + offset + y * stride + b] = bits[plane]
+
+
+def piece(number):
+    """The offset of the picture `number` of the table 4C0Eh."""
+    return PIECE_OFFSETS[number]
+
+
+def blit(ega, source, destination, columns, rows, page=0):
+    """2ED0: copy rows of bytes from the off-screen planes to the page by latches."""
+    for _ in range(rows):
+        for plane in ega.planes:
+            start = g.TEXTURE_BASE + source
+            plane[page + destination:page + destination + columns] = plane[start:start + columns]
+        source += columns
+        destination += g.ROW_BYTES
+
+
+def digit(ega, code, value, destination, page=0):
+    """3987 and 3B60: a digit of five rows with the bit mask equal to the glyph, over the black of the latches."""
+    glyph = GLYPHS + 5 * (value - 1)
+    for row in range(GLYPH_ROWS):
+        ega.bit_mask = code[(glyph + row) & 0xFFFF]
+        ega.latch = [0, 0, 0, 0]
+        ega.write((page + destination + row * g.ROW_BYTES) & 0xFFFF, 0)
+    ega.bit_mask = 0xFF
+
+
+def box(m, entry, x, row, columns, rows):
+    """The box of a drawing, for the erasing, and the value it shows."""
+    m[entry + 8], m[entry + 6] = x, row
+    m.data[entry + 10], m.data[entry + 11] = columns, rows
+    m[entry + 4] = m[entry + 2]
+
+
+def gear(ega, m, code, entry, value, page):             # 374A
+    box(m, entry, 0, 0x80, 1, 1)
+    if 1 <= value <= 4:
+        blit(ega, piece(value - 1), 0x1BA4, 3, 0x18, page)
+
+
+BAR_LIMITS = (0x400, 0x780, 0xB00, 0xE80, 0x1200, 0x1580, 0x1900, 0x1C80)
+
+
+def bar(first, destination):                            # 3859 and 38F0
+    def routine(ega, m, code, entry, value, page):
+        box(m, entry, 0, 0x80, 1, 1)
+        index = next((k for k, limit in enumerate(BAR_LIMITS) if value <= limit), 8)
+        blit(ega, piece(first + index), destination, 2, 0x18, page)
+    return routine
+
+
+def lamp(x, row, number, destination, rows):            # 3AF6, 3B2B, 37EF, 3824
+    def routine(ega, m, code, entry, value, page):
+        box(m, entry, x, row, 2, rows)
+        if value == 1:
+            blit(ega, piece(number), destination, 2, rows, page)
+    return routine
+
+
+def small_digit(x, row, rows, destination):             # 3987 and 3B60
+    def routine(ega, m, code, entry, value, page):
+        box(m, entry, x, row, 1, rows)
+        digit(ega, code, value, destination, page)
+    return routine
+
+
+PICTURES = {
+    4: gear, 6: lamp(0xE0, 0xA5, 24, 0x1DA4, 0xB), 7: bar(6, 0x1B80), 8: bar(15, 0x1B82),
+    9: small_digit(0x40, 0xA4, 5, 0x1D68), 10: lamp(0xE0, 0x7C, 27, 0x173C, 0xB),
+    15: gear, 17: lamp(0xF8, 0x9C, 25, 0x1C3F, 0x10), 18: bar(6, 0x1B80), 19: bar(15, 0x1B82),
+    20: small_digit(0x60, 0x9E, 1, 0x1C7C), 21: lamp(0x38, 0x9C, 28, 0x1C27, 0x10),
+}
