@@ -1294,7 +1294,22 @@ checked against the game's screens.
   of the video memory, with random edge tables, memory and logical operation; the pen variables too
   for the lines. 12 of 13 planted errors detected (the other writes a value that the set/reset
   register replaces).
-- Not rebuilt yet: the car sprites (49h, 4Ch: routines 1050 and 1234, they need the scale tables
+- Entry 49h (routines 1050 and 1152, the mirror image) draws a far car from a record of
+  `shapes.py`: AL and AH are the body and second colours (record codes 0Ch and 09h), BX the column
+  shift, DX < 0 the mirror image, DI the row shift, BP a pointer to the scale tables in the stack
+  segment (SS:BP-1 the period of the rows that are left out, SS:BP+line-FAh how many to leave out
+  first, SS:BP+line-7Dh the first row, SS:BP+2*byte a word that maps a column byte to a pixel
+  offset); the columns go through the driver's tables 574Ch, 4FCCh and 538Ch, the rows through
+  the table of row addresses at 4C74h. The 8 pointers to the scales are at DS:2513h (one per size).
+  `draw_far_shape`, 200 cases normal and mirrored, identical (`test_gfx_sprite.py`). Entry 4Ch (1234,
+  1333) is the near version: it draws into a cache of 9 bytes a row in the off-screen planes (not
+  rebuilt).
+- Resources of the off-screen planes (A600h): the driver's start-up code (about 02A0-0440) loads
+  items of INDY.2 into the video memory through a callback of the game: items 4, 9, 11, 12 and
+  others (`mov ax,0x402 ... call 4438`, the item in AH and 02 for the file in AL, the size in CX).
+  So INDY.2 item 4 (the one of 4320 almost random bytes) and 12 (24584 bytes) are loaded there,
+  probably as the textures and the cache of the sprites; reading 4438 will tell the layout.
+- Not rebuilt yet: the near car sprites (4Ch: routines 1234 and 1333, they need the scale tables
   of the stack segment and of the driver), 2Bh, 31h, 37h, 40h, 43h, 4Fh, 58h, 6Dh, 70h and the
   loading of the textures. After that, the main code of the scene (6900-6F00) that builds the edge
   tables.
