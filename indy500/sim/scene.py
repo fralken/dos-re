@@ -513,18 +513,22 @@ def divide_toward_zero(number, divisor):
     return -quotient if (number < 0) != (divisor < 0) else quotient
 
 
-def car_point(m, x, y, z):
-    """64F3: a point of the plane seen from the camera, with the matrix of 994E-9952 for the height;
-    None if it is behind or too far to the side (the car is not in view)."""
+def _camera_numbers(m, x, y, z):
+    """The side, the height and the depth of a point of the plane in the camera (64F3-658E)."""
     cx, di, si = signed(x - m[0x9924]), signed(y - m[0x9926]), signed(z - m[0x9928])
 
     def combine(addresses, shift):
         total = sum(signed(m[a]) * v for a, v in zip(addresses, (cx, di, si)))
         return signed(total >> shift)
 
-    side = combine((0x993E, 0x9944, 0x994A), 14)
-    up = combine((0x994E, 0x9950, 0x9952), 13)
-    depth = combine((0x993C, 0x9942, 0x9948), 14)
+    return (combine((0x993E, 0x9944, 0x994A), 14), combine((0x994E, 0x9950, 0x9952), 13),
+            combine((0x993C, 0x9942, 0x9948), 14))
+
+
+def car_point(m, x, y, z):
+    """64F3: a point of the plane seen from the camera, with the matrix of 994E-9952 for the height;
+    None if it is behind or too far to the side (the car is not in view)."""
+    side, up, depth = _camera_numbers(m, x, y, z)
     if depth <= 0 or signed(depth << 1) <= abs(side) or signed(depth + 0x3E) <= abs(side):
         return None
     column = divide_toward_zero(side * 0xA0, depth)
@@ -534,9 +538,70 @@ def car_point(m, x, y, z):
     return CarPoint(depth, column, row)
 
 
-def car_sprite(m, directory, entry):
+def mirror_point(m, x, y, z):
+    """65DD-661F: a point behind the camera as the mirror sees it: the same test with half the side, the column
+    scaled by 36 instead of 160, the row 0. None if the point is not behind or not in the mirror."""
+    side, _, depth = _camera_numbers(m, x, y, z)
+    if depth >= 0:
+        return None
+    depth = -depth
+    side >>= 1
+    if depth == 0 or signed(depth << 1) <= abs(side) or signed(depth + 0x3E) <= abs(side):
+        return None
+    column = divide_toward_zero(side * 0x24, depth)
+    if m[0x9922] & 1:
+        depth = signed(depth << 1)
+    return CarPoint(depth, column, 0)
+
+
+class MirrorSprite(tuple):
+    """What to draw in a mirror: (groups, colours, column, mirror, scales)."""
+
+
+MIRROR_DEPTHS, MIRROR_COLUMN_ANGLES, MIRROR_LIMIT = 0x25CF, 0x2B75, 0x320
+
+
+def mirror_sprite(m, directory, car, angle, point):
+    """8498-8552: the sprite of a car behind the camera for the mirrors, or None."""
+    if not m.data[0x957B] & 1 or m.data[0xA51E] & 1:
+        return None
+    depth = point.depth
+    if depth >= MIRROR_LIMIT:
+        return None
+    cx, address = 0, MIRROR_DEPTHS
+    while True:
+        value = signed(m[address])
+        address += 2
+        if value <= depth:
+            break
+        cx += 4
+    if value == 0:                               # the end of the table
+        cx, value, depth = 0x24, 0x33, 0x33
+        address -= 2
+    address -= 4
+    upper = (m[address] - value) & 0xFFFF
+    fraction = ((0x10 * ((depth - value) & 0xFFFF)) // upper if upper else 0) & 0xFE
+    scales = m[SCALE_POINTERS + fraction]
+    correction = signed(m[(MIRROR_COLUMN_ANGLES + 2 * point.column) & 0xFFFF])
+    heading = ((((-(angle - m[CAMERA_HEADING])) + 0x8000) & 0xFFFF) >> 6) - correction & 0x3FF
+    mirror = 0
+    if heading >= 0x200:
+        heading = 0x400 - heading
+        mirror = 0xFFFF
+    step, address = 0x3C, HEADING_THRESHOLDS
+    while True:
+        threshold = signed(m[address])
+        address += 2
+        if threshold <= heading:
+            break
+        step -= 4
+    index = (0x10 * cx + step) // 4
+    return MirrorSprite((directory[index], m[car + CAR_COLOURS], point.column, mirror, scales))
+
+
+def car_sprite(m, directory, entry, mirrors=False):
     """83B3 and 8440-8497: what to draw for one car, as (groups, colours, column, row, mirror, scales),
-    or None when the car is not in view."""
+    or None when the car is not in view. With `mirrors`, a car behind the camera gives a `MirrorSprite`."""
     _, car, along, lateral, angle = entry
     if signed(lateral) <= signed(0xDCD8):
         return None
@@ -544,6 +609,9 @@ def car_sprite(m, directory, entry):
     plane.track_to_plane(m, along, lateral)
     angle = (angle + m[plane.DIRECTION]) & 0xFFFF
     point = car_point(m, m[plane.X], m[plane.Y], m[plane.HEIGHT])
+    if point is None and mirrors:
+        behind = mirror_point(m, m[plane.X], m[plane.Y], m[plane.HEIGHT])
+        return mirror_sprite(m, directory, car, angle, behind) if behind else None
     if point is None or point.depth >= 0xFA0:
         return None
     depth = point.depth
@@ -637,8 +705,12 @@ def draw_sections_and_cars(scene, directory, code, stack_bytes):
             for entry in list(group):
                 if condition(entry):
                     group.remove(entry)
-                    sprite = car_sprite(m, directory, entry)
-                    if sprite:
+                    sprite = car_sprite(m, directory, entry, mirrors=True)
+                    if isinstance(sprite, MirrorSprite):
+                        groups, colours, column, mirror, scales = sprite
+                        g.draw_mirror_shape(scene.ega, code, stack_bytes, groups, colours,
+                                            column & 0xFFFF, mirror, scales)
+                    elif sprite:
                         groups, colours, column, row, mirror, scales = sprite
                         g.draw_far_shape(scene.ega, code, stack_bytes, groups, colours,
                                          column & 0xFFFF, mirror, scales, row & 0xFFFF)
@@ -712,6 +784,7 @@ def draw_cockpit(scene, directory, code, stack_bytes):
     m = scene.m
     camera_record(m)
     m[SECTION], m[0x9568], m.data[0x957C] = 2, 2, 0              # the view of the car, the levels of detail
+    m.data[0x957B] |= 1                                         # the cockpit: the mirrors are drawn
     m[0x954E], m[0x9550], m[0x9552] = m[0x9592], m[0x9594], m[0x9596]
     scene.cache.clear()
     scene.slots.clear()
@@ -721,4 +794,6 @@ def draw_cockpit(scene, directory, code, stack_bytes):
     for backdrop in (0x6011, 0x5FED):
         scene.draw_object(backdrop)
     draw_in_car(scene)
+    g.clear_mirrors(scene.ega)
     draw_sections_and_cars(scene, directory, code, stack_bytes)
+    g.show_mirrors(scene.ega)

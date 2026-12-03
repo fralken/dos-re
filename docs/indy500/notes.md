@@ -1458,3 +1458,16 @@ checked against the game's screens.
   column 0, row 176 (about 70% of the pixels) so they are probably the frames of that animation, but nothing in the main code
   or the driver loads or draws them (the driver's 427C is only called by 4Fh).
 
+## The mirrors (`scene.mirror_point`, `mirror_sprite`, `gfx_driver.draw_mirror_shape`)
+- The two mirrors at the sides of the dashboard (rows 154-164, 40 pixels wide each) show a buffer of 11 rows of 9 bytes in
+  the off-screen planes: entry 6Dh clears it (two rows of sky, colour 0Bh, then road, 07h), the cars behind the camera
+  are drawn into it by entry 4Ch (like 49h but with the tables 5998h/5A70h/5B48h and nine bytes a row), and 70h copies the
+  first five bytes of each row to the left mirror and the last five (the middle byte is in both) to the right one. The frame
+  does them around the cars of 801F (0F58-0F60), only in the cockpit view (bit 0 of `957B`, which `draw_cockpit` sets).
+- 64F3 returns CF for a point behind the camera (depth <= 0): 65DD-661F negates the depth, halves the side, applies the
+  same visibility test, scales the column by 36 instead of 160 and puts the row at 0; the car is a mirror car if its depth is
+  < 320h and `A51E` bit 0 is clear. 8498-8552 chooses the sprite as for a near car, with the thresholds at 25CFh, the
+  column corrections at 2B75h and the heading turned by 180 degrees.
+- Tests: `test_mirror_sprite.py` (the choice, 184 cases against the original in Unicorn) and `test_gfx_mirror.py` (6Dh, 4Ch and 70h,
+  identical planes). The frame has not been compared with a frame of the original with cars behind.
+
