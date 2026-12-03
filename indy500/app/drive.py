@@ -1,6 +1,6 @@
 """Drive the rebuilt car on the rebuilt track, seen from above.
 
-Usage: python3 -m indy500.app.drive [SETTINGS_FILE] [--no-sound]      (DEFSET.1 to 3 or SETTING.1 to 3)
+Usage: python3 -m indy500.app.drive [SETTINGS_FILE] [--no-sound] [--diagnose] [--zoom=N]      (DEFSET.1 to 3 or SETTING.1 to 3)
 
 Only the rebuilt logic runs: no emulator and no original code. The tables are read from the
 user's own copy of the unpacked executable, and the setup of the car from a settings file of
@@ -42,6 +42,7 @@ from indy500.sim import rules
 from indy500.sim import special
 from indy500.sim import boot, car_sound, gamefiles
 from indy500.app import audio
+from indy500.app.diagnose import Diagnostics
 from indy500.app.cockpit import Cockpit
 from indy500.app.adlib import AdlibDriver
 from random import Random
@@ -67,6 +68,7 @@ CORNER_MIDDLE = 300                         # a lateral inside the asphalt
 OTHER_BASES = {0x360: 0x9540, 0xA320 - 0x9540: 0x9540}  # logs that start lower, by length
 ALONG_RECORD = 6
 SESSION_NAMES = ("practice", "qualifying", "race")
+ZOOM = 3                                    # the size of the cockpit view: the 320x200 screen times this (--zoom N)
 CAR_NAMES = ("red", "blue", "yellow")      # the value of 348Ah: the dashboard and the engine
 RACE_LENGTHS = (10, 30, 60, 200)            # laps, as in the game
 
@@ -287,6 +289,8 @@ class View:
         self.audio = audio.AudioOutput(car)
         self.cockpit, self.view_cockpit = None, False
         self.timer_last, self.timer_owed = time.monotonic(), 0.0
+        self.diagnostics = None
+        self.zoom = ZOOM
         if self.audio.available and not no_sound:
             car.driver = AdlibDriver()
             car.reset()                         # starts the car sounds
@@ -493,7 +497,7 @@ class View:
             return
         image = self.cockpit_images.get(state)
         if image is None:
-            image = self.cockpit_images[state] = tkinter.PhotoImage(data=self.cockpit.ppm(state)).zoom(3)
+            image = self.cockpit_images[state] = tkinter.PhotoImage(data=self.cockpit.ppm(state)).zoom(self.zoom)
         self.canvas.itemconfigure(self.cockpit_item, image=image)
         self.cockpit_state = state
 
@@ -543,6 +547,7 @@ class View:
 
     def tick(self):
         now = time.monotonic()
+        started = now
         if now - self.next_step > 1:            # fell far behind: do not try to catch up
             self.next_step = now
         stepped = False
@@ -556,6 +561,8 @@ class View:
         elif self.view_cockpit and self.cockpit is not None:
             self.advance_timer()
             self.show_palette()                          # only the colours moved
+        if self.diagnostics is not None:
+            self.diagnostics.turn(started, time.monotonic(), self.car.steps)
         self.root.after(5, self.tick)
 
     def run(self):
@@ -564,11 +571,17 @@ class View:
 
 
 def main():
-    arguments = [a for a in sys.argv[1:] if a != "--no-sound"]
+    arguments = [a for a in sys.argv[1:] if a not in ("--no-sound", "--diagnose") and not a.startswith("--zoom")]
     if len(arguments) > 1:
         sys.exit(__doc__)
-    View(Car(starting_state(arguments[0] if arguments else "DEFSET.1")),
-         no_sound="--no-sound" in sys.argv).run()
+    view = View(Car(starting_state(arguments[0] if arguments else "DEFSET.1")), no_sound="--no-sound" in sys.argv)
+    for argument in sys.argv:
+        if argument.startswith("--zoom="):
+            view.zoom = max(1, min(int(argument[7:]), 4))
+    if "--diagnose" in sys.argv:
+        view.diagnostics = Diagnostics()
+        print("diagnostics in", view.diagnostics.path)
+    view.run()
 
 
 if __name__ == "__main__":

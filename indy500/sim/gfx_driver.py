@@ -19,7 +19,7 @@ BIT_MASK_INDEX = 8
 
 
 def _mask_register(ega, mask):
-    ega.out(0x3CE, 2, mask << 8 | BIT_MASK_INDEX)                 # out dx,ax with dx = 3CEh
+    ega.graphics_index, ega.bit_mask = BIT_MASK_INDEX, mask & 0xFF       # out dx,ax with dx = 3CEh: index 8, then the mask
 
 
 def _paint(ega, address, value=BIT_MASK_INDEX):
@@ -54,9 +54,8 @@ def fill_polygon(ega, m):
             count -= 1
             if count:
                 _mask_register(ega, 0xFF)
-                for _ in range(count):
-                    ega.write(di & 0xFFFF, BIT_MASK_INDEX)         # rep stosb stores al
-                    di += 1
+                ega.fill(di & 0xFFFF, count)                       # rep stosb stores al
+                di += count
             _mask_register(ega, right_mask)
             _paint(ega, di & 0xFFFF)
         address = (address + ROW_BYTES) & 0xFFFF

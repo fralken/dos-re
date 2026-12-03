@@ -63,9 +63,34 @@ class Ega:
                 result &= ~(self.latch[plane] ^ compare) & 0xFF
         return result
 
+    def _plain(self):
+        """The usual state of the game's drawing: write mode 0 with the colour from set/reset on all planes."""
+        return (self.write_mode == 0 and self.enable_set_reset == 0xF and self.function == 0 and self.rotate == 0
+                and self.map_mask == 0xF)
+
+    def fill(self, offset, count):
+        """`count` writes of any value at consecutive addresses (`rep stosb`), as `write` does them; whole bytes at once when the
+        bit mask is FFh and the state is the usual one."""
+        offset &= 0xFFFF
+        if count > 8 and self.bit_mask == 0xFF and offset + count <= 0x10000 and self._plain():
+            self.writes += count
+            for plane, data in enumerate(self.planes):
+                data[offset:offset + count] = (b"\xff" if self.set_reset >> plane & 1 else b"\x00") * count
+            return
+        for index in range(count):
+            self.write(offset + index, 0)
+
     def write(self, offset, value):
         offset &= 0xFFFF
         self.writes += 1
+        if self.write_mode == 0 and self.enable_set_reset == 0xF and self.function == 0 and self.rotate == 0 \
+                and self.map_mask == 0xF:                          # the usual case, without the loop
+            mask, kept, colour, latch, planes = self.bit_mask, ~self.bit_mask & 0xFF, self.set_reset, self.latch, self.planes
+            planes[0][offset] = ((0xFF if colour & 1 else 0) & mask) | (latch[0] & kept)
+            planes[1][offset] = ((0xFF if colour & 2 else 0) & mask) | (latch[1] & kept)
+            planes[2][offset] = ((0xFF if colour & 4 else 0) & mask) | (latch[2] & kept)
+            planes[3][offset] = ((0xFF if colour & 8 else 0) & mask) | (latch[3] & kept)
+            return
         rotated = ((value >> self.rotate) | (value << (8 - self.rotate))) & 0xFF
         for plane in range(4):
             if not self.map_mask >> plane & 1:
