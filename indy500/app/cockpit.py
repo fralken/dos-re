@@ -22,6 +22,7 @@ class Cockpit:
         self.items = {number: archive.item(data, number) for number in (4, 8, 9, 10, 11)}
         self.colour = None
         self.needles_for = None
+        self.flag = None
         self.set_colour(1)
         self.sprites = gfx_driver.load_sprites(data)
         gauges.load_pieces(self.ega, data)
@@ -64,6 +65,8 @@ class Cockpit:
         gfx_driver.draw_hood(self.ega, m)
         status_bar.clear(self.ega)
         status_bar.draw(self.ega, m, self.code)
+        self.flag = status_bar.flag_state(m, self.flag)
+        status_bar.draw_flag(self.ega, m, self.code, self.flag)
 
     def ppm(self, picture=None):
         """The screen as a PPM image (what tkinter reads), straight from the four planes."""

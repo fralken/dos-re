@@ -168,3 +168,40 @@ def race(text, m):
     else:
         text.run(0x18CA)
     lead(text, m)
+
+
+BLANK_FLAG = 0x21E3                      # the list that blanks the three cells of the flag
+FLAG_COUNTERS = (0x15DE, 0x18EA, 0x18EC)
+
+
+def flag_state(m, shown):
+    """4E8B-4F1A: what the flag of the bar shows now, from the flags of the lap (`985Ah`): the state 0-5 of its picture, or
+    'blank' for the dark phase of the flashing that bit 4 starts (nine phases of five frames); `shown` if nothing changes."""
+    state = m.data[0x985A]
+    m.data[0x985A] &= 0xEF
+    if m[0x18EA] == 0 and state == m.data[0x15DE]:
+        return shown
+    m.data[0x15DE] = state
+    if state & 0x10:
+        m[0x18EC], m[0x18EA] = 5, 9
+    if state & 2:
+        picture = 5 if state & 8 else 4 if state & 4 else 1
+    else:
+        picture = 3 if state & 8 else 2 if state & 4 else 0
+    if m[0x18EA] != 0:
+        m[0x18EC] = (m[0x18EC] - 1) & 0xFFFF
+        if m[0x18EC] != 0:
+            return shown
+        m[0x18EA] = (m[0x18EA] - 1) & 0xFFFF
+        m[0x18EC] = 5
+        if m[0x18EA] & 1:
+            return "blank"
+    return picture
+
+
+def draw_flag(ega, m, code, shown, page=0):
+    from indy500.sim import gauges
+    if shown == "blank":
+        Text(ega, m, code, page).run(BLANK_FLAG)
+    elif shown is not None:
+        gauges.draw_flag(ega, shown, page)

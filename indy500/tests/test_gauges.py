@@ -107,6 +107,29 @@ def main():
             sys.exit(f"case {case} (car {car}): the record differs\n{results[0][1].hex()}\n{results[1][1].hex()}")
         seen["identical"] += 1
         seen[f"car {car}"] += 1
+    driver.machine.mem_write(GFX_BASE + 0x4C02, b"".join(struct.pack("<H", o) for o in gauges.FLAG_OFFSETS))
+    for state in range(6):                                           # the flag of the status bar (5Bh, 0Ah)
+        planes = [bytearray(rng.randbytes(0x10000)) for _ in range(4)]
+        scratch = Ega()
+        gauges.load_pieces(scratch, data)
+        for number, plane in enumerate(planes):
+            lo, hi = g.TEXTURE_BASE + min(gauges.FLAG_OFFSETS), g.TEXTURE_BASE + gauges.FLAG_OFFSETS[-1] + 0x40
+            plane[lo:hi] = scratch.planes[number][lo:hi]
+        results = []
+        for original in (True, False):
+            for plane, plane_data in zip(ega.planes, planes):
+                plane[:] = plane_data
+            ega.enable_set_reset, ega.map_mask, ega.write_mode, ega.rotate, ega.function = 0xF, 0xF, 0, 0, 0
+            if original:
+                driver.write(g.PAGE, struct.pack("<H", PAGE))
+                if not driver.call(0x28C6, ax=0xA, bx=state):
+                    sys.exit(f"flag {state}: the original did not return")
+            else:
+                gauges.draw_flag(ega, state)
+            results.append([bytes(p) for p in ega.planes])
+        if results[0] != results[1]:
+            sys.exit(f"flag {state}: planes differ")
+        seen["flags"] += 1
     print(f"{cases} cases: {dict(seen)}")
 
 

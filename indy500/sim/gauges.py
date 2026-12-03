@@ -28,6 +28,10 @@ PIECE_TABLE, PIECE_BASE = 0x4C0E, 0x2C03
 PIECE_SIZES = [0x56] * 6 + [0x3E] * 18 + [0x1D, 0x2A, 0x64, 0x1D, 0x2A, 0x2F]
 PIECE_ITEMS = list(range(46, 52)) + list(range(28, 46)) + list(range(52, 58))
 PIECE_OFFSETS = [PIECE_BASE + sum(PIECE_SIZES[:k]) for k in range(len(PIECE_SIZES))]
+# the six flags of the status bar (items 22-27, 24x17) at 4C02h-4C0Ch, 3Dh bytes each, before the others
+FLAG_ITEMS = [23, 22, 26, 24, 25, 27]               # in the order of 4C02h-4C0Ch (the driver loads them out of order)
+FLAG_OFFSETS = [PIECE_BASE - 6 * 0x3D + 0x3D * k for k in range(6)]
+FLAG_PICTURE, FLAG_ROWS = 0xA0, 17                   # the page offset of the flag: row 4, column 0
 GLYPHS, GLYPH_ROWS = 0x4943, 5                       # the digits of the small display: 5 bytes each, in the driver's code
 
 
@@ -215,7 +219,7 @@ def load_pieces(ega, data):
     """The conversion of 2EFB: each bitmap of INDY.2 as bytes of four planes, rows of `(width + 7) // 8` bytes one after the
     other, at the offsets of the driver."""
     from indy500.sim import archive, bitmap
-    for item, offset in zip(PIECE_ITEMS, PIECE_OFFSETS):
+    for item, offset in zip(PIECE_ITEMS + FLAG_ITEMS, PIECE_OFFSETS + FLAG_OFFSETS):
         picture = bitmap.decode(archive.item(data, item))
         stride = (picture.width + 7) // 8
         for y, row in enumerate(picture.pixels):
@@ -299,3 +303,10 @@ PICTURES = {
     15: gear, 17: lamp(0xF8, 0x9C, 25, 0x1C3F, 0x10), 18: bar(6, 0x1B80), 19: bar(15, 0x1B82),
     20: small_digit(0x60, 0x9E, 1, 0x1C7C), 21: lamp(0x38, 0x9C, 28, 0x1C27, 0x10),
 }
+
+
+def draw_flag(ega, state, page=0):
+    """Entry 5Bh with AX = 0Ah (2B5C): the flag of the status bar for the state 0-5 (`4C04h`, `4C02h`, `4C08h`, `4C06h`,
+    `4C0Ah`, `4C0Ch`)."""
+    picture = {0: 1, 1: 0, 2: 3, 3: 2, 4: 4}.get(state, 5)
+    blit(ega, FLAG_OFFSETS[picture], FLAG_PICTURE, 3, FLAG_ROWS, page)

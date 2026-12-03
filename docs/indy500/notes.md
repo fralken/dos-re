@@ -1504,5 +1504,10 @@ checked against the game's screens.
   items 52-57 the lamps (oil, fuel...: 16x11 and 16x16, shown when the value is 1, blinking) and the digit of the small display (`3987`/`3B60`: 5 bytes
   a digit at `cs:4943`). `test_gauges.py` compares all these routines with the original (400 cases, identical) with the pictures put by `load_pieces`
   in both runs; the conversion itself was checked by eye against a screenshot of the original (bars, digit).
-- Not rebuilt: the yellow car (digital display, 3C7C and 3D08), and the flags that the status bar shows on the left (items 22-27, 24x17).
+- The flag at the left of the status bar (rows 4-20, 3 bytes wide) is entry 5Bh with AX = 0Ah: the pictures are items 23, 22, 26, 24, 25, 27 of
+  INDY.2 at `4C02h`-`4C0Ch` (the driver loads them in that order), the state 0-5 chosen at 4EB4 from `985Ah` (bit 1: 1, 4 or 5 by bits 2 and 3, otherwise 0, 2
+  or 3), so a practice (`985Ah` = 1) shows the green flag (state 0 is `4C04h`, item 22). Bit 4 starts a flashing of nine phases of five frames, the dark
+  ones blank the three cells with the list at `21E3h` (`status_bar.flag_state`). Compared with a screenshot of the original the whole status bar
+  is identical but for the digits of the lap time.
+- Not rebuilt: the yellow car (digital display, 3C7C and 3D08).
 
