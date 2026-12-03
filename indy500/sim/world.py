@@ -33,10 +33,40 @@ def after_collisions(m):
         m[HOLD_SPEED] = 0
 
 
-def world_step(m, keys):
-    """Advance the car by one step; return the calls the original makes along the way."""
+PLAYER = 0x9A5A
+LAP_START, LAP_BYTES, HALF_LAP = 0x1B12, 0x9AB0, 0x4D58
+
+
+def impact_effect(m):
+    """2FBE-300E: the arguments that the original gives to C8D1 after a contact of the player's car (None without a contact): the place
+    along the track and the lateral place (times 16), the difference of the directions and of the lateral places, the colours of the
+    car and the energy of the hit (`95F6`)."""
+    energy = m[IMPACT]
+    if not energy:
+        return None
+    lateral = (m[0x9594] << 4) & 0xFFFF
+    offset = (lateral - m[PLAYER + 8]) & 0xFFFF
+    along = (-((m[0x9592] - LAP_START) & 0xFFFF)) & 0xFFFF
+    if along & 0x8000:
+        along = (along + LAP_BYTES) & 0xFFFF
+    difference = ((m[PLAYER + 6] >> 1) - (along >> 1)) & 0xFFFF
+    if not difference & 0x8000:
+        if difference >= 0xC8:
+            difference = (difference - HALF_LAP) & 0xFFFF
+    elif difference <= 0xFF38:
+        difference = (difference + HALF_LAP) & 0xFFFF
+    return along, lateral, (difference & 0xFF) << 8, offset, m[PLAYER + 0x19], energy
+
+
+def world_step(m, keys, stack=None):
+    """Advance the car by one step; return the calls the original makes along the way. With the stack segment of the game
+    (`stack`) the effect of a contact (C8D1) is made too, where the original makes it, between the contact and the direction of the road."""
     calls = physics_step(m, keys)
     events = after_motion(m) + collisions(m)
+    hit = impact_effect(m)
     after_collisions(m)
+    if stack is not None and hit is not None:
+        from indy500.sim import effects
+        effects.effect(m, stack, *hit)
     track_direction(m, m[ALONG_LAP], m[LATERAL])
     return calls + [("event", number) for number in events]

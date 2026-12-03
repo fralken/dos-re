@@ -29,7 +29,7 @@ import time
 import tkinter
 from math import cos, pi, sin
 
-from indy500.sim import car_choice
+from indy500.sim import car_choice, effects, scene
 from indy500.sim import barriers as b
 from indy500.sim.cars import RACE_PLACE
 from indy500.sim import controls as c
@@ -100,6 +100,7 @@ class Car:
     def __init__(self, image):
         self.start = image
         self.m, self.setup, self.session = None, Setup(), s.PRACTICE
+        self.stack = None
         self.model = None                           # the car, 348Ah; the one of the settings until K chooses
         self.random, self.laps = Random(), 10
         self.driver = self.layer = None            # the sound, once the program wants it
@@ -139,6 +140,7 @@ class Car:
         if self.driver is not None:
             self.driver, self.layer = audio.new_driver_and_layer(m, self.driver)
         self.steps, self.flags = 0, 0
+        self.stack = None                           # the stack segment of the game: the points of the effects
         self.error = self.result = None
         self.message, self.message_until = "", 0
 
@@ -151,9 +153,13 @@ class Car:
             return
         m = self.m
         try:
-            calls = world.world_step(m, keys) + g.laps_and_pit(m)
-            more, _ = field.field_step(m)
+            if self.stack is None:
+                self.stack = w.Memory(bytearray(scene.stack_segment()))
+            calls = world.world_step(m, keys, self.stack) + g.laps_and_pit(m)
+            more, hits = field.field_step(m)
             calls += more
+            for hit in hits:                     # sparks, debris and crashes: the effect of each hit (C8D1)
+                effects.effect(m, self.stack, *hit)
             car_sound.engine_and_nearby(m)
             if m[s.SESSION] == s.RACE:
                 calls += rules.director(m)

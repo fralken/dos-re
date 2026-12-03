@@ -1540,3 +1540,18 @@ checked against the game's screens.
   for each picture it puts on the canvas (two for a wheel that goes backwards); the pictures of the three states are made when the scene is drawn and swapped at the
   rate of the timer. `test_gfx_colours.py`: 34h identical to the original in 300 cases. Confirmed by the user to look consistent with the speed.
 
+## The effects of a crash: creation (`sim/effects.py`)
+- C8D1 makes an effect for a hit from six words pushed by the caller: along the track, lateral place, two words of the closing velocity, the colours of the two
+  cars (the livery bytes `[si+19h]`) and the energy. The callers: 2FB0-300E for the player's contact (`world.impact_effect`, the energy is `95F6`), and 978C, 97E5,
+  9B3D (the wall and the contacts of the other cars: `field.field_step` already returned their arguments). 9D16 first logs the call in the replay buffer
+  (segment `[2C20]`: only its two pointers `2F46`/`2F44` are kept here).
+- 18 slots of 94h bytes at `A8A6` (the count `A8A4`): the word of state (800Fh sparks, 8002h debris, 804Bh crash), the routine that moves it (C7B5, C7D4 -
+  nothing, C7D5), 8 particles of 18 bytes; the 24 points of 8 bytes of a slot are in the stack segment at `61C0` + C0h a slot. CB86 finds the first free slot (18 means
+  none and nothing is made). The place of the hit is the plane position of the point of the track (9414, the plane variables are restored).
+- Energy under 96h: sparks (points `583D`, particles `568D`, processor `6F20`); under 190h: debris (`5845`, `571D`, processors `6D6D`); above: a crash (`58D5`, `57AD`,
+  processor `6912`, particles thrown with the velocity of the hit, scaled by the energy over 32, rotated by the direction of the road; a particle that has no energy left
+  after 96h each is a return `CB85`; the colours Ch and 9 of the template become the livery bytes) and the debris as well. The sound level of the crash, `A882`, is
+  raised to (energy / 8 + 3Ch, 4Bh or 7Fh) and lowered with the distance from the camera beyond 200h (C866).
+- `test_effects.py` (500 cases, the whole data segment and the points identical to the original) and `test_impact_effect.py` (1000 cases). The driving program now makes the
+  effects (they stay in their slots: the movement C77C and the drawing C88D are not rebuilt yet, so after 18 hits no slot is free).
+
