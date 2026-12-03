@@ -1274,3 +1274,28 @@ checked against the game's screens.
   the MCP server of Spice86 and froze the game; use routines called once a frame (6AFF) and
   release the emulator at once afterwards.
 
+## The EGA driver rebuilt so far (`indy500/sim/gfx_driver.py`, `indy500/sim/ega.py`), status `verified` against the original driver in Unicorn
+- The driver (second code segment of the executable) keeps its state in the game's data segment:
+  12h the page segment, 24h/26h first and last row of a polygon, 28h/2Ah the offsets of the tables of
+  left and right edges (a word per row, filled by the main code), 21Ch-222h the pen (column, row,
+  address in the page, pixel mask), 230h-238h the texture offsets. The screen starts 24 rows down
+  (offset 3C0h) and a row is 40 bytes. The colour is the set/reset register, the edges use the
+  bit mask, the bodies use `rep stosb` or a copy through the latches (bit mask 0) from textures
+  that live in the off-screen planes at A600h (so the crowd, the grass and the like are textures
+  loaded there at the start: still to find).
+- Entries: 1Fh sets the colour (AH), 22h moves the pen (AX row, BX column), 25h draws a line to
+  (AX, BX) (Bresenham: for the steep case a pixel per row, for the flat one a pixel per column,
+  the pixels in the same byte one write; rows and columns apart), 28h fills a polygon from the edge
+  tables, 3Dh chooses a fill style (AH = 0, 8 or other: texture offset from 236h, 234h or 232h plus
+  230h, two dither colours), 46h fills with the style: dithered edges (the second colour over
+  the whole partial byte, the first on a 55h/AAh pattern that alternates every row) and the
+  middle copied from the texture.
+- Compared (`test_gfx_fill.py` 300 cases, `test_gfx_line.py` 800, `test_gfx_texture.py` 300) on the four planes
+  of the video memory, with random edge tables, memory and logical operation; the pen variables too
+  for the lines. 12 of 13 planted errors detected (the other writes a value that the set/reset
+  register replaces).
+- Not rebuilt yet: the car sprites (49h, 4Ch: routines 1050 and 1234, they need the scale tables
+  of the stack segment and of the driver), 2Bh, 31h, 37h, 40h, 43h, 4Fh, 58h, 6Dh, 70h and the
+  loading of the textures. After that, the main code of the scene (6900-6F00) that builds the edge
+  tables.
+
