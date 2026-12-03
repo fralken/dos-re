@@ -39,6 +39,9 @@ def main():
     assert ramp == [round(value * 255 / 63) for value in six_bit], ramp
     assert all(colour[0] == colour[1] == colour[2] for colour in palettes[2][2][:16])
     print("palettes: three, the last a ramp of 16 grey levels")
+    tyres = bitmap.split(archive.item(data, 12))
+    assert len(tyres) == 30 and sum(8 + 2 * sprite.size for sprite in tyres) == len(archive.item(data, 12))
+    print("tyres: 30 bitmaps in INDY.2 item 12")
 
 
 if __name__ == "__main__":

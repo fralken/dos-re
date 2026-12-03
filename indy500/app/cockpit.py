@@ -20,6 +20,8 @@ class Cockpit:
         data = gamefiles.read("INDY.2")
         gfx_driver.load_resources(self.ega, {number: archive.item(data, number) for number in (4, 9, 11)})
         gfx_driver.blit_picture(self.ega, gfx_driver.DASHBOARD_OFFSET)
+        self.sprites = gfx_driver.load_sprites(data)
+        self.state = {}
         self.directory = shapes.near_directory()
         self.code = palette.segment()
         self.stack = w.Memory(bytearray(scene.stack_segment()))
@@ -32,6 +34,7 @@ class Cockpit:
         gfx_driver.advance_texture(m)
         view = scene.Scene(self.ega, m, self.stack)
         scene.draw_cockpit(view, self.directory, self.code, self.stack.data)
+        gfx_driver.draw_tyres(self.ega, m, self.sprites, self.state)
         gfx_driver.draw_hood(self.ega, m)
 
     def ppm(self, picture=None):

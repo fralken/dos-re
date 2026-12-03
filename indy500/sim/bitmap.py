@@ -45,6 +45,21 @@ def decode(item):
     return Bitmap(width, height, number, size, pixels, tails)
 
 
+def split(item):
+    """The bitmaps stored one after the other in an item (INDY.2 item 12: the 30 pictures of the tyres of
+    the cockpit): each has the header of a bitmap and `2 * size` bytes of rows."""
+    result, position = [], 0
+    while position + HEADER <= len(item):
+        size = struct.unpack_from("<H", item, position + 6)[0]
+        end = position + HEADER + 2 * size
+        bitmap = decode(item[position:end])
+        if bitmap is None or end > len(item):
+            break
+        result.append(bitmap)
+        position = end
+    return result
+
+
 PLANAR_ROW_BYTES = 40
 PLANAR_ITEMS = {4: 27, 8: 52, 9: 52, 10: 52, 11: 52}          # INDY.2 item: rows of 320 pixels
 

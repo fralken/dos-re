@@ -1439,3 +1439,15 @@ checked against the game's screens.
   the view lacks: the status line, the needles, the lamps and the wheels at the sides of the
   dashboard, the sky disc, the TV and the other cameras.
 
+
+
+## The tyres and the upper edge of the dashboard (`gfx_driver.draw_tyres`)
+- The driver compiles 33 sprites at start-up (0380-0525): 0-29 are the 30 bitmaps stored one after the other in
+  INDY.2 item 12 (`bitmap.split`), 30-32 are items 5, 6 and 7 (the 189x16 upper edge of the dashboard, red, blue and
+  yellow; the colour is chosen by 73h/BE26 from the car's colour, `[7398]`). The bonnet entry 4Fh (140C) draws, after the needles
+  and before the white line of the bonnet: the left tyre at column 0 and the right at column 264 (the sprites
+  `12 - (turn & ~1)` and the next one, where turn is the high byte of the steering `9598` + 80h), at the row
+  `76h + ` the low / high byte of the gauge `959A`; a tyre that is hit (bit 4 / 8 of `9853`) is the sprite 1Ah / 1Bh with
+  the row + 1 the first frame, then 1Ch / 1Dh with the row + 10; then the edge of the dashboard at column 64, row 132.
+- 427C draws a sprite with its transparent colour at a byte column; rows from 148 are not drawn. The rebuild draws pixels
+  directly (the original compiles runs and masks); checked by eye against the frame, not against the bytes of the original.

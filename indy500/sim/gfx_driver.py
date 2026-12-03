@@ -405,6 +405,85 @@ def draw_hood(ega, m):
         line_to(ega, m, row, column)
 
 
+# --- the tyres and the upper edge of the dashboard (entry 4Fh, 140C-1499, and the blitter 427C) --------------
+VIEW_BOTTOM = 0x1720                 # offset of row 148: what 427C does not draw on
+BUMP_LEFT, BUMP_RIGHT = 0x1A, 0x1B   # the sprites of a tyre that is hit (and 1Ch, 1Dh the frame after)
+FASCIA_FIRST = 30                    # sprites 30-32 are INDY.2 items 5-7 (red, blue, yellow)
+
+
+def load_sprites(data):
+    """The sprites that the driver compiles at start-up (0380-0525), from the bytes of INDY.2: 0-29 are the
+    bitmaps of item 12 (tyres, a pair for each turn of the wheels, and the hit ones), 30-32 the items 5-7."""
+    from indy500.sim import archive, bitmap
+    sprites = bitmap.split(archive.item(data, 12))
+    sprites += [bitmap.decode(archive.item(data, number)) for number in (5, 6, 7)]
+    return sprites
+
+
+def _packed(sprite):
+    """The sprite as bytes: for each row, a list of (byte column, mask, data of the four planes); kept on the sprite."""
+    if hasattr(sprite, "packed"):
+        return sprite.packed
+    rows = []
+    for pixels in sprite.pixels:
+        cells = []
+        for column in range((len(pixels) + 7) >> 3):
+            mask, data = 0, [0, 0, 0, 0]
+            for x in range(column * 8, min(column * 8 + 8, len(pixels))):
+                value, bit = pixels[x], 0x80 >> (x & 7)
+                if value != sprite.number:
+                    mask |= bit
+                    for plane in range(4):
+                        if value >> plane & 1:
+                            data[plane] |= bit
+            if mask:
+                cells.append((column, mask, data))
+        rows.append(cells)
+    sprite.packed = rows
+    return rows
+
+
+def blit_sprite(ega, sprite, column, row, page=0):
+    """427C: draw a sprite with its transparent colour at the byte column column // 8 and the page row `row`;
+    the rows from 148 down are not drawn."""
+    first = column >> 3
+    for y, cells in enumerate(_packed(sprite)):
+        offset = ((row + y) * ROW_BYTES) & 0xFFFF
+        if offset >= VIEW_BOTTOM:
+            break
+        for cell, mask, data in cells:
+            if first + cell < ROW_BYTES:
+                address = page + offset + first + cell
+                for plane in range(4):
+                    ega.planes[plane][address] = ega.planes[plane][address] & ~mask & 0xFF | data[plane]
+
+
+def draw_tyres(ega, m, sprites, state, fascia=0, page=0):
+    """Entry 4Fh (140C): the two tyres and the upper edge of the dashboard. The turn of the steering
+    (9598) chooses the pair of sprites, the weight on each front wheel (959A, 959B) the row, and a hit
+    tyre (bits 4 and 8 of 9853) shows the sprites 1Ah/1Bh the first frame and 1Ch/1Dh after.
+    `state` keeps the two words the driver remembers (739A, 739C)."""
+    turn = ((m[0x9598] + 0x80) >> 8) & 0xFF
+    turn = turn - 256 if turn & 0x80 else turn
+    index = 0x0C - (turn & ~1)
+    rows = (m.data[0x959A] + 0x76) & 0xFF, (m.data[0x959B] + 0x76) & 0xFF
+    flags = m.data[0x9853]
+    for side, (column, hit_flag, remembered, first, second) in enumerate(
+            ((0, 4, "left", 0x1A, 0x1C), (0x108, 8, "right", 0x1B, 0x1D))):
+        number, row = index + side, rows[side]
+        if flags & hit_flag:
+            if not state.get(remembered):
+                state[remembered] = number = first
+                row += 1
+            else:
+                number, row = second, row + 10
+        else:
+            state[remembered] = 0
+        if 0 <= number < len(sprites):
+            blit_sprite(ega, sprites[number], column, row, page)
+    blit_sprite(ega, sprites[FASCIA_FIRST + fascia], 0x40, 0x84, page)
+
+
 VIEW_VARIABLES = {0x18: 0x7C, 0x1A: 0x3E, 0x1C: 0x7B, 0x1E: 0x140, 0x20: 0xA0, 0x22: 0x13F,
                   0x28: 0x2C, 0x2A: 0x124, 0x12: 0xA200, 0x14: 0xA000, 0x16: 0xA200,
                   0x230: 0, 0x232: 0, 0x234: 0x168, 0x236: 0x2D0}
