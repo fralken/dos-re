@@ -27,6 +27,11 @@ def main():
         assert all(0 <= p <= 15 for d in decoded if d for row in d.pixels for p in row)
         assert (count, len(decoded) - count) == (good, other), (name, count, len(decoded) - count)
         print(f"{name}: {count} bitmaps, {len(decoded) - count} other items")
+    data = gamefiles.read("INDY.2")
+    for number, rows in bitmap.PLANAR_ITEMS.items():
+        picture = bitmap.planar(archive.item(data, number), rows)
+        assert len(picture) == rows and all(len(row) == 320 for row in picture)
+    print("planar: 5 pictures of 320 pixels")
     palettes = palette.load()
     assert len(palettes) == 3 and all(len(colours) == 24 for _, _, colours in palettes)
     ramp = [colour[0] for colour in palettes[2][2][:16]]

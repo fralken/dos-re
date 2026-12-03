@@ -45,14 +45,22 @@ def decode(item):
     return Bitmap(width, height, number, size, pixels, tails)
 
 
-DASHBOARD_ITEMS, DASHBOARD_WIDTH, DASHBOARD_ROWS = (8, 9, 10, 11), 40, 208      # INDY.2
-DASHBOARD_BANDS = 4
+PLANAR_ROW_BYTES = 40
+PLANAR_ITEMS = {4: 27, 8: 52, 9: 52, 10: 52, 11: 52}          # INDY.2 item: rows of 320 pixels
 
 
-def monochrome(item):
-    """Rows of 0 and 1 of a 1-bit picture of 320x208: INDY.2 items 8-11. Each is a picture of its
-    own (round gauges, other round gauges, flat gauges, the name and flags), in four bands of 52
-    rows. They are not the planes of one picture: put on top of one another they overlap. How the
-    game combines them and with which colours is not understood."""
-    return [[item[y * DASHBOARD_WIDTH + x // 8] >> (7 - x % 8) & 1
-             for x in range(DASHBOARD_WIDTH * 8)] for y in range(DASHBOARD_ROWS)]
+def planar(item, rows):
+    """Rows of 0-15 of a picture stored as four bit planes one after the other (the EGA way), each
+    plane `rows` rows of 40 bytes. INDY.2 item 4 (27 rows: the crowd, three textures of 9 rows),
+    items 8, 9 and 10 (52 rows: the three dashboards) and 11 (the band "SPEEDWAY INDY CAM"). The
+    colours are those of palette 1 of sim/palette.py."""
+    size = rows * PLANAR_ROW_BYTES
+    assert len(item) == 4 * size, (len(item), size)
+    result = []
+    for y in range(rows):
+        row = []
+        for x in range(PLANAR_ROW_BYTES * 8):
+            address, bit = y * PLANAR_ROW_BYTES + x // 8, 7 - x % 8
+            row.append(sum((item[number * size + address] >> bit & 1) << number for number in range(4)))
+        result.append(row)
+    return result

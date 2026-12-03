@@ -1215,12 +1215,22 @@ checked against the game's screens.
   loads right after the directory (code 7990-7AB0, segments 9990 and 9992). The code that
   chooses the record (8440-8600) takes the angle from a table of thresholds at 2553h and the
   distance from tables at 25CFh and 2575h. All 688 records end exactly where the next one starts.
-- The dashboard pictures (`bitmap.monochrome`, hypothesized): INDY.2 items 8-11 (8320 bytes) are
-  four 1-bit pictures of 320x208, each in four bands of 52 rows: round gauges (speed, revolutions,
-  temperature and fuel), another set of round gauges, flat gauges (oil, boost, speed and
-  revolutions) and the name of the track with "INDY CAM" and the flags. They are NOT the four
-  planes of one picture: overlaid they overlap (the first reading did that, and was wrong). How the
-  game combines them, with which colours, and what the four bands are, is not understood.
+- The pictures stored as bit planes (`bitmap.planar`, `viewer --planar`, verified against the start-up
+  of the driver): INDY.2 item 4 (4320 bytes) is the CROWD texture, 320x27 in four planes of 1080 bytes
+  (three textures of 9 rows, at offsets 0, 360 and 720: the three fill styles); items 8, 9 and 10
+  (8320 bytes) are the three DASHBOARDS, 320x52 in four planes of 2080 bytes (the round gauges with the
+  lamps on the left, the round ones with the lamps on both sides as in the cockpit frames, and the flat
+  LCD one with OIL and BOOST); item 11 is the band "SPEEDWAY INDY CAM" of the TV view. (The earlier
+  reading of items 8-11 as the planes of one picture, and the 4 bands of 52 rows as bands, was wrong:
+  the four blocks of a picture are its planes.) The driver loads items 4, 9 and 11 at start-up into
+  the off-screen planes at A600h: item 4 at offset 0, 9 at 043Ah, 11 at 0C5Ah (`load_resources`,
+  `test_gfx_resources.py` compares it with the original start-up run in Unicorn). With the crowd texture
+  loaded, the frame oracle shows the stands with their dots, as in the live screenshot.
+- The loader of the game: 0:00B3 opens the file number AL if it is not open and seeks to item AH
+  (the offset tables of the files are read on opening); 0:0139 is the same with the error message;
+  0:0192 reads CX bytes (unpacked) to DS:DX, up to the size of the item; 0:01A8 allocates BX paragraphs.
+  The other bitmaps of INDY.2 are read and converted by the driver (403F: a compiler of pictures into
+  runs and masks) into the off-screen planes and its own memory for the 2-D sprites; not rebuilt.
 - Still not understood: INDY.2 item 4 (4320 bytes, almost random: entropy 7.6 of 8), 12
   (24584 bytes with a header like a bitmap's but a size that does not fit), 58, 71 (a bitmap with
   a byte too many) and INDY.2 items 13 onward that are bitmaps with a tail not understood.
@@ -1307,8 +1317,7 @@ checked against the game's screens.
 - Resources of the off-screen planes (A600h): the driver's start-up code (about 02A0-0440) loads
   items of INDY.2 into the video memory through a callback of the game: items 4, 9, 11, 12 and
   others (`mov ax,0x402 ... call 4438`, the item in AH and 02 for the file in AL, the size in CX).
-  So INDY.2 item 4 (the one of 4320 almost random bytes) and 12 (24584 bytes) are loaded there,
-  probably as the textures and the cache of the sprites; reading 4438 will tell the layout.
+  (Done: see above; 4438 reads the four planes of an item one after the other.)
 - Not rebuilt yet: the near car sprites (4Ch: routines 1234 and 1333, they need the scale tables
   of the stack segment and of the driver), 2Bh, 31h, 37h, 40h, 43h, 4Fh, 58h, 6Dh, 70h and the
   loading of the textures. After that, the main code of the scene (6900-6F00) that builds the edge

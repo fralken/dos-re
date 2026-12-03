@@ -3,7 +3,7 @@
 Usage: python3 -m indy500.app.viewer [INDY.1|INDY.2]            a window to browse the items
        python3 -m indy500.app.viewer --sheet INDY.2 FIRST LAST OUT.png [COLUMNS [SCALE]]
        python3 -m indy500.app.viewer --shapes far|near|near2 OUT.png [SCALE]     the cars
-       python3 -m indy500.app.viewer --dashboard OUT.png [SCALE]     INDY.2 items 8-11, as they are
+       python3 -m indy500.app.viewer --planar OUT.png [SCALE]     INDY.2 items 4, 8, 9, 10, 11
 
 Window keys: Left/Right previous/next item (Shift: ten), Tab the other archive, P palette
 (grey levels, the standard EGA colours, then the three palettes of the game), +/- zoom,
@@ -112,27 +112,14 @@ def shape_sheet(kind, path, scale=3):
     print(f"{path}: {len(records)} shapes, {sizes} sizes by {headings} headings")
 
 
-def dashboard_picture(path, scale=2):
-    """The four 1-bit pictures of INDY.2 items 8-11 side by side, white on black."""
+def planar_pictures(path, scale=3):
+    """The pictures of INDY.2 stored as bit planes (items 4, 8, 9, 10 and 11) one under the other."""
     data = gamefiles.read("INDY.2")
-    pictures = [bitmap.monochrome(archive.item(data, i)) for i in bitmap.DASHBOARD_ITEMS]
-    gap = 4
-    width = sum(len(rows[0]) for rows in pictures) + gap * (len(pictures) - 1)
     rows = []
-    for y in range(bitmap.DASHBOARD_ROWS):
-        row = []
-        for number, picture in enumerate(pictures):
-            row += picture[y] + ([2] * gap if number < len(pictures) - 1 else [])
-        rows.append(row)
-    colours = {0: (0, 0, 0), 1: (255, 255, 255), 2: BACKGROUND}
-    lines = []
-    for row in rows:
-        line = bytearray()
-        for value in row:
-            line += bytes(colours[value]) * scale
-        lines += [line] * scale
-    write_png(path, width * scale, len(lines), lines)
-    print(f"{path}: four pictures of 320x208, side by side")
+    for number, height in bitmap.PLANAR_ITEMS.items():
+        rows += bitmap.planar(archive.item(data, number), height) + [[8] * 320]
+    save_rows(rows, path, "palette 1 (black background)" if "palette 1 (black background)" in PALETTES else "ega", scale)
+    print(f"{path}: {len(bitmap.PLANAR_ITEMS)} pictures of 320 pixels, {len(rows)} rows")
 
 
 class Viewer:
@@ -202,9 +189,9 @@ def main():
         add_game_palettes()
         shape_sheet(arguments[1], arguments[2], int(arguments[3]) if len(arguments) > 3 else 3)
         return
-    if arguments and arguments[0] == "--dashboard" and len(arguments) >= 2:
+    if arguments and arguments[0] == "--planar" and len(arguments) >= 2:
         add_game_palettes()
-        dashboard_picture(arguments[1], int(arguments[2]) if len(arguments) > 2 else 2)
+        planar_pictures(arguments[1], int(arguments[2]) if len(arguments) > 2 else 3)
         return
     if arguments and arguments[0] == "--sheet":
         if len(arguments) < 5:

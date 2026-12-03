@@ -321,3 +321,18 @@ def draw_far_shape(ega, code, stack, groups, ax, bx, dx, bp, y_offset):
             ega.out(0x3CF, 1, mask)
             _paint(ega, di & 0xFFFF, mask)
             address = (address + ROW_BYTES) & 0xFFFF
+
+
+# --- the resources the driver keeps in the off-screen planes (start-up code 02A0-0440) ------------------
+RESOURCES = ((4, 0x0000, 1080), (9, 0x043A, 2080), (11, 0x0C5A, 2080))      # INDY.2 item, offset, bytes a plane
+
+
+def load_resources(ega, items):
+    """Put the raw pictures where the driver does: each is four planes one after the other, written
+    to the same offset of the four planes of the video memory at A600h. `items` maps the number of
+    the item of INDY.2 (4: the crowd, three textures of 9 rows; 9: a dashboard; 11: the band of the
+    TV view) to its bytes."""
+    for number, offset, size in RESOURCES:
+        for plane in range(4):
+            ega.planes[plane][TEXTURE_BASE + offset:TEXTURE_BASE + offset + size] = \
+                items[number][plane * size:(plane + 1) * size]
