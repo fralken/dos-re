@@ -783,7 +783,7 @@ def draw_cockpit(scene, directory, code, stack_bytes):
     cars. The dashboard and the bonnet are drawn by the caller (they are not part of the scene)."""
     m = scene.m
     camera_record(m)
-    m[SECTION], m[0x9568], m.data[0x957C] = 2, 2, 0              # the view of the car, the levels of detail
+    m[0x9568], m.data[0x957C] = 2, 0                            # the levels of detail (the session, 9560h, is the game's own)
     m.data[0x957B] |= 1                                         # the cockpit: the mirrors are drawn
     m[0x954E], m[0x9550], m[0x9552] = m[0x9592], m[0x9594], m[0x9596]
     scene.cache.clear()

@@ -6,7 +6,7 @@ driver, for the driving program.
 """
 import numpy as np
 
-from indy500.sim import archive, gamefiles, gfx_driver, palette, scene, shapes
+from indy500.sim import archive, gamefiles, gfx_driver, palette, scene, shapes, status_bar
 from indy500.sim import wall_response as w
 from indy500.sim.ega import Ega
 
@@ -47,6 +47,8 @@ class Cockpit:
         scene.draw_cockpit(view, self.directory, self.code, self.stack.data)
         gfx_driver.draw_tyres(self.ega, m, self.sprites, self.state, self.colour)
         gfx_driver.draw_hood(self.ega, m)
+        status_bar.clear(self.ega)
+        status_bar.draw(self.ega, m, self.code)
 
     def ppm(self, picture=None):
         """The screen as a PPM image (what tkinter reads), straight from the four planes."""

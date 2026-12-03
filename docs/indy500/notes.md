@@ -1471,3 +1471,16 @@ checked against the game's screens.
 - Tests: `test_mirror_sprite.py` (the choice, 184 cases against the original in Unicorn) and `test_gfx_mirror.py` (6Dh, 4Ch and 70h,
   identical planes). The frame has not been compared with a frame of the original with cars behind.
 
+## The status bar (`sim/text.py`, `sim/status_bar.py`)
+- The 24 rows at the top of the screen are text of 8x8 characters: driver 1Fh sets the colour, 2Bh puts the cursor at the cell (row, column)
+  (the offset is `column + 320 * row`) and 31h draws a glyph (the font is at 6220h of the driver, from character 1Fh) with the bit mask
+  equal to the glyph over the latches of a black byte: opaque cells. 0Dh is a new line, 80h and above a column. `test_gfx_text.py`: identical.
+- The game prints with lists of commands (5FDE: 1 move row, column; 2-0Ch colour; 0Dh and above a character; 0 the end), times
+  `m ss cc` (5F5F) and numbers with a mask read from the least significant digit (5F9B). 4E4C prints the title of the session (`9560`:
+  PRACTICE, QUALIFY, RACE) and the lap information of 511D (practice: BEST, LAST, speeds, laps; qualifying: AVG, LAST; race: laps, gaps, position);
+  the lap time (CURR) and the race position are reprinted every frame by 5A8E. The original prints only what changed and copies the rows
+  from one page to the other; the rebuild prints everything each frame. Compared with a screenshot of the original in practice, the text
+  is identical; what differs is the pair of crossed flags at the left (not drawn yet).
+- `9560` is the session, not a property of the view: `draw_cockpit` used to set it to 2, which turned a practice into a race for the
+  rules of the rebuild; it does not any more (the scene reads it to decide which polygons are textured).
+
