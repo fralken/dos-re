@@ -336,3 +336,10 @@ def load_resources(ega, items):
         for plane in range(4):
             ega.planes[plane][TEXTURE_BASE + offset:TEXTURE_BASE + offset + size] = \
                 items[number][plane * size:(plane + 1) * size]
+
+
+def initialise(ega):
+    """The state of the graphics controller that the driver sets at start-up (entry 88h, 0182h):
+    the colour comes from the set/reset registers on all planes, writes replace, all planes."""
+    ega.enable_set_reset, ega.map_mask, ega.bit_mask = 0xF, 0xF, 0xFF
+    ega.function, ega.rotate, ega.write_mode, ega.read_mode, ega.read_map = 0, 0, 0, 0, 0

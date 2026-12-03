@@ -1355,3 +1355,23 @@ checked against the game's screens.
   transform, the clipper with its ~60 cases, 6C0B, the camera and the choice of the lists per
   frame.
 
+## The scene drawn by the rebuild (`indy500/sim/scene.py`), approach B: the game's geometry, its own fill
+- The points are not in the data segment: `[bp+2]` is addressed through SS, so the points (8 bytes:
+  cache, x, y, z; and the sprites' scale tables) live in the STACK segment (25A5h, image at SS:...),
+  while the display lists and the camera are in DS. The point transform of the rebuild matches 62EF in
+  all six points tried in Unicorn (including the camera matrix, whose last element 994Ch is 44D1h,
+  not 4000h: a vertical scale of 1.075).
+- Processors known: 6D6D solid polygons (n + 1 points each), 6DD5 and 6DDE the same, textured when the
+  view `9560` is not 0 or is 2, 6DE7 textured, 6E4F solid with 62C9 (rotation only: the backdrop),
+  6912 and 69E7 polylines (n + 1 points, 69E7 with 62C9), 6B9B a strip of quads that share an edge
+  (a pointer to the points, `sub si,4` between quads); 6EB7 (pattern fill), 6F20 (points) and 6C0B
+  (road surface) are not drawn yet.
+- The cockpit scene is the code of 0DD4-0E83 (`draw_in_car`): the section is `954E / 14Ah`, the far
+  lists come from `480Eh` and `4840h` by level (`954E / 7BCh`), the lines from `604Dh`, the near lists
+  from `3ACEh`/`3A92h` and `3C0Ah`/`3BC6h`. The graphics controller must be initialised like the
+  driver does (`gfx_driver.initialise`).
+- Compared with the oracle (the original frame of a live snapshot, run in Unicorn with the same
+  textures): 95.9 % of the pixels of the scene viewport (124 rows) are identical with the rebuilt
+  engine drawing the original lists with its own clipping and edge scan; what is missing from the
+  scene: the cars, the objects 6EB7 and 6F20, the sky disc of driver entry 37h.
+

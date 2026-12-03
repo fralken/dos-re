@@ -1,0 +1,298 @@
+"""The 3D scene of the cockpit view: the display lists of the game, drawn with its own driver routines.
+
+The geometry is the game's: a tree of display lists in the data segment (see docs/indy500/notes.md),
+points of 8 bytes (cache, x, y, z) in the stack segment and the transform of 62EF/62C9 with its exact arithmetic. What is
+NOT a port of the original code is the clipping and the building of the edge tables: the original has
+a table-driven clipper of about 60 cases (70B4); here a polygon is cut against the five planes of the
+view in camera space and its edges are scanned with a simple digital line, then the original fill
+(`gfx_driver.fill_polygon`, `fill_textured`) paints it. The results differ from the original by
+about a pixel at the edges (measured in tests/frame_compare).
+"""
+from indy500.sim import gfx_driver as g
+
+CACHE, X, Y, Z = 0, 2, 4, 6
+CAMERA = (0x9924, 0x9926, 0x9928)
+MATRIX = {"depth": (0x993C, 0x9942, 0x9948), "side": (0x993E, 0x9944, 0x994A),
+          "up": (0x9940, 0x9946, 0x994C)}
+CENTRE_COLUMN, CENTRE_ROW, ROWS, COLUMNS = 0x20, 0x1A, 0x7C, 0x140      # the driver's variables 20h and 1Ah
+EDGE_LEFT, EDGE_RIGHT = 0x2C, 0x124                                    # the tables of the edges (28h, 2Ah)
+LEVEL, SECTION = 0x9562, 0x9560
+SOLID, SOLID_IF_NOT_TV, TEXTURED_IN_CAR, TEXTURED, BACKDROP, PATTERN, POINT = (
+    0x6D6D, 0x6DD5, 0x6DDE, 0x6DE7, 0x6E4F, 0x6EB7, 0x6F20)
+LINES, BACKDROP_LINES, STRIPS = 0x6912, 0x69E7, 0x6B9B
+
+
+def signed(value, bits=16):
+    value &= (1 << bits) - 1
+    return value - (1 << bits) if value >> (bits - 1) else value
+
+
+class Point:
+    """A point seen from the camera: depth (the way it looks), side, up (twice the size of the others)."""
+    def __init__(self, depth, side, up):
+        self.depth, self.side, self.up = depth, side, up
+
+    def outcode(self):
+        """The five bits of 62EF: 10h below, 8 left, 4 above, 2 right, 1 behind."""
+        code = 0
+        z = self.depth
+        if not -z < self.up:
+            code += 0x10
+        if not -z <= self.side:
+            code += 8
+        if not z >= self.up:
+            code += 4
+        if not z > self.side:
+            code += 2
+        if z < 0:
+            code += 1
+        return code
+
+
+class Scene:
+    def __init__(self, ega, m, stack):
+        """`m` is the data segment (the display lists, the camera) and `stack` the stack segment
+        (the points: the original reads `[bp+2]`, which is addressed through SS)."""
+        self.ega, self.m, self.stack = ega, m, stack
+        self.style = g.Style()
+        self.cache = {}
+
+    # --- points ----------------------------------------------------------------------------------
+    def camera_point(self, x, y, z, translate=True):
+        """The transform of 62EF (62C9 when `translate` is false: only the rotation)."""
+        m = self.m
+        if translate:
+            cx = signed(x - m[CAMERA[0]])
+            di = signed(y - m[CAMERA[1]])
+            si = signed(z - m[CAMERA[2]])
+        else:
+            cx, di, si = signed(x), signed(y), signed(z)
+
+        def combine(names, shift):
+            total = sum(signed(m[address]) * value for address, value in zip(MATRIX[names], (cx, di, si)))
+            return signed(total >> shift)
+
+        return Point(combine("depth", 14), combine("side", 14), combine("up", 13))
+
+    def point(self, address, translate=True):
+        key = (address, translate)
+        if key not in self.cache:
+            s = self.stack
+            self.cache[key] = self.camera_point(s[address + X], s[address + Y], s[address + Z], translate)
+        return self.cache[key]
+
+    # --- clipping and projection -----------------------------------------------------------------------
+    PLANES = (lambda p: p.depth - 1, lambda p: p.depth + p.side, lambda p: p.depth - p.side,
+              lambda p: p.depth + p.up, lambda p: p.depth - p.up)
+
+    @classmethod
+    def clip_polygon(cls, points):
+        """Sutherland-Hodgman against the five planes of the view; the new points are floats."""
+        for plane in cls.PLANES:
+            result = []
+            for index, current in enumerate(points):
+                previous = points[index - 1]
+                inside_now, inside_before = plane(current) >= 0, plane(previous) >= 0
+                if inside_now != inside_before:
+                    a, b = plane(previous), plane(current)
+                    t = a / (a - b)
+                    result.append(Point(previous.depth + t * (current.depth - previous.depth),
+                                        previous.side + t * (current.side - previous.side),
+                                        previous.up + t * (current.up - previous.up)))
+                if inside_now:
+                    result.append(current)
+            points = result
+            if not points:
+                break
+        return points
+
+    def project(self, point):
+        m = self.m
+        column = m[CENTRE_COLUMN] + int(point.side * m[CENTRE_COLUMN] / point.depth)
+        row = m[CENTRE_ROW] - int(point.up * m[CENTRE_ROW] / point.depth)
+        return min(max(column, 0), COLUMNS - 1), min(max(row, 0), ROWS - 1)
+
+    # --- polygons ----------------------------------------------------------------------------------
+    def edge_tables(self, vertices):
+        """Fill the tables of the left and right edges for the rows of a polygon; None if it is empty."""
+        low, high = {}, {}
+        for index, (c1, r1) in enumerate(vertices):
+            c0, r0 = vertices[index - 1]
+            steps = abs(r1 - r0)
+            for step in range(steps + 1):
+                row = r0 + (r1 - r0) * step // steps if steps else r0
+                column = c0 + ((c1 - c0) * step + steps // 2) // steps if steps else c0
+                low[row] = min(low.get(row, column), column)
+                high[row] = max(high.get(row, column), column)
+            if not steps:
+                for column in (c0, c1):
+                    low[r0] = min(low.get(r0, column), column)
+                    high[r0] = max(high.get(r0, column), column)
+        if not low:
+            return None
+        m = self.m
+        for row in low:
+            m[EDGE_LEFT + 2 * row], m[EDGE_RIGHT + 2 * row] = low[row], high[row]
+        m[g.FIRST_ROW], m[g.LAST_ROW] = min(low), max(low)
+        m[g.LEFT_TABLE], m[g.RIGHT_TABLE] = EDGE_LEFT, EDGE_RIGHT
+        return True
+
+    def paint(self, addresses, translate, textured):
+        points = [self.point(address, translate) for address in addresses]
+        clipped = self.clip_polygon(points)
+        if len(clipped) < 3 and not (textured is None):
+            pass
+        if not clipped:
+            return
+        vertices = [self.project(point) for point in clipped]
+        if self.edge_tables(vertices):
+            if textured:
+                g.fill_textured(self.ega, self.m, self.style)
+            else:
+                g.fill_polygon(self.ega, self.m)
+
+    def polygons(self, pointer, translate=True, textured=False):
+        """Read `colour|count` and the polygons that follow, as 6D6D and 6DE7 do; return the pointer after."""
+        m = self.m
+        word = m[pointer]
+        pointer += 2
+        count, colour = word & 0xFF, word >> 8
+        if textured:
+            g.set_fill_style(self.ega, m, self.style, word)
+        else:
+            g.set_colour(self.ega, word)
+        for _ in range(count):
+            n = m[pointer]
+            addresses = [m[pointer + 2 + 2 * k] for k in range(n + 1)]
+            pointer += 2 + 2 * (n + 1)
+            self.paint(addresses, translate, textured)
+        return pointer
+
+    def lines(self, pointer, translate):
+        """6912 and 69E7: `colour|count`, then count lines of `n` and n + 1 point addresses."""
+        m = self.m
+        word = m[pointer]
+        pointer += 2
+        g.set_colour(self.ega, word)
+        for _ in range(word & 0xFF):
+            n = m[pointer]
+            addresses = [m[pointer + 2 + 2 * k] for k in range(n + 1)]
+            pointer += 2 + 2 * (n + 1)
+            for first, second in zip(addresses, addresses[1:]):
+                self.segment(first, second, translate)
+
+    def strips(self, pointer):
+        """6B9B: `colour|count` and a pointer to a list of points; every quad shares an edge with the last."""
+        m = self.m
+        word = m[pointer]
+        g.set_colour(self.ega, word)
+        points = m[pointer + 2]
+        for index in range(word & 0xFF):
+            self.paint([m[points + 2 * (2 * index + k)] for k in range(4)], True, False)
+
+    # --- display lists ---------------------------------------------------------------------------------------
+    def draw_object(self, pointer):
+        """`call ax` of 1046: the word at the pointer is the address of the processor."""
+        m = self.m
+        processor, pointer = m[pointer], pointer + 2
+        if processor == SOLID:
+            self.polygons(pointer)
+        elif processor == BACKDROP:
+            self.polygons(pointer, translate=False)
+        elif processor == SOLID_IF_NOT_TV:
+            self.polygons(pointer, textured=m[SECTION] != 0)
+        elif processor == TEXTURED_IN_CAR:
+            self.polygons(pointer, textured=m[SECTION] == 2)
+        elif processor == TEXTURED:
+            self.polygons(pointer, textured=True)
+        elif processor == LINES:
+            self.lines(pointer, True)
+        elif processor == BACKDROP_LINES:
+            self.lines(pointer, False)
+        elif processor == STRIPS:
+            self.strips(pointer)
+        # the pattern fill (6EB7) and the points (6F20) are not drawn yet
+
+    def draw_list(self, pointer):
+        """1046: [n] then n pointers to objects."""
+        m = self.m
+        count = m.data[pointer]
+        for index in range(count):
+            self.draw_object(m[pointer + 1 + 2 * index])
+
+    def draw_levels(self, pointer):
+        """105A: [n] then n pairs (threshold, list): the lists whose threshold is not above the level."""
+        m = self.m
+        count = m.data[pointer]
+        for index in range(count):
+            threshold, target = m[pointer + 1 + 4 * index], m[pointer + 3 + 4 * index]
+            if threshold <= m[LEVEL]:
+                self.draw_list(target)
+
+
+    # --- lines -------------------------------------------------------------------------------------------------
+    def segment(self, first, second, translate=True):
+        """6AFF for one pair of points: a line, cut by the five planes, from the first to the second."""
+        a, b = self.point(first, translate), self.point(second, translate)
+        for plane in self.PLANES:
+            pa, pb = plane(a), plane(b)
+            if pa < 0 and pb < 0:
+                return
+            if pa < 0 or pb < 0:
+                t = pa / (pa - pb)
+                cut = Point(a.depth + t * (b.depth - a.depth), a.side + t * (b.side - a.side),
+                            a.up + t * (b.up - a.up))
+                a, b = (cut, b) if pa < 0 else (a, cut)
+        (c0, r0), (c1, r1) = self.project(a), self.project(b)
+        g.move_to(self.m, r0, c0)
+        g.line_to(self.ega, self.m, r1, c1)
+
+    def polylines(self, pointer, count, colour_word=0):
+        """6AFF: `count` segments, two point addresses each."""
+        g.set_colour(self.ega, colour_word)
+        for index in range(count):
+            self.segment(self.m[pointer + 4 * index], self.m[pointer + 4 * index + 2])
+
+
+# --- the cockpit view (the code of 0DD4-0E83) ---------------------------------------------------------------
+LEVELS_BASE, PROJECTION_LISTS = 0x480E, 0x4840
+SECTION_LENGTH, LOD_LENGTH = 0x14A, 0x7BC
+
+
+def level_of_detail(m, si):
+    """FFF: the two levels from the tables at 0814h and 0878h, by the mode `9568` and the index."""
+    mode = m[0x9568]
+    if mode == 2:
+        m[0x956C] = m[0x956E] = 0x28
+    else:
+        m[0x956C] = m[2 * mode + 4 * si + 0x814]
+        m[0x956E] = m[2 * mode + 4 * si + 0x878]
+
+
+def draw_in_car(scene):
+    """The scene of the in-car view: the far lists by level, the lines, the section and the near lists."""
+    m = scene.m
+    if (m[0x9548] - m[0x9552] + 0x2000) & 0xFFFF >= 0x4000:
+        return
+    section = m[0x954E] // SECTION_LENGTH
+    m[0x9558] = section
+    far = m[0x954E] // LOD_LENGTH
+    if signed(far) <= 4 and signed(m[0x9550]) < 0x12C:
+        far = (far - 5) & 0xFFFF
+    far_index = (far << 1) & 0xFFFF
+    m[0x955A] = far_index
+    level_of_detail(m, far_index)
+    m[LEVEL] = m[0x956C]
+    scene.draw_levels(m[far_index + LEVELS_BASE])
+    index = (section << 1) & 0xFFFF
+    scene.polylines(index * 2 + 0x604D, 5)
+    base = 0x3ACE
+    if signed(index) < 0x3C and signed(m[0x9550]) < 0x12C:
+        base = 0x3A92
+    scene.draw_list(m[(base + index) & 0xFFFF])
+    scene.draw_levels(m[(m[0x955A] + PROJECTION_LISTS) & 0xFFFF])
+    if signed(index) >= 0xE8:
+        index -= 0xF0
+    if signed(index) <= 0x3A:
+        base = 0x3BC6 if signed(m[0x9550]) < 0x12C else 0x3C0A
+        scene.draw_list(m[(base + index) & 0xFFFF])
