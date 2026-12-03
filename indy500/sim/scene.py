@@ -22,6 +22,7 @@ LEVEL, SECTION = 0x9562, 0x9560
 SOLID, SOLID_IF_NOT_TV, TEXTURED_IN_CAR, TEXTURED, BACKDROP, PATTERN, POINT = (
     0x6D6D, 0x6DD5, 0x6DDE, 0x6DE7, 0x6E4F, 0x6EB7, 0x6F20)
 LINES, BACKDROP_LINES, STRIPS = 0x6912, 0x69E7, 0x6B9B
+DASHES, DEFER_OBJECT, DEFER_LIST, NOTHING = 0x6ABC, 0x8329, 0x8367, 0xCDF2
 
 
 def signed(value, bits=16):
@@ -58,6 +59,8 @@ class Scene:
         self.ega, self.m, self.stack = ega, m, stack
         self.style = g.Style()
         self.cache = {}
+        self.slots = {}                       # objects the game draws later (8329), by slot 0, 2, 4
+        self.deferred = []                    # lists it draws later (8367)
 
     # --- points ----------------------------------------------------------------------------------
     def camera_point(self, x, y, z, translate=True):
@@ -139,7 +142,7 @@ class Scene:
         m[g.LEFT_TABLE], m[g.RIGHT_TABLE] = EDGE_LEFT, EDGE_RIGHT
         return True
 
-    def paint(self, addresses, translate, textured):
+    def paint(self, addresses, translate, textured, fill=None):
         points = [self.point(address, translate) for address in addresses]
         clipped = self.clip_polygon(points)
         if len(clipped) < 3 and not (textured is None):
@@ -148,12 +151,14 @@ class Scene:
             return
         vertices = [self.project(point) for point in clipped]
         if self.edge_tables(vertices):
-            if textured:
+            if fill:
+                fill(self.ega, self.m)
+            elif textured:
                 g.fill_textured(self.ega, self.m, self.style)
             else:
                 g.fill_polygon(self.ega, self.m)
 
-    def polygons(self, pointer, translate=True, textured=False):
+    def polygons(self, pointer, translate=True, textured=False, fill=None):
         """Read `colour|count` and the polygons that follow, as 6D6D and 6DE7 do; return the pointer after."""
         m = self.m
         word = m[pointer]
@@ -167,7 +172,7 @@ class Scene:
             n = m[pointer]
             addresses = [m[pointer + 2 + 2 * k] for k in range(n + 1)]
             pointer += 2 + 2 * (n + 1)
-            self.paint(addresses, translate, textured)
+            self.paint(addresses, translate, textured, fill)
         return pointer
 
     def lines(self, pointer, translate):
@@ -182,6 +187,46 @@ class Scene:
             pointer += 2 + 2 * (n + 1)
             for first, second in zip(addresses, addresses[1:]):
                 self.segment(first, second, translate)
+
+    def dashes(self, pointer):
+        """6ABC: a window on a long array of lines (the dashes of the road): the part around the section."""
+        m = self.m
+        first = (m[0x9558] - m[pointer]) & 0xFFFF
+        step = signed(m.data[pointer + 6], 8)
+        start = (signed(first & 0xFF, 8) * step + pointer + 0xA) & 0xFFFF
+        low = start
+        if m.data[0x957C] & 1:
+            low = (start - m[pointer + 4]) & 0xFFFF
+        end = (start + m[pointer + 4]) & 0xFFFF
+        if end > m[pointer + 2]:
+            end = m[pointer + 2]
+        array_start = (pointer + 0xA) & 0xFFFF
+        if array_start > low:
+            low = array_start
+        span = (end - low) & 0xFFFF
+        if end <= low or not span:
+            return
+        count = (span // m.data[pointer + 7]) & 0xFF
+        colour = m.data[pointer + 9]
+        g.set_colour(self.ega, colour << 8)
+        for _ in range(count):
+            n = m[low]
+            addresses = [m[low + 2 + 2 * k] for k in range(n + 1)]
+            low += 2 + 2 * (n + 1)
+            for first_point, second_point in zip(addresses, addresses[1:]):
+                self.segment(first_point, second_point, True)
+
+    def run_slot(self, slot):
+        """8331, 8343, 8355: draw the object registered in a slot, once."""
+        pointer = self.slots.pop(slot, 0)
+        if pointer:
+            self.draw_object(pointer)
+
+    def run_deferred(self):
+        """8377: draw the lists registered with 8367."""
+        pending, self.deferred = self.deferred, []
+        for pointer in pending:
+            self.draw_list(pointer)
 
     def strips(self, pointer):
         """6B9B: `colour|count` and a pointer to a list of points; every quad shares an edge with the last."""
@@ -213,7 +258,15 @@ class Scene:
             self.lines(pointer, False)
         elif processor == STRIPS:
             self.strips(pointer)
-        # the pattern fill (6EB7) and the points (6F20) are not drawn yet
+        elif processor == PATTERN:
+            self.polygons(pointer, fill=g.fill_pattern)
+        elif processor == DASHES:
+            self.dashes(pointer)
+        elif processor == DEFER_OBJECT:
+            self.slots[m[pointer]] = pointer + 2
+        elif processor == DEFER_LIST:
+            self.deferred.append(m[pointer])
+        # the points (6F20) are not drawn yet
 
     def draw_list(self, pointer):
         """1046: [n] then n pointers to objects."""
@@ -477,13 +530,98 @@ def car_sprite(m, directory, entry):
     return directory[index], colours, point.column, point.row, mirror, scales
 
 
-def draw_cars(scene, directory, code, stack_bytes):
-    """The other cars of the cockpit view, from the farthest to the nearest, over the scene."""
+START_ZONE, SECOND_ZONE, FIRST_LATERAL = 0x100E, 0x9074, 0x12C0
+FAR_LATERAL, PIT_ALONG = 0x91AA, 0x2008
+NEAR_DISTANCE = 0xC8
+
+
+def car_zone(entry):
+    return entry[2], signed(entry[3])
+
+
+def always(entry):
+    return True
+
+
+def predicate(name):
+    """The conditions 81D6-82C7 that choose which cars to draw at a step of the order."""
+    def lateral_low(entry):
+        return car_zone(entry)[1] < FIRST_LATERAL
+    table = {
+        "81D6": lambda e: lateral_low(e) and e[2] < START_ZONE,
+        "81EE": lateral_low,
+        "8202": lambda e: lateral_low(e) and START_ZONE <= e[2] < SECOND_ZONE,
+        "8223": lateral_low,
+        "8255": lambda e: lateral_low(e) and SECOND_ZONE < e[2],
+        "826E": lambda e: not lateral_low(e),
+        "82A0": lambda e: e[2] < START_ZONE,
+        "82AF": lambda e: START_ZONE <= e[2] < SECOND_ZONE,
+        "82C7": lambda e: SECOND_ZONE < e[2],
+        "81CB": always,
+    }
+    return table[name]
+
+
+def sort_cars(m, entries):
+    """801F-80E9: the cars farther than C8h (ahead or behind) in one group, the near ones in the other,
+    the near ones with the farthest first by the distance plus half the lateral difference."""
+    far, near = [], []
+    for entry in entries:
+        d = signed(entry[0])
+        (far if d > NEAR_DISTANCE or d < -NEAR_DISTANCE else near).append(entry)
+    def key(entry):
+        lateral = (signed(entry[3]) >> 4) - signed(m[0x9550])
+        return abs(signed(entry[0])) + (abs(lateral) >> 1)
+    near.sort(key=key, reverse=True)
+    return far, near
+
+
+def draw_sections_and_cars(scene, directory, code, stack_bytes):
+    """801F-81CB: the deferred parts of the scene and the cars, in the order the game uses by the
+    position along the lap (`954E`) and the lateral position (`9550`)."""
     m = scene.m
-    sprites = []
-    for entry in visible_cars(m):
-        sprite = car_sprite(m, directory, entry)
-        if sprite:
-            sprites.append((entry[0], sprite))
-    for _, (groups, colours, column, row, mirror, scales) in sorted(sprites, key=lambda s: -abs(signed(s[0]))):
-        g.draw_far_shape(scene.ega, code, stack_bytes, groups, colours, column & 0xFFFF, mirror, scales, row & 0xFFFF)
+    far, near = sort_cars(m, visible_cars(m))
+    along, lateral = m[0x954E], signed(m[0x9550])
+
+    def cars(name):
+        condition = predicate(name)
+        for group in (far, near):
+            for entry in list(group):
+                if condition(entry):
+                    group.remove(entry)
+                    sprite = car_sprite(m, directory, entry)
+                    if sprite:
+                        groups, colours, column, row, mirror, scales = sprite
+                        g.draw_far_shape(scene.ega, code, stack_bytes, groups, colours,
+                                         column & 0xFFFF, mirror, scales, row & 0xFFFF)
+
+    first, second, third, lists = (lambda: scene.run_slot(0), lambda: scene.run_slot(2),
+                                   lambda: scene.run_slot(4), scene.run_deferred)
+    if along >= 0x26AC:
+        order = [lists, third, second, first, "81CB"]
+    elif lateral >= 0x12C:
+        if along < 0xB04:
+            order = ["81D6", first, "81EE", third, lists, second, "81CB"]
+        elif along < 0x254E:
+            order = ["8202", first, "8223"] + ([third] if along < PIT_ALONG else []) + [lists, third, second, "81CB"]
+        else:
+            order = ["8255", first, lists, third, second, "81CB"]
+    else:
+        order = ["826E"]
+        if along < 0xB04:
+            order += [second, third, lists, "82A0", first, "81CB"]
+        elif along < 0x254E:
+            order += ["82AF", second]
+            if lateral < 0xE6:
+                order += ([third] if along < PIT_ALONG else []) + [lists, third, first, "81CB"]
+            else:
+                order += [first, "81CB"] + ([third] if along < PIT_ALONG else []) + [lists, third]
+        else:
+            order += [second, lists, third, "82C7", first, "81CB"]
+    for step in order:
+        if isinstance(step, str):
+            cars(step)
+        else:
+            step()
+    for entries in (far, near):                  # whatever is left (the game draws it at the next frame)
+        entries.clear()

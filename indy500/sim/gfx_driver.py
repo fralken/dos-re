@@ -343,3 +343,63 @@ def initialise(ega):
     the colour comes from the set/reset registers on all planes, writes replace, all planes."""
     ega.enable_set_reset, ega.map_mask, ega.bit_mask = 0xF, 0xF, 0xFF
     ega.function, ega.rotate, ega.write_mode, ega.read_mode, ega.read_map = 0, 0, 0, 0, 0
+
+
+def fill_pattern(ega, m):
+    """Entries 40h and 43h (E6E): fill the rows between the edge tables with the current colour on a
+    checkerboard (AAh on the even rows, 55h on the odd): the pixels of the pattern only."""
+    rows = (m[LAST_ROW] - m[FIRST_ROW]) & 0xFFFF
+    if rows & 0x8000:
+        return
+    rows += 1
+    first = m[FIRST_ROW]
+    left, right = m[LEFT_TABLE] + 2 * first, m[RIGHT_TABLE] + 2 * first
+    base = (first * ROW_BYTES + ORIGIN) & 0xFFFF
+    pattern = 0xAA if not first & 1 else 0x55
+    for _ in range(rows):
+        a, b = m[left], m[right]
+        left, right = left + 2, right + 2
+        if a > b:
+            a, b = b, a
+        left_mask, right_mask = LEFT_MASKS[a & 7] & pattern, RIGHT_MASKS[b & 7] & pattern
+        di = (base + ((a >> 3) & 0xFF)) & 0xFFFF
+        count = ((b >> 3) - (a >> 3)) & 0xFF
+        if count == 0:
+            _mask_register(ega, left_mask & right_mask)
+            _paint(ega, di)
+        else:
+            _mask_register(ega, left_mask)
+            _paint(ega, di)
+            di += 1
+            count -= 1
+            if count:
+                _mask_register(ega, pattern)
+                for _ in range(count):
+                    _paint(ega, di & 0xFFFF)
+                    di += 1
+            _mask_register(ega, right_mask)
+            _paint(ega, di & 0xFFFF)
+        base = (base + ROW_BYTES) & 0xFFFF
+        pattern ^= 0xFF
+
+
+# --- the dashboard and the hood (entries 52h, 55h and 4Fh) ---------------------------------------------------
+DASHBOARD_OFFSET, TV_BAND_OFFSET = 0x043A, 0x0C5A         # where load_resources puts items 9 and 11
+SCREEN_COPY, SCREEN_COPY_BYTES = 0x1720, 0x820            # the last 52 rows of the page
+HOOD = ((0x73, 0x00), (0x65, 0x4E), (0x5D, 0x91), (0x5D, 0xAF), (0x65, 0xF1), (0x73, 0x13F))     # (row, column)
+
+
+def blit_picture(ega, offset, page=0):
+    """Entries 52h (the dashboard) and 55h (the band of the TV view): copy a picture of the off-screen
+    planes to the last 52 rows of the page."""
+    for plane in ega.planes:
+        source = TEXTURE_BASE + offset
+        plane[page + SCREEN_COPY:page + SCREEN_COPY + SCREEN_COPY_BYTES] = plane[source:source + SCREEN_COPY_BYTES]
+
+
+def draw_hood(ega, m):
+    """The white line of the bonnet that entry 4Fh draws at the end of the cockpit view (14A2-14DB)."""
+    set_colour(ega, 0x0F00)
+    move_to(m, *HOOD[0])
+    for row, column in HOOD[1:]:
+        line_to(ega, m, row, column)

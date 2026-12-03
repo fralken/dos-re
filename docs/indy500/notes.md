@@ -1402,3 +1402,24 @@ checked against the game's screens.
   and 92.2 % of the pixels of the viewport; missing from my render: the lines and shapes of the
   bonnet and the wheels (the deferred lists) and what 6EB7, 6F20 and 6C0B draw.
 
+## The rest of the cockpit scene (`scene.py`, `gfx_driver.py`), status `hypothesized`
+- More processors: 6EB7 polygons with the pattern fill (driver 40h/43h, `fill_pattern`: the current
+  colour on a checkerboard, AAh on the even rows and 55h on the odd, identical to the original in
+  150 cases), 6ABC a window of dashes (the dashes of the road: a base section, a limit, a window, a step
+  per section, a divisor and a colour in its parameters, then the polylines of 6912), 8329 and 8367 which only
+  register things to draw later (an object in one of three slots, or a list), CDF2 which does nothing.
+- The order of 801F-81CB is rebuilt (`draw_sections_and_cars`): the cars of the list of 7F8B are
+  split in the far ones (more than C8h ahead or behind) and the near ones (sorted farthest first by the
+  distance plus half the lateral difference to the player); then, by the position along the lap
+  `954E` and the lateral position `9550`, a fixed sequence of the three slots, the deferred lists and
+  the cars chosen by the conditions 81D6-82C7 (by lateral position and zone of the lap: 100Eh, 9074h,
+  91AAh, 2008h). The cars that are not drawn in a frame are drawn at the next one by the game.
+- The end of the frame: entry 4Fh draws the line of the bonnet (a polyline of 6 points in white, rows
+  and columns in `gfx_driver.HOOD`) and two lamps; 52h copies the dashboard (the picture loaded at
+  043Ah of the off-screen planes) to the last 52 rows of the page (offset 1720h) and 55h the band of the
+  TV view; 6Dh and 70h draw small parts of the gauges.
+- Compared with the oracle: 97.0 % and 96.3 % of the pixels of the viewport (and the point transform
+  of 62EF/62C9 identical to the original in 1500 random cases and cameras, `test_scene_points.py`, the
+  projection within a pixel). Missing: the status line, the needles and the lamps, the wheels at
+  the sides of the dashboard (blits of 427C), the objects 6F20 (points) and 6C0B, the sky disc 37h.
+

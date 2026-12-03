@@ -3,7 +3,8 @@
 Usage: uv run --python 3.13 --with unicorn==2.1.4 python -m indy500.tests.test_gfx_fill [cases]
 
 Random edge tables, random rows, random video memory and random graphics controller state (colour,
-logical operation): the four planes must be identical after each fill.
+logical operation): the four planes must be identical after each fill, solid (28h) or with the
+checkerboard (40h).
 """
 import collections
 import random
@@ -16,6 +17,7 @@ from indy500.tests.gfx import Driver
 
 LEFT, RIGHT, PAGE = 0x1000, 0x1400, 0xA000
 ENTRY = 0xA3A
+PATTERN_ENTRY = 0xE6E
 
 
 def main():
@@ -43,7 +45,8 @@ def main():
         driver.write(g.FIRST_ROW, struct.pack("<HHHH", first, last & 0xFFFF, LEFT, RIGHT))
         driver.write(LEFT, struct.pack("<200H", *left))
         driver.write(RIGHT, struct.pack("<200H", *right))
-        if not driver.call(ENTRY):
+        pattern = rng.random() < 0.4
+        if not driver.call(PATTERN_ENTRY if pattern else ENTRY):
             sys.exit(f"case {case}: the original did not return")
         expected = [bytes(p) for p in ega.planes]
         for plane, data in zip(ega.planes, planes):                      # the rebuild, from the same start
@@ -54,12 +57,13 @@ def main():
         m[g.LEFT_TABLE], m[g.RIGHT_TABLE] = LEFT, RIGHT
         for index in range(200):
             m[LEFT + 2 * index], m[RIGHT + 2 * index] = left[index], right[index]
-        g.fill_polygon(ega, m)
+        (g.fill_pattern if pattern else g.fill_polygon)(ega, m)
         for number in range(4):
             if bytes(ega.planes[number]) != expected[number]:
                 where = [i for i in range(0x10000) if ega.planes[number][i] != expected[number][i]]
                 sys.exit(f"case {case}: plane {number} differs at {[hex(i) for i in where[:8]]}")
         seen["identical"] += 1
+        seen["pattern" if pattern else "solid"] += 1
         seen["rows"] += max(0, last - first + 1)
     print(f"{cases} cases: {dict(seen)}")
 
