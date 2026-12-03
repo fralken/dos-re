@@ -1231,3 +1231,30 @@ checked against the game's screens.
 - `python3 -m indy500.app.viewer` browses them (Left/Right, Tab, P palette); `--sheet` writes a
   contact sheet.
 
+## The frames seen in play and the first attempts at the scene (status `hypothesized`)
+- 107 screenshots of a session (title, credits, TV view in the demo, the quiz with a photograph of
+  INDY.1 18-32, the menu, the pit, the cockpit view in practice and race, the replay with the
+  cameras IN CAR, BEHIND, TV, SKY, TRACK and CRASH) show the mode 0Dh screen: a status line of 12
+  rows, the scene of about 130 rows, the dashboard below. The scene is filled flat areas (sky,
+  track, grass, white and yellow lines), crowd textures of dots on the grandstands and the car
+  sprites of `shapes.py`; the "SPEEDWAY INDY CAM" band of the TV view is INDY.2 item 11 and the
+  dashboard of the cockpit (MAP, RPM x1000, temperature, oil and fuel lamps) is the round style of
+  INDY.2 item 9. The palette in play is palette 1 of `palette.py` (the sky is entry 11).
+- The point transform 63EC (called only from 6F2B) subtracts the camera (`9924`, `9926`, `9928`),
+  turns with the matrix `993C`-`994C` and projects: x = centre + X * factor / depth with the centre
+  and factors in the driver variables 1Ah, 1Eh and 20h.
+- Correction of an earlier guess: 6AFF (called once a frame from 0E38, the main loop) is not the
+  scene. It draws the dashboard: the pieces of the gauges and the needles, from a table at 604Dh
+  (5 elements), and 70B4 (called 12 times from 6B00-6F12, recursive) is the line routine that
+  those needles use. The scene is somewhere else; the main loop at 0CAB-0FFC calls, in this
+  order, 0FFF and 105A/107B/10A6 (strips of the horizon from tables at 47AAh and 480Eh), 6AFF (the
+  dashboard), 801F or 8391 (the other cars) and C88D, 9FC5 and A046.
+- `indy500/tests/ega.py` models the planar video memory (map mask, set/reset, bit mask, latches,
+  write modes 0-3) for a Unicorn machine. With it a memory snapshot taken live at 6AFF (640 KB
+  and the registers, `work/indy500/snapshot.py`) runs the original drawing code to the
+  return in 1465 instructions and 34 video writes: it works, but a longer run waits for timer
+  ticks and interrupts that are not emulated.
+- Live sessions: setting a breakpoint on a routine that runs many times a frame (70B4) stalled
+  the MCP server of Spice86 and froze the game; use routines called once a frame (6AFF) and
+  release the emulator at once afterwards.
+
