@@ -8,6 +8,9 @@ view in camera space and its edges are scanned with a simple digital line, then 
 (`gfx_driver.fill_polygon`, `fill_textured`) paints it. The results differ from the original by
 about a pixel at the edges (measured in tests/frame_compare).
 """
+import struct
+
+from indy500.sim import gamefiles
 from indy500.sim import gfx_driver as g
 from indy500.sim import plane
 from indy500.sim.behaviour import distance
@@ -320,8 +323,8 @@ def level_of_detail(m, si):
     if mode == 2:
         m[0x956C] = m[0x956E] = 0x28
     else:
-        m[0x956C] = m[2 * mode + 4 * si + 0x814]
-        m[0x956E] = m[2 * mode + 4 * si + 0x878]
+        m[0x956C] = m[(2 * mode + 4 * si + 0x814) & 0xFFFF]
+        m[0x956E] = m[(2 * mode + 4 * si + 0x878) & 0xFFFF]
 
 
 def draw_in_car(scene):
@@ -338,7 +341,7 @@ def draw_in_car(scene):
     m[0x955A] = far_index
     level_of_detail(m, far_index)
     m[LEVEL] = m[0x956C]
-    scene.draw_levels(m[far_index + LEVELS_BASE])
+    scene.draw_levels(m[(far_index + LEVELS_BASE) & 0xFFFF])
     index = (section << 1) & 0xFFFF
     scene.polylines(index * 2 + 0x604D, 5)
     base = 0x3ACE
@@ -625,3 +628,52 @@ def draw_sections_and_cars(scene, directory, code, stack_bytes):
             step()
     for entries in (far, near):                  # whatever is left (the game draws it at the next frame)
         entries.clear()
+
+
+# --- the camera of the player's car and the frame of the cockpit view -------------------------------------------
+STACK_SEGMENT, LOAD_SEGMENT = 0x25A5, 0x17D
+
+
+def stack_segment():
+    """The stack segment of the game (the points of the scene live there), from the executable."""
+    image = gamefiles.read("INDYU.EXE")
+    header = struct.unpack_from("<H", image, 8)[0] * 16
+    start = header + (STACK_SEGMENT - LOAD_SEGMENT) * 16
+    return image[start:start + 0x10000].ljust(0x10000, b"\0")
+
+
+def camera_record(m):
+    """3030-3148 (the part for play): the record of the camera at 9586-9596 from the car, and the
+    first words of the block 9540 that the frame uses (copied from it by the game at 0CC9)."""
+    along, lateral = m[0x9592], m[0x9594]
+    x, y, height, direction = m[0x95F9], m[0x95FC], m[0x95C8], m[0x95CA]
+    heading = m[0x9606]
+    cosine, sine = sine_cosine(m, (heading - direction) & 0xFFFF)
+    sine = signed(-sine)
+    across, slope = signed(m[0x95CE]), signed(m[0x95CC])
+    roll = (product(across, cosine) + product(-slope, sine) + signed(m[0x960E])) & 0xFFFF
+    pitch = (product(slope, cosine) + product(across, sine) + signed(m[0x960C])) & 0xFFFF
+    record = {0x9586: x, 0x9588: y, 0x958A: height, 0x958C: heading, 0x958E: pitch, 0x9590: roll,
+              0x9592: along, 0x9594: lateral, 0x9596: direction}
+    for address, value in record.items():
+        m[address] = value
+        m[address - 0x44] = value               # the block 9540 as the frame copies it
+    return record
+
+
+def draw_cockpit(scene, directory, code, stack_bytes):
+    """The scene of the cockpit view from the state of the car: the camera, the backdrop, the lists, the
+    cars. The dashboard and the bonnet are drawn by the caller (they are not part of the scene)."""
+    m = scene.m
+    camera_record(m)
+    m[SECTION], m[0x9568], m.data[0x957C] = 2, 2, 0              # the view of the car, the levels of detail
+    m[0x954E], m[0x9550], m[0x9552] = m[0x9592], m[0x9594], m[0x9596]
+    scene.cache.clear()
+    scene.slots.clear()
+    scene.deferred.clear()
+    set_camera(m, m[0x9542], m[0x9544], (m[0x9546] + m[0x9570]) & 0xFFFF, m[0x9548],
+               (m[0x954A] - m[0x9574]) & 0xFFFF, m[0x954C])
+    for backdrop in (0x6011, 0x5FED):
+        scene.draw_object(backdrop)
+    draw_in_car(scene)
+    draw_sections_and_cars(scene, directory, code, stack_bytes)

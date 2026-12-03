@@ -1423,3 +1423,19 @@ checked against the game's screens.
   projection within a pixel). Missing: the status line, the needles and the lamps, the wheels at
   the sides of the dashboard (blits of 427C), the objects 6F20 (points) and 6C0B, the sky disc 37h.
 
+## The camera of the car and the cockpit in the driving program (`scene.camera_record`, `app/cockpit.py`)
+- The record of the camera at 9586-9596 for play (3030-3148) is: position x, y (`95F9`, `95FC`), height
+  `95C8`, heading `9606`, pitch `958E` = slope along * cos + slope across * sin + body shake `960C` (cos and
+  sin of the heading minus the direction of the track `95CA`), roll `9590` the same with the other
+  slope and `960E`, then along `9592`, lateral `9594` and the direction of the track. The frame
+  copies it to 9540 (`camera_record` writes both) and `draw_cockpit` takes the camera from there
+  (`9570` and `9574` shift the eye, 0 in this view). The pitch and the roll are identical to the original
+  in 1500 random cases (`test_camera_record.py`).
+- The driver's variables in the data segment (the size of the view, the edge tables, the offsets of
+  the textures, mode 0Dh) are put by `gfx_driver.initialise_memory`; the offset of the textures
+  grows by 13 (modulo 64) every frame, which makes the crowd shimmer.
+- `indy500/app/cockpit.py` draws a frame in about 20 ms (the whole view with the video model in Python)
+  and 40 ms with the window; the key V of `drive.py` shows it in place of the view from above. What
+  the view lacks: the status line, the needles, the lamps and the wheels at the sides of the
+  dashboard, the sky disc, the TV and the other cameras.
+

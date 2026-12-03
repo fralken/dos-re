@@ -403,3 +403,23 @@ def draw_hood(ega, m):
     move_to(m, *HOOD[0])
     for row, column in HOOD[1:]:
         line_to(ega, m, row, column)
+
+
+VIEW_VARIABLES = {0x18: 0x7C, 0x1A: 0x3E, 0x1C: 0x7B, 0x1E: 0x140, 0x20: 0xA0, 0x22: 0x13F,
+                  0x28: 0x2C, 0x2A: 0x124, 0x12: 0xA200, 0x14: 0xA000, 0x16: 0xA200,
+                  0x230: 0, 0x232: 0, 0x234: 0x168, 0x236: 0x2D0}
+TEXTURE_STEP, TEXTURE_PERIOD = 13, 0x3F
+
+
+def initialise_memory(m):
+    """The variables that the driver sets in the data segment at start-up (0189-01E9): the size of the
+    view (320 columns, 124 rows, the centre and the factors of the projection), the edge tables and
+    the offsets of the three textures; and the video mode 0Dh."""
+    for address, value in VIEW_VARIABLES.items():
+        m[address] = value
+    m.data[0x264] = 0x0D
+
+
+def advance_texture(m):
+    """The crowd shimmers: the driver moves the offset of the textures by 13 bytes, modulo 64, a frame."""
+    m[0x230] = (m[0x230] + TEXTURE_STEP) & TEXTURE_PERIOD

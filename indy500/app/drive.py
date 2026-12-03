@@ -11,7 +11,7 @@ docs/indy500/notes.md).
 Keys:  arrows or A/D steer, Up/W/N throttle, Space/B/S brake, Down/X reverse (pedals at
        rest), C hold speed, T practice from the pit, Q qualifying, R start the session
        again, P practice standing on the main straight, G damage on/off, PageUp/PageDown
-       zoom, Esc quit.
+       zoom, V the view from the cockpit (the scene of the game, 320x200), Esc quit.
 Sessions: as in the game. E starts a race with the 32 other cars; L chooses its length: 10,
        30 (yellow flags), 60 or 200 laps (yellow flags and damage). Practice starts in the
        pit box with cold tyres and no damage; qualifying starts moving before the line, with
@@ -40,6 +40,7 @@ from indy500.sim import rules
 from indy500.sim import special
 from indy500.sim import boot, car_sound, gamefiles
 from indy500.app import audio
+from indy500.app.cockpit import Cockpit
 from indy500.app.adlib import AdlibDriver
 from random import Random
 from indy500.sim import track as k
@@ -269,6 +270,7 @@ class View:
         self.root.bind("<KeyRelease>", self.release)
         self.root.bind("<FocusOut>", lambda event: self.keys.clear())
         self.audio = audio.AudioOutput(car)
+        self.cockpit, self.view_cockpit = None, False
         if self.audio.available and not no_sound:
             car.driver = AdlibDriver()
             car.reset()                         # starts the car sounds
@@ -298,6 +300,11 @@ class View:
             self.keys[name] = SCANCODES[name]
         elif name == "escape":
             self.quit()
+        elif name == "v":
+            self.view_cockpit = not self.view_cockpit
+            self.canvas.itemconfigure("world", state="hidden" if self.view_cockpit else "normal")
+            self.canvas.delete("cockpit")
+            self.draw()
         elif name == "m":
             self.audio.muted = not self.audio.muted
             self.car.say("sound off" if self.audio.muted else "sound on", 2)
@@ -424,7 +431,25 @@ class View:
                                              fill="#1b1b1b", outline="", tags="panel")
         self.canvas.tag_lower(shade, shown)
 
+    def draw_cockpit(self):
+        """The view from the car: the scene of the game at 320x200, three times larger."""
+        canvas = self.canvas
+        if self.cockpit is None:
+            self.cockpit = Cockpit()
+        self.cockpit.render(self.car.m)
+        image = tkinter.PhotoImage(data=self.cockpit.ppm()).zoom(3)
+        self.cockpit_image = image                       # keep a reference
+        width, height = canvas.winfo_width(), canvas.winfo_height()
+        canvas.delete("cockpit", "car", "panel")
+        canvas.create_image(width / 2, height / 2, image=image, tags="cockpit")
+        text = self.car.error or (self.car.message if self.car.steps < self.car.message_until else "")
+        canvas.create_text(width / 2, 24, text=text, fill="yellow", font=("sans", 16, "bold"), tags="panel")
+        canvas.create_text(width / 2, height - 6, anchor="s", fill="white", font=("sans", 9), tags="panel",
+                           text="V top view · arrows drive · Space brake · R restart · Esc quit")
+
     def draw(self):
+        if self.view_cockpit:
+            return self.draw_cockpit()
         canvas, m = self.canvas, self.car.m
         width, height = canvas.winfo_width(), canvas.winfo_height()
         x, y = signed(m[w.X]), signed(m[w.Y])
@@ -464,7 +489,7 @@ class View:
                            text="arrows drive · Space brake · C hold · R restart · P straight\n"
                                 f"T practice · Q qualify · E race {self.car.laps} laps · "
                                 "L race length (10, 30, 60, 200)\n"
-                                "F3-F10 setup · 1-9 boost · G damage · M sound · PgUp/PgDn zoom · Esc quit")
+                                "F3-F10 setup · 1-9 boost · G damage · M sound · V cockpit · PgUp/PgDn zoom · Esc quit")
 
     def tick(self):
         now = time.monotonic()
