@@ -11,7 +11,8 @@ docs/indy500/notes.md).
 Keys:  arrows or A/D steer, Up/W/N throttle, Space/B/S brake, Down/X reverse (pedals at
        rest), C hold speed, T practice from the pit, Q qualifying, R start the session
        again, P practice standing on the main straight, G damage on/off, PageUp/PageDown
-       zoom, V the view from the cockpit (the scene of the game, 320x200), Esc quit.
+       zoom, V the view from the cockpit (the scene of the game, 320x200), K the car (red, blue or
+       yellow: its dashboard and its engine), Esc quit.
 Sessions: as in the game. E starts a race with the 32 other cars; L chooses its length: 10,
        30 (yellow flags), 60 or 200 laps (yellow flags and damage). Practice starts in the
        pit box with cold tyres and no damage; qualifying starts moving before the line, with
@@ -65,6 +66,7 @@ CORNER_MIDDLE = 300                         # a lateral inside the asphalt
 OTHER_BASES = {0x360: 0x9540, 0xA320 - 0x9540: 0x9540}  # logs that start lower, by length
 ALONG_RECORD = 6
 SESSION_NAMES = ("practice", "qualifying", "race")
+CAR_NAMES = ("red", "blue", "yellow")      # the value of 348Ah: the dashboard and the engine
 RACE_LENGTHS = (10, 30, 60, 200)            # laps, as in the game
 
 
@@ -93,6 +95,7 @@ class Car:
     def __init__(self, image):
         self.start = image
         self.m, self.setup, self.session = None, Setup(), s.PRACTICE
+        self.model = None                           # the car, 348Ah; the one of the settings until K chooses
         self.random, self.laps = Random(), 10
         self.driver = self.layer = None            # the sound, once the program wants it
         self.reset()
@@ -103,6 +106,9 @@ class Car:
             self.session = s.PRACTICE
         old, self.m = self.m, w.Memory(self.start)
         m = self.m
+        if self.model is None:
+            self.model = min(m[0x348A], 2)
+        m.data[0x348A] = self.model
         if old is None:
             m[g.BEST_SPEED] = 0
             m.data[g.BEST_TEXT:g.BEST_TEXT + 5] = b"00000"
@@ -309,6 +315,11 @@ class View:
             self.audio.muted = not self.audio.muted
             self.car.say("sound off" if self.audio.muted else "sound on", 2)
             self.draw()
+        elif name == "k":                       # the car: its dashboard in the cockpit and the engine of the sound
+            self.car.model = (self.car.model + 1) % 3
+            self.car.m.data[0x348A] = self.car.model
+            self.car.say(f"car: {CAR_NAMES[self.car.model]}", 3)
+            self.draw()
         elif name == "l":                       # the length of the next race
             lengths = RACE_LENGTHS
             self.car.laps = lengths[(lengths.index(self.car.laps) + 1) % len(lengths)] \
@@ -445,7 +456,7 @@ class View:
         text = self.car.error or (self.car.message if self.car.steps < self.car.message_until else "")
         canvas.create_text(width / 2, 24, text=text, fill="yellow", font=("sans", 16, "bold"), tags="panel")
         canvas.create_text(width / 2, height - 6, anchor="s", fill="white", font=("sans", 9), tags="panel",
-                           text="V top view · arrows drive · Space brake · R restart · Esc quit")
+                           text="V top view · K car · arrows drive · Space brake · R restart · Esc quit")
 
     def draw(self):
         if self.view_cockpit:
