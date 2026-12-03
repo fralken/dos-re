@@ -9,6 +9,8 @@ view in camera space and its edges are scanned with a simple digital line, then 
 about a pixel at the edges (measured in tests/frame_compare).
 """
 from indy500.sim import gfx_driver as g
+from indy500.sim import plane
+from indy500.sim.behaviour import distance
 
 CACHE, X, Y, Z = 0, 2, 4, 6
 CAMERA = (0x9924, 0x9926, 0x9928)
@@ -358,3 +360,130 @@ def set_camera(m, x, y, z, heading, pitch, roll):
         for address in (0x993C, 0x993E, 0x9940, 0x994E, 0x9942, 0x9944, 0x9946, 0x9950, 0x9948,
                         0x994A, 0x994C, 0x9952):
             m[address] = signed(m[address]) >> 1
+
+
+# --- the other cars (7F8B builds the list, 83B3 and 8440 draw one car) -----------------------------------------
+CARS_PREVIOUS, CARS_NEXT, PLAYER = 0x02, 0x00, 0x9A5A
+CAR_ALONG, CAR_LATERAL, CAR_ANGLE, CAR_COLOURS = 0x06, 0x08, 0x0A, 0x19
+CAMERA_HEADING, CAMERA_REFERENCE = 0x9548, 0x9552
+DEPTH_THRESHOLDS, HEADING_THRESHOLDS, SCALE_POINTERS, COLUMN_ANGLES = 0x2527, 0x2553, 0x2513, 0x2B75
+RANGE = 0x7D0
+
+
+def visible_cars(m):
+    """7F8B: the cars ahead (by the list of the previous ones) and behind, as (distance, car, along,
+    lateral, angle), the farthest first in each group, as the game keeps them at A31E."""
+    ahead_limit, behind_limit = (8, 4) if signed(m[CAMERA_HEADING] - m[CAMERA_REFERENCE] + 0x4000) >= 0 else (7, 7)
+    ahead, behind = [], []
+    car = PLAYER
+    while len(ahead) < ahead_limit:
+        car = m[car + CARS_PREVIOUS]
+        if car == PLAYER:
+            break
+        d = distance(m, PLAYER, car)
+        if d >= RANGE:
+            break
+        ahead.append((d, car))
+    car = PLAYER
+    while len(behind) < behind_limit:
+        car = m[car + CARS_NEXT]
+        if car == PLAYER:
+            break
+        d = (distance(m, PLAYER, car) - 1) & 0xFFFF
+        if d < 0xF830:
+            break
+        behind.append((d, car))
+    entries = []
+    for d, car in reversed(ahead):
+        entries.append((d, car, m[car + CAR_ALONG], m[car + CAR_LATERAL], m[car + CAR_ANGLE]))
+    for d, car in reversed(behind):
+        entries.append((d, car, m[car + CAR_ALONG], m[car + CAR_LATERAL], m[car + CAR_ANGLE]))
+    return entries
+
+
+class CarPoint:
+    """The record of 64F3: depth, and the offsets of the sprite from the centre of the view."""
+    def __init__(self, depth, column, row):
+        self.depth, self.column, self.row = depth, column, row
+
+
+def divide_toward_zero(number, divisor):
+    quotient = abs(number) // abs(divisor)
+    return -quotient if (number < 0) != (divisor < 0) else quotient
+
+
+def car_point(m, x, y, z):
+    """64F3: a point of the plane seen from the camera, with the matrix of 994E-9952 for the height;
+    None if it is behind or too far to the side (the car is not in view)."""
+    cx, di, si = signed(x - m[0x9924]), signed(y - m[0x9926]), signed(z - m[0x9928])
+
+    def combine(addresses, shift):
+        total = sum(signed(m[a]) * v for a, v in zip(addresses, (cx, di, si)))
+        return signed(total >> shift)
+
+    side = combine((0x993E, 0x9944, 0x994A), 14)
+    up = combine((0x994E, 0x9950, 0x9952), 13)
+    depth = combine((0x993C, 0x9942, 0x9948), 14)
+    if depth <= 0 or signed(depth << 1) <= abs(side) or signed(depth + 0x3E) <= abs(side):
+        return None
+    column = divide_toward_zero(side * 0xA0, depth)
+    row = -divide_toward_zero(up * 0x3E, depth)
+    if m[0x9922] & 1:
+        depth = signed(depth << 1)
+    return CarPoint(depth, column, row)
+
+
+def car_sprite(m, directory, entry):
+    """83B3 and 8440-8497: what to draw for one car, as (groups, colours, column, row, mirror, scales),
+    or None when the car is not in view."""
+    _, car, along, lateral, angle = entry
+    if signed(lateral) <= signed(0xDCD8):
+        return None
+    colours = m[car + CAR_COLOURS]
+    plane.track_to_plane(m, along, lateral)
+    angle = (angle + m[plane.DIRECTION]) & 0xFFFF
+    point = car_point(m, m[plane.X], m[plane.Y], m[plane.HEIGHT])
+    if point is None or point.depth >= 0xFA0:
+        return None
+    depth = point.depth
+    cx, address = 0, DEPTH_THRESHOLDS
+    while True:                                  # the first threshold not above the depth
+        threshold = signed(m[address])
+        address += 2
+        if threshold <= depth:
+            break
+        cx += 4
+    if cx > 0x50:
+        cx, threshold, depth = 0x50, 0x41, 0x41
+        address -= 2
+    address -= 4
+    upper = (m[address] - threshold) & 0xFFFF
+    fraction = ((0x10 * ((depth - threshold) & 0xFFFF)) // upper if upper else 0) & 0xFE
+    scales = m[SCALE_POINTERS + fraction]
+    correction = signed(m[(COLUMN_ANGLES + 2 * point.column) & 0xFFFF])
+    heading = (((angle - m[CAMERA_HEADING]) & 0xFFFF) >> 6) - correction & 0x3FF
+    mirror = 0
+    if heading >= 0x200:
+        heading = 0x400 - heading
+        mirror = 0xFFFF
+    step, address = 0x3C, HEADING_THRESHOLDS
+    while True:
+        threshold = signed(m[address])
+        address += 2
+        if threshold <= heading:
+            break
+        step -= 4
+    index = (0x10 * cx + step) // 4
+    return directory[index], colours, point.column, point.row, mirror, scales
+
+
+def draw_cars(scene, directory, code, stack_bytes):
+    """The other cars of the cockpit view, from the farthest to the nearest, over the scene."""
+    m = scene.m
+    sprites = []
+    for entry in visible_cars(m):
+        sprite = car_sprite(m, directory, entry)
+        if sprite:
+            sprites.append((entry[0], sprite))
+    for _, (groups, colours, column, row, mirror, scales) in sorted(sprites, key=lambda s: -abs(signed(s[0]))):
+        g.draw_far_shape(scene.ega, code, stack_bytes, groups, colours, column & 0xFFFF, mirror, scales, row & 0xFFFF)

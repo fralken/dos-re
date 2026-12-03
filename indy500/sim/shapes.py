@@ -16,9 +16,9 @@ Two sets, each with a directory that gives where every record starts:
  * far: INDY.2 item 3 (352 offsets of 4 bytes, into item 1 loaded after it at 580h): 16 sizes
    times 22 headings, small drawings of a car seen from above.
  * near: INDY.2 item 2 (336 entries of two words: offset and the number of 16-byte units to add
-   to the segment, into item 0 loaded after it at 540h): two lists of 168 interleaved, 8 sizes
-   times 21 headings, a car seen from behind and from the side as in the cockpit view; the second
-   list differs from the first in details (not understood).
+   to the segment, into item 0 loaded after it at 540h): 21 sizes times 16 headings (the entry is
+   size * 16 + heading), a car seen from behind and from the side as in the cockpit view; the even
+   and the odd headings are the two interleaved lists (`near_records` returns them apart).
 The records of both sets were checked to end exactly where the next one starts.
 """
 import struct
@@ -75,3 +75,14 @@ def pixels(groups, colours=None):
 
 def mirrored(picture):
     return {(-column, row): colour for (column, row), colour in picture.items()}
+
+
+def near_directory():
+    """The 336 records of the near set in the order of the directory, which is how the game indexes
+    them: the size (21 of them, from far to near) times 16 plus the heading (0 to 15, the other half
+    of the headings is the mirror image)."""
+    archive_data = gamefiles.read("INDY.2")
+    directory, data = archive.item(archive_data, 2), archive.item(archive_data, 0)
+    words = struct.unpack(f"<{len(directory) // 2}H", directory)
+    starts = [words[2 * k + 1] * 16 + words[2 * k] - NEAR_BASE for k in range(len(words) // 2)]
+    return [parse_record(data, start)[0] for start in starts]

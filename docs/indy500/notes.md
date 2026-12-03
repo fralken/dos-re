@@ -1375,3 +1375,30 @@ checked against the game's screens.
   engine drawing the original lists with its own clipping and edge scan; what is missing from the
   scene: the cars, the objects 6EB7 and 6F20, the sky disc of driver entry 37h.
 
+## The camera and the other cars of the cockpit view (`scene.py`), status `hypothesized`
+- `607C` (the camera: position, the matrix from three angles through the sine table at DS:0BE6,
+  flags `9922` = -1 and the matrix halved when |pitch| >= 0D48h, the factors 44D1h/5AC7h by the video
+  mode) is rebuilt as `set_camera` and identical to the original in 600 random cases (`test_camera.py`).
+  The arguments are those pushed at 0D5E-0D84: x, y, z = `9542`, `9544`, `9546 + 9570`, heading
+  `9548`, pitch `954A - 9574`, roll `954C`; these are the first words of the block `9540`, copied
+  every frame from `9584` (the record that the physics step builds at 3030-30CA from the plane
+  position of the car, 9414, and the camera shake: not rebuilt yet).
+- The cars: `7F8B` builds at A31E the list of the cars to draw (the cars ahead along the `PREVIOUS`
+  links, up to 8 or 7, while the lap distance is under 7D0h, and behind along the `NEXT` links);
+  an entry is (distance, record, along, lateral, angle). `83B3` and `8440-8497` draw one: the
+  position is the plane position of 9414, the point `64F3` (the matrix of 994E-9952 for the
+  height, visible if the depth is positive and `2 * depth` and `depth + 3E` exceed the side), the
+  size is the bracket of the depth in the thresholds at 2527h (21 of them), the heading the
+  angle minus the camera heading, minus a correction by screen column (2B75h), cut to
+  0-1FFh and mirrored beyond (thresholds at 2553h, 16 headings); the entry of the directory
+  of the near set is `size * 16 + heading` (so the near set is 21 sizes of 16 headings, the
+  two lists of 168 are the even and the odd headings), the scale table pointer from DS:2513h by the
+  interpolation inside the bracket, and the call is entry 49h of the driver with the colours
+  `[car + 19h]`, the column and row offsets of 64F3 and the mirror in DX. Not rebuilt: the order in
+  which the game interleaves the cars with the lists of the section (801F-82D7, 8331-8377: the
+  scene lists that the processors 8329 and 8367 defer), the cars that have just passed the camera
+  (8498-8553) and the far set of the TV views (8553).
+- Compared with the oracle (live snapshots run in Unicorn, the page the original drew on): 95.9 %
+  and 92.2 % of the pixels of the viewport; missing from my render: the lines and shapes of the
+  bonnet and the wheels (the deferred lists) and what 6EB7, 6F20 and 6C0B draw.
+
