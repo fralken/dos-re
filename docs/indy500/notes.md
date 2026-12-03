@@ -1516,3 +1516,13 @@ checked against the game's screens.
   box); the gear, the bars and two lamps (24x28 and 24x13). Unlike the needles, the numbers do not update the old value, so they are redrawn every frame.
   All identical to the original in 500 random cases for the three cars (`test_gauges.py`).
 
+## The car: setup file, engine and dashboard (`sim/car_choice.py`)
+- The garage menu (BE26) loads the default setup of the car, stores the car in `348Ah` and calls 379E. BAE6 takes `car + 3` as the index in the table of file
+  names at 358Bh: DEFSET.2 for the car 0 (the red dashboard), DEFSET.1 for 1 (blue), DEFSET.3 for 2 (yellow); the table starts with SETTING.1-3.
+- 379E sets the constants of the engine, two sets: the red car (`348Ah` = 0) `97A6..97B2` = 470h, 109Ah, 76Ch, 7C2h, 3F60h, 122Ah, 48h and the flags 91h of the
+  player's record (+43h); the blue and the yellow car 352h, 1676h, 9C4h, 5C0h, 29DFh, 1770h, 12h and 11h (the values that the executable has as its initial
+  ones, which is why the rest of the rebuild used only this set). The sound also depends on it (3369: the red engine runs 3/4 of the revolutions).
+- The driving program has the key K for the garage: it starts the session again with the setup and the engine of the next car. The tests of the whole
+  step now generate the states of the three cars with their engine (`tests/generated.py`): 36000 steps of the whole physics step are identical to the original,
+  the red engine included.
+

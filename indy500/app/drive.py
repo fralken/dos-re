@@ -29,6 +29,7 @@ import time
 import tkinter
 from math import cos, pi, sin
 
+from indy500.sim import car_choice
 from indy500.sim import barriers as b
 from indy500.sim.cars import RACE_PLACE
 from indy500.sim import controls as c
@@ -71,8 +72,10 @@ RACE_LENGTHS = (10, 30, 60, 200)            # laps, as in the game
 
 
 def starting_state(settings="DEFSET.1"):
-    """A data segment image with the car set up as a settings file of the game says."""
-    return bytes(boot.initial_memory(gamefiles.read(settings)).data)
+    """A data segment image with the car set up as a settings file of the game says, the car of that file and its engine."""
+    m = boot.initial_memory(gamefiles.read(settings))
+    car_choice.choose(m, car_choice.car_of_file(settings))
+    return bytes(m.data)
 
 
 def c_next():
@@ -100,11 +103,17 @@ class Car:
         self.driver = self.layer = None            # the sound, once the program wants it
         self.reset()
 
-    def reset(self, on_straight=False):
+    def choose(self, model):
+        """The car of the garage: its default setup and engine (`sim/car_choice.py`), and the session starts again."""
+        self.start = starting_state(car_choice.CAR_FILES[model])
+        self.model = model
+        self.reset(fresh=True)
+
+    def reset(self, on_straight=False, fresh=False):
         """Start the current session again; on_straight starts a practice on the straight."""
         if on_straight:
             self.session = s.PRACTICE
-        old, self.m = self.m, w.Memory(self.start)
+        old, self.m = (None if fresh else self.m), w.Memory(self.start)
         m = self.m
         if self.model is None:
             self.model = min(m[0x348A], 2)
@@ -316,9 +325,10 @@ class View:
             self.car.say("sound off" if self.audio.muted else "sound on", 2)
             self.draw()
         elif name == "k":                       # the car: its dashboard in the cockpit and the engine of the sound
-            self.car.model = (self.car.model + 1) % 3
-            self.car.m.data[0x348A] = self.car.model
-            self.car.say(f"car: {CAR_NAMES[self.car.model]}", 3)
+            model = (self.car.model + 1) % 3     # as in the garage: its setup and its engine, a new session
+            self.keys.clear()
+            self.car.choose(model)
+            self.car.say(f"car: {CAR_NAMES[model]}", 3)
             self.draw()
         elif name == "l":                       # the length of the next race
             lengths = RACE_LENGTHS

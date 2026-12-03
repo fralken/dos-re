@@ -7,7 +7,7 @@ from does not matter, only that the two agree on them.
 """
 import random
 
-from indy500.sim import boot, laps, special
+from indy500.sim import boot, car_choice, laps, special
 from indy500.sim import settings as s
 from indy500.sim.field import field_step
 from indy500.sim.gamefiles import read
@@ -29,7 +29,9 @@ def generated_states(count, seed=500):
     """`count` data images of cars in play, the same every time for the same seed."""
     rng = random.Random(seed)
     for _ in range(count):
-        m = boot.initial_memory(read(rng.choice(SETTINGS)))
+        name = rng.choice(SETTINGS)
+        m = boot.initial_memory(read(name))
+        car_choice.choose(m, car_choice.car_of_file(name))      # the car of the file: its number and its engine
         kind = rng.choice((s.PRACTICE, s.QUALIFYING, s.RACE))
         x, y = boot.start_session(m, kind, rng.choice((10, 60)), rng.randrange(0x10000))
         boot.place_car(m, x, y)
