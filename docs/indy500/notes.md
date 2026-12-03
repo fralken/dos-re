@@ -1243,7 +1243,23 @@ checked against the game's screens.
 - The point transform 63EC (called only from 6F2B) subtracts the camera (`9924`, `9926`, `9928`),
   turns with the matrix `993C`-`994C` and projects: x = centre + X * factor / depth with the centre
   and factors in the driver variables 1Ah, 1Eh and 20h.
-- Correction of an earlier guess: 6AFF (called once a frame from 0E38, the main loop) is not the
+- Correction of the correction (a whole frame run in Unicorn, below): the region 6900-6F00, the
+  one 6AFF belongs to, IS the scene. In one whole frame the original makes 299 calls to the video
+  driver, all from 6900-6E00 except a few: entries 1Fh (65), 22h (34), 25h (60), 28h (68), 3Dh (25),
+  46h (32) are the drawing primitives of the scene (polygons, spans, lines), 49h (5) the car
+  sprites from 8400. The 6AFF routine draws the list of elements it is given at 604Dh/6035h
+  (CX = 5 or 0Bh elements): the part I saw in the snapshot (1465 instructions) was the end of a
+  frame. 63EC (transform) and 70B4 (recursive: probably the clipping of a polygon against the screen)
+  are its helpers.
+- The frame oracle: from a snapshot of the memory (taken live at 6AFF), the rest of the frame runs
+  to the wait at 0C0A (the main loop waits for the counter `9584`, which the timer interrupt raises),
+  then one more whole frame with `9584` = 1 and the camera block `9540` copied back to `9584`, the
+  wait for the page flip at gfx 0619 ended by hand (the retrace does it) and the retrace bit
+  of port 3DA toggled. The result, with an empty screen, is the scene of the live frame: sky with
+  the clouds, track, white and yellow lines, the stand as a flat wedge; not drawn in it: the dotted
+  crowd texture of the stands (probably drawn from saved pages), the status line and the dashboard
+  (drawn only when they change). 7187 video writes, 7 plane pages.
+- Earlier guess about 6AFF: 6AFF (called once a frame from 0E38, the main loop) is not the
   scene. It draws the dashboard: the pieces of the gauges and the needles, from a table at 604Dh
   (5 elements), and 70B4 (called 12 times from 6B00-6F12, recursive) is the line routine that
   those needles use. The scene is somewhere else; the main loop at 0CAB-0FFC calls, in this
