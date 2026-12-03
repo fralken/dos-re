@@ -1215,10 +1215,12 @@ checked against the game's screens.
   loads right after the directory (code 7990-7AB0, segments 9990 and 9992). The code that
   chooses the record (8440-8600) takes the angle from a table of thresholds at 2553h and the
   distance from tables at 25CFh and 2575h. All 688 records end exactly where the next one starts.
-- The dashboard (`bitmap.dashboard`, hypothesized): INDY.2 items 8-11 (8320 bytes) are four bit
-  planes of a 320x208 picture of four bands of 52 rows: four versions of the gauges (speed,
-  revolutions, temperature and fuel, boost and oil for another) and, in the last plane, the name
-  of the track, "INDY CAM" and the flags. The order of the planes is a guess.
+- The dashboard pictures (`bitmap.monochrome`, hypothesized): INDY.2 items 8-11 (8320 bytes) are
+  four 1-bit pictures of 320x208, each in four bands of 52 rows: round gauges (speed, revolutions,
+  temperature and fuel), another set of round gauges, flat gauges (oil, boost, speed and
+  revolutions) and the name of the track with "INDY CAM" and the flags. They are NOT the four
+  planes of one picture: overlaid they overlap (the first reading did that, and was wrong). How the
+  game combines them, with which colours, and what the four bands are, is not understood.
 - Still not understood: INDY.2 item 4 (4320 bytes, almost random: entropy 7.6 of 8), 12
   (24584 bytes with a header like a bitmap's but a size that does not fit), 58, 71 (a bitmap with
   a byte too many) and INDY.2 items 13 onward that are bitmaps with a tail not understood.

@@ -46,20 +46,13 @@ def decode(item):
 
 
 DASHBOARD_ITEMS, DASHBOARD_WIDTH, DASHBOARD_ROWS = (8, 9, 10, 11), 40, 208      # INDY.2
+DASHBOARD_BANDS = 4
 
 
-def dashboard(planes):
-    """Rows of 0-15 of the dashboard picture, from the four items of INDY.2 that are its bit planes
-    (320x208, four bands of 52 rows: four versions of the gauges, with the name and the flags
-    in the last plane). Status `hypothesized`: that the planes are in this order, with the
-    least significant bit in the first, is a guess that gives a plausible picture."""
-    rows = []
-    for y in range(DASHBOARD_ROWS):
-        row = []
-        for x in range(DASHBOARD_WIDTH * 8):
-            value = 0
-            for number, plane in enumerate(planes):
-                value |= (plane[y * DASHBOARD_WIDTH + x // 8] >> (7 - x % 8) & 1) << number
-            row.append(value)
-        rows.append(row)
-    return rows
+def monochrome(item):
+    """Rows of 0 and 1 of a 1-bit picture of 320x208: INDY.2 items 8-11. Each is a picture of its
+    own (round gauges, other round gauges, flat gauges, the name and flags), in four bands of 52
+    rows. They are not the planes of one picture: put on top of one another they overlap. How the
+    game combines them and with which colours is not understood."""
+    return [[item[y * DASHBOARD_WIDTH + x // 8] >> (7 - x % 8) & 1
+             for x in range(DASHBOARD_WIDTH * 8)] for y in range(DASHBOARD_ROWS)]
