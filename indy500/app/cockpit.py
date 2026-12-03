@@ -18,8 +18,9 @@ class Cockpit:
         self.ega = Ega()
         gfx_driver.initialise(self.ega)
         data = gamefiles.read("INDY.2")
-        gfx_driver.load_resources(self.ega, {number: archive.item(data, number) for number in (4, 9, 11)})
-        gfx_driver.blit_picture(self.ega, gfx_driver.DASHBOARD_OFFSET)
+        self.items = {number: archive.item(data, number) for number in (4, 8, 9, 10, 11)}
+        self.colour = None
+        self.set_colour(1)
         self.sprites = gfx_driver.load_sprites(data)
         self.state = {}
         self.directory = shapes.near_directory()
@@ -28,13 +29,23 @@ class Cockpit:
         colours = palette.load()[1][2]
         self.colours = [colours[i] if i < 8 else colours[i + 8] for i in range(16)]
 
+    def set_colour(self, colour):
+        """The dashboard of the car (0 red, 1 blue, 2 yellow: INDY.2 items 8-10, and the upper edge 5-7) as the
+        driver loads it when the car is chosen (entry 73h)."""
+        if colour == self.colour:
+            return
+        self.colour = colour
+        gfx_driver.load_resources(self.ega, {4: self.items[4], 9: self.items[8 + colour], 11: self.items[11]})
+        gfx_driver.blit_picture(self.ega, gfx_driver.DASHBOARD_OFFSET)
+
     def render(self, m):
         """Draw the frame of the view of the car in the memory `m`; return the picture (rows of 0-15)."""
+        self.set_colour(min(m[0x348A], 2))               # the car (its gearing, 348Ah, chooses the dashboard)
         gfx_driver.initialise_memory(m)
         gfx_driver.advance_texture(m)
         view = scene.Scene(self.ega, m, self.stack)
         scene.draw_cockpit(view, self.directory, self.code, self.stack.data)
-        gfx_driver.draw_tyres(self.ega, m, self.sprites, self.state)
+        gfx_driver.draw_tyres(self.ega, m, self.sprites, self.state, self.colour)
         gfx_driver.draw_hood(self.ega, m)
 
     def ppm(self, picture=None):

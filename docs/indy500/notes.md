@@ -1451,3 +1451,10 @@ checked against the game's screens.
   the row + 1 the first frame, then 1Ch / 1Dh with the row + 10; then the edge of the dashboard at column 64, row 132.
 - 427C draws a sprite with its transparent colour at a byte column; rows from 148 are not drawn. The rebuild draws pixels
   directly (the original compiles runs and masks); checked by eye against the frame, not against the bytes of the original.
+- The car chooses the dashboard and the edge: `348Ah` (the gearing, 0-2) is the number given to 73h, which loads INDY.2 item
+  8 + k (red analogue dials / blue / yellow with a digital display) and uses the sprite 30 + k (item 5 + k). The cockpit
+  follows `m[348Ah]` (`Cockpit.set_colour`).
+- Not found yet: the turning of the tyres. INDY.2 items 28-45 (18 sprites of 16x24, tread) match the corners of the dashboard at
+  column 0, row 176 (about 70% of the pixels) so they are probably the frames of that animation, but nothing in the main code
+  or the driver loads or draws them (the driver's 427C is only called by 4Fh).
+
