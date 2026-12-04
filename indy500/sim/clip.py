@@ -179,6 +179,23 @@ def _below(m, si, di):                                          # 6807: the plan
     return new
 
 
+def near(m, si, di):                                            # 68A4: the near plane, depth = 0
+    dx = si.depth
+    t = fraction(dx, dx - di.depth)
+    new = Record(0, interpolate(di.side, si.side, t), interpolate(di.up, si.up, t))
+    side, up, code = signed(new.side), signed(new.up), 0
+    if not 0 < up:
+        code += 0x10
+    if 0 > side:
+        code += 8
+    if 0 < up:
+        code += 4
+    if 0 <= side:
+        code += 2
+    new.outcode = code
+    return new
+
+
 # The table of 32 stubs at 0600 (4 bytes each, the outcode of the point being cut is the index): which routine cuts what is outside.
 PLANE_OF = {2: _right, 4: _above, 6: _right, 7: _right, 8: _left, 12: _left, 13: _left, 15: _above, 16: _below, 18: _right, 19: _right,
             23: _right, 24: _left, 25: _left, 27: _below, 29: _left, 31: _right}

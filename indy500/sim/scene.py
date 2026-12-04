@@ -10,7 +10,7 @@ about a pixel at the edges (measured in tests/frame_compare).
 """
 import struct
 
-from indy500.sim import clip, gamefiles
+from indy500.sim import clip, edges, gamefiles
 from indy500.sim import gfx_driver as g
 from indy500.sim import plane
 from indy500.sim.behaviour import distance
@@ -20,7 +20,6 @@ CAMERA = (0x9924, 0x9926, 0x9928)
 MATRIX = {"depth": (0x993C, 0x9942, 0x9948), "side": (0x993E, 0x9944, 0x994A),
           "up": (0x9940, 0x9946, 0x994C)}
 CENTRE_COLUMN, CENTRE_ROW, ROWS, COLUMNS = 0x20, 0x1A, 0x7C, 0x140      # the driver's variables 20h and 1Ah
-EDGE_LEFT, EDGE_RIGHT = 0x2C, 0x124                                    # the tables of the edges (28h, 2Ah)
 LEVEL, SECTION = 0x9562, 0x9560
 SOLID, SOLID_IF_NOT_TV, TEXTURED_IN_CAR, TEXTURED, BACKDROP, PATTERN, POINT = (
     0x6D6D, 0x6DD5, 0x6DDE, 0x6DE7, 0x6E4F, 0x6EB7, 0x6F20)
@@ -90,76 +89,26 @@ class Scene:
         return self.cache[key]
 
     # --- clipping and projection -----------------------------------------------------------------------
-    PLANES = (lambda p: p.depth - 1, lambda p: p.depth + p.side, lambda p: p.depth - p.side,
-              lambda p: p.depth + p.up, lambda p: p.depth - p.up)
-
-    @classmethod
-    def clip_polygon(cls, points):
-        """Sutherland-Hodgman against the five planes of the view; the new points are floats."""
-        for plane in cls.PLANES:
-            result = []
-            for index, current in enumerate(points):
-                previous = points[index - 1]
-                inside_now, inside_before = plane(current) >= 0, plane(previous) >= 0
-                if inside_now != inside_before:
-                    a, b = plane(previous), plane(current)
-                    t = a / (a - b)
-                    result.append(Point(previous.depth + t * (current.depth - previous.depth),
-                                        previous.side + t * (current.side - previous.side),
-                                        previous.up + t * (current.up - previous.up)))
-                if inside_now:
-                    result.append(current)
-            points = result
-            if not points:
-                break
-        return points
-
     def project(self, point):
         m = self.m
         column = m[CENTRE_COLUMN] + int(point.side * m[CENTRE_COLUMN] / point.depth)
         row = m[CENTRE_ROW] - int(point.up * m[CENTRE_ROW] / point.depth)
         return min(max(column, 0), COLUMNS - 1), min(max(row, 0), ROWS - 1)
 
-    # --- polygons ----------------------------------------------------------------------------------
-    def edge_tables(self, vertices):
-        """Fill the tables of the left and right edges for the rows of a polygon; None if it is empty."""
-        low, high = {}, {}
-        for index, (c1, r1) in enumerate(vertices):
-            c0, r0 = vertices[index - 1]
-            steps = abs(r1 - r0)
-            for step in range(steps + 1):
-                row = r0 + (r1 - r0) * step // steps if steps else r0
-                column = c0 + ((c1 - c0) * step + steps // 2) // steps if steps else c0
-                low[row] = min(low.get(row, column), column)
-                high[row] = max(high.get(row, column), column)
-            if not steps:
-                for column in (c0, c1):
-                    low[r0] = min(low.get(r0, column), column)
-                    high[r0] = max(high.get(r0, column), column)
-        if not low:
-            return None
-        m = self.m
-        for row in low:
-            m[EDGE_LEFT + 2 * row], m[EDGE_RIGHT + 2 * row] = low[row], high[row]
-        m[g.FIRST_ROW], m[g.LAST_ROW] = min(low), max(low)
-        m[g.LEFT_TABLE], m[g.RIGHT_TABLE] = EDGE_LEFT, EDGE_RIGHT
-        return True
-
+    # --- polygons ---------------------------------------------------------------------------------------------------
     def paint(self, addresses, translate, textured, fill=None):
-        points = [self.point(address, translate) for address in addresses]
-        clipped = self.clip_polygon(points)
-        if len(clipped) < 3 and not (textured is None):
-            pass
-        if not clipped:
+        """One polygon as 6D6D and the others do: the edges into the tables (`sim/edges.py`, the original's cutting and walking), then the fill."""
+        records = [self.record(address, translate) for address in addresses]
+        try:
+            edges.Edges(self.m).polygon(records)
+        except ZeroDivisionError:                       # the divide error of the original on a degenerate edge: that polygon is not drawn
             return
-        vertices = [self.project(point) for point in clipped]
-        if self.edge_tables(vertices):
-            if fill:
-                fill(self.ega, self.m)
-            elif textured:
-                g.fill_textured(self.ega, self.m, self.style)
-            else:
-                g.fill_polygon(self.ega, self.m)
+        if fill:
+            fill(self.ega, self.m)
+        elif textured:
+            g.fill_textured(self.ega, self.m, self.style)
+        else:
+            g.fill_polygon(self.ega, self.m)
 
     def polygons(self, pointer, translate=True, textured=False, fill=None):
         """Read `colour|count` and the polygons that follow, as 6D6D and 6DE7 do; return the pointer after."""
@@ -419,7 +368,10 @@ class Scene:
 
     def segment(self, first, second, translate=True):
         """6AFF for one pair of points: a line, cut by the planes of the view as the original does (`sim/clip.py`)."""
-        clip.segment(self.m, g, self.ega, self.record(first, translate), self.record(second, translate))
+        try:
+            clip.segment(self.m, g, self.ega, self.record(first, translate), self.record(second, translate))
+        except ZeroDivisionError:                       # (see `paint`)
+            return
 
     def polylines(self, pointer, count, colour_word=0):
         """6AFF: `count` segments, two point addresses each."""
