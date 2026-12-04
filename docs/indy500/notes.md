@@ -1553,11 +1553,22 @@ checked against the game's screens.
   after 96h each is a return `CB85`; the colours Ch and 9 of the template become the livery bytes) and the debris as well. The sound level of the crash, `A882`, is
   raised to (energy / 8 + 3Ch, 4Bh or 7Fh) and lowered with the distance from the camera beyond 200h (C866).
 - `test_effects.py` (500 cases, the whole data segment and the points identical to the original) and `test_impact_effect.py` (1000 cases). The driving program now makes the
-  effects (they stay in their slots: the movement C77C and the drawing C88D are not rebuilt yet, so after 18 hits no slot is free).
+  effects and moves them (below).
 
 ## The length of a race: the laps plus one (`A518`)
 - The menu stores the laps of the race plus one in `A518` (3Dh for 60, C9h for 200) and every car starts with that number of laps left (`[car+4]`): the cars start
   behind the line, so the first crossing, at the start, takes one away. The status bar prints `OF A518-1` and `LAP A518 - laps left` (1 on the first lap after the start).
   The rebuild stored the laps without the one, so a race of 10 laps lasted 9 and the bar went from 0 to 9; `boot.start_session` now stores laps + 1
   (the tests of the start and the laps are unchanged: they take the value from the state).
+
+## The effects of a crash: movement (`effects.update`)
+- C77C runs at the start of every step of the game (1249, in the replay mode 121D too): each used slot's state word counts down; the bit 15 that the creation sets
+  (800Fh, 8002h, 804Bh) is cleared by the drawing of the frame (C88D, C8B3: `clear_flags`), so a slot lives 15 frames for sparks, 2 for debris and 75 for a crash
+  after the one of the creation; 8000h exactly stays (the SUB overflows and the state is put back). At 0 the slot is freed (`A8A4` - 1).
+- The routine of the slot (word +2): C7B5 sparks: the age of the first particle (word +0Ch) grows and its size byte (+8) is min((age + 3) / 8, 3); C7D4 debris: nothing;
+  C7D5 crash: C7E8 for each of the 8 particles: the speed in z falls by one a step, the point of the particle moves by (vx, vy, vz) and the two points of its streak with it; under the
+  ground (z < 0) the particle goes up at half the speed (INC, SAR) and a bounce at speed 3 or more raises a sound level (`A883`-`A885`, by the address of the particle: the level
+  is min(16 * speed, 7Fh) seen from the camera, C866).
+- `test_effects_update.py`: 7200 steps of 60 random sets of effects, the whole data segment and the points identical to the original at every step (3266+ steps with a bounce
+  sound, all the effects end).
 

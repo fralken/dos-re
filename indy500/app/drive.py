@@ -154,11 +154,13 @@ class Car:
         try:
             if self.stack is None:
                 self.stack = w.Memory(bytearray(scene.stack_segment()))
+            effects.update(m, self.stack)        # C77C at the start of the step: the effects of the earlier hits move
             calls = world.world_step(m, keys, self.stack) + g.laps_and_pit(m)
             more, hits = field.field_step(m)
             calls += more
             for hit in hits:                     # sparks, debris and crashes: the effect of each hit (C8D1)
                 effects.effect(m, self.stack, *hit)
+            effects.clear_flags(m)               # the drawing of the frame (C88D) marks the effects as seen
             car_sound.engine_and_nearby(m)
             if m[s.SESSION] == s.RACE:
                 calls += rules.director(m)

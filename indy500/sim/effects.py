@@ -171,3 +171,95 @@ def effect(m, stack, along, lateral, closing, other, colours, energy):
         debris(m, stack, along, lateral)
         level = 0x7F
     raise_level(m, attenuate(m, level, m[ORIGIN_X], m[ORIGIN_Y]))
+
+
+# --- the movement of the effects: C77C at the start of every step of the game -------------------------------------------
+SOUND_LEVELS = 0xA883                                     # the three levels that a bounce can raise (EFFECT_8, EFFECT_9, EFFECT_7)
+SPARKS_ROUTINE, DEBRIS_ROUTINE, CRASH_ROUTINE = 0xC7B5, 0xC7D4, 0xC7D5
+
+
+def age_sparks(m, slot):
+    """C7B5: the first particle grows by one age (the word at +0Ch) and its size byte follows it (0 to 3)."""
+    particle = slot + 4
+    age = (m[particle + 12] + 1) & 0xFFFF
+    m[particle + 12] = age
+    size = (((age + 3) & 0xFFFF) >> 3) & 0xFF
+    m.data[particle + 8] = size if size <= 3 else 3
+
+
+def bounce_sound(m, stack, particle, point, speed):
+    """What a bounce sounds like: a level that rises with the speed of the bounce, attenuated by the distance from the camera, in one of
+    three bytes by the address of the particle."""
+    level = min((speed << 4) & 0xFFFF, 0x7F)
+    index = (particle + 14) & 3
+    index = index - 1 if index else 0
+    m.data[SOUND_LEVELS + index] = attenuate(m, level, stack[point + 2], stack[point + 4])
+
+
+def halve(value):
+    """INC and SAR by one."""
+    return (signed((value + 1) & 0xFFFF) >> 1) & 0xFFFF
+
+
+def move_particle(m, stack, particle):
+    """C7E8: a particle falls (one unit of speed a step), bounces on the ground at half the speed and moves its three points."""
+    vx, vy = m[particle], m[particle + 2]
+    vz = (m[particle + 4] - 1) & 0xFFFF
+    m[particle + 4] = vz
+    point = m[particle + 12]
+    stack[point + 6] = (stack[point + 6] + vz) & 0xFFFF
+    if stack[point + 6] & 0x8000:                         # under the ground: back up at half the speed
+        vz = (-vz) & 0xFFFF
+        stack[point + 6] = (stack[point + 6] + vz) & 0xFFFF
+        vx, vy, vz = halve(vx), halve(vy), halve(vz)
+        m[particle], m[particle + 2], m[particle + 4] = vx, vy, vz
+        stack[point + 6] = (stack[point + 6] + vz) & 0xFFFF
+        if vz >= 3:
+            bounce_sound(m, stack, particle, point, vz)
+    stack[point + 2] = (stack[point + 2] + vx) & 0xFFFF
+    stack[point + 4] = (stack[point + 4] + vy) & 0xFFFF
+    for offset in (14, 16):
+        end = m[particle + offset]
+        stack[end + 2] = (stack[end + 2] + vx) & 0xFFFF
+        stack[end + 4] = (stack[end + 4] + vy) & 0xFFFF
+        stack[end + 6] = (stack[end + 6] + vz) & 0xFFFF
+
+
+def move_crash(m, stack, slot):
+    """C7D5."""
+    for index in range(8):
+        move_particle(m, stack, slot + 4 + 18 * index)
+
+
+def update(m, stack):
+    """C77C: every effect counts down its state word (the bit 15 stays set at 8000h: the drawing clears it) and moves; at 0 the slot is free."""
+    if not m[COUNT]:
+        return
+    for index in range(SLOTS):
+        slot = POOL + SLOT_BYTES * index
+        state = m[slot]
+        if not state:
+            continue
+        state = (state - 1) & 0xFFFF
+        if not state:
+            m[COUNT] = (m[COUNT] - 1) & 0xFFFF
+            m[slot] = 0
+            continue
+        if state == 0x7FFF:
+            state = 0x8000
+        m[slot] = state
+        routine = m[slot + 2]
+        if routine == SPARKS_ROUTINE:
+            age_sparks(m, slot)
+        elif routine == CRASH_ROUTINE:
+            move_crash(m, stack, slot)
+
+
+def clear_flags(m):
+    """C88D after drawing each effect (C8B3): the bit 15 of the state is cleared, so that the next step counts it down to the end."""
+    if not m[COUNT]:
+        return
+    for index in range(SLOTS):
+        slot = POOL + SLOT_BYTES * index
+        if m[slot]:
+            m[slot] &= 0x7FFF
