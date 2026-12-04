@@ -456,7 +456,7 @@ Seen without the window: 2250 steps of a simple driver
   42h, 43h and 61h), item 4 the Tandy (C0h). No digitised sound was found. S (200h) adds 2
   to `A886` and 1 to `A887` and its use is not known. CTVDSK.DRV in the folder (Creative
   Voice driver, 1992) is not named in the executable and belongs to the later files.
-- The archives (`indy500/sim/archive.py`, `indy500/tests/test_archive.py`): a table of 32-bit
+- The archives (`indy500/core/archive.py`, `indy500/tests/test_archive.py`): a table of 32-bit
   offsets (INDY.1: 33 items, INDY.2: 160, the last offset being the file size) and, for
   each item, its unpacked size (32 bits) and a stream of the LZSS method: a ring of 4096
   bytes filled with spaces and written from 4078, flags bytes read from the lowest bit, a set
@@ -570,7 +570,7 @@ Seen without the window: 2250 steps of a simple driver
   sim/engine.py), the engine and other cars sound in A4C0-A622 (uses the per-car table at 2F4C and
   the distance to the viewed car), 3380-339A (`A86A`, `A87D`), 2815 (`A880`), the effects in
   C8D1.. (`A882`) and the initial values in A0FE-A11F.
-- The chip: `indy500/app/opl2.py` is a software OPL2 written from the published description
+- The chip: `indy500/hardware/opl2.py` is a software OPL2 written from the published description
   (not bit-exact: the envelope is computed in dB in blocks of 64 samples; the rhythm mode is
   absent because the game does not use it). The tremolo (210 steps of 64 samples, 1.1 or 4.9 dB) and the vibrato (8 steps of 1024
   samples; the change of the frequency number is `(fnum >> 7 & 7)`, halved on odd steps and
@@ -1201,7 +1201,7 @@ Behaviour of the code:
 The wear and temperature names rest on how the values behave in the code; none has been
 checked against the game's screens.
 
-## The pictures in the archives (`indy500/sim/bitmap.py`, `indy500/app/viewer.py`), status `hypothesized`
+## The pictures in the archives (`indy500/core/bitmap.py`, `indy500/app/viewer.py`), status `hypothesized`
 - 175 of the 193 items of INDY.1 and INDY.2 are bitmaps of one layout: four words (width, height,
   a number that differs from picture to picture, a size about half of the data), then the rows
   of 4-bit pixels (high nibble first, `(width + 1) // 2` bytes) each followed by one to three
@@ -1218,7 +1218,7 @@ checked against the game's screens.
   `width / 2` plus a constant, so they are probably a different packing, for instance 2 bits
   per pixel for the CGA versions). INDY.1 items 0-5 and INDY.2 items 0-4, 8-13 are code, music
   or other data.
-- Palettes (`indy500/sim/palette.py`): the EGA/VGA driver is the second code segment of the
+- Palettes (`indy500/core/palette.py`): the EGA/VGA driver is the second code segment of the
   executable (0CDF, file offset 0CDF0 of the unpacked file), not an item of the archives (INDY.1
   item 5 is the driver of the CGA and Tandy cards, which set modes 4, 6 and 8 and the Tandy palette
   ports). It sets mode 0Dh (320x200, 16 colours, four planes) and programs a palette of 89 bytes
@@ -1228,7 +1228,7 @@ checked against the game's screens.
   2, a ramp of 16 greys (0 to 63) that the photographs are drawn with. The pictures that look sheared (INDY.1
   items 10-17, INDY.2 items 59-62, 110-113, 147-149) are probably artwork of slanted stripes: they
   fit the layout exactly and look the same in the three palettes.
-- The cars (`indy500/sim/shapes.py`, status `hypothesized`, checked only on the layout): INDY.2
+- The cars (`indy500/core/shapes.py`, status `hypothesized`, checked only on the layout): INDY.2
   items 0-3 are the drawings of the cars, not 3D models. The game keeps one drawing for every
   size and every heading as a list of coloured spans that the EGA driver paints with the bit
   mask (driver entries 49h and 4Ch, routines 1050 and 1234 of the second code segment, the two
@@ -1310,7 +1310,7 @@ checked against the game's screens.
   the MCP server of Spice86 and froze the game; use routines called once a frame (6AFF) and
   release the emulator at once afterwards.
 
-## The EGA driver rebuilt so far (`indy500/sim/gfx_driver.py`, `indy500/sim/ega.py`), status `verified` against the original driver in Unicorn
+## The EGA driver rebuilt so far (`indy500/sim/gfx_driver.py`, `indy500/hardware/ega.py`), status `verified` against the original driver in Unicorn
 - The driver (second code segment of the executable) keeps its state in the game's data segment:
   12h the page segment, 24h/26h first and last row of a polygon, 28h/2Ah the offsets of the tables of
   left and right edges (a word per row, filled by the main code), 21Ch-222h the pen (column, row,

@@ -18,6 +18,7 @@ from indy500.sim import barriers as b
 from indy500.sim import controls as c
 from indy500.sim import engine as e
 from indy500.sim import wall_response as w
+from indy500.core.memory import Memory
 from indy500.sim import world
 from indy500.sim.suspension import ALONG_LAP, LATERAL
 from indy500.tests.generated import SOUND, generated_states, note_sound
@@ -72,7 +73,7 @@ def original(state, keys):
 
 
 def starting_state(rng, states):
-    m = w.Memory(rng.choice(states))
+    m = Memory(rng.choice(states))
     if rng.random() < 0.05:                     # a tank about to run dry
         m[e.FUEL], m[e.FUEL + 2] = 0, 1
     if rng.random() < 0.4:                      # next to the barriers of the main straight

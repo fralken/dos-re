@@ -14,7 +14,7 @@ from urllib.error import URLError
 
 from indy500.sim import laps as g
 from indy500.sim import session
-from indy500.sim import wall_response as w
+from indy500.core.memory import Memory
 from indy500.live.link import BASE_IMAGE, CS, Written, call, set_breakpoints, stopped_at
 
 SAMPLE, CROSSING, PIT_CHANGE, START = 0x312F, 0x31E0, 0x332A, 0x38A1
@@ -37,7 +37,7 @@ def compare(entry, before, after):
     """Return (differences in written bytes, other changes, calls)."""
     image = bytearray(BASE_IMAGE)
     image[FIRST:FIRST + LENGTH] = before
-    m = w.Memory(image)
+    m = Memory(image)
     m.data = Written(image)
     m.data.touched = set()
     if entry == SAMPLE:

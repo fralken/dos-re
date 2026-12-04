@@ -14,7 +14,7 @@ from unicorn import UcError
 from unicorn.x86_const import UC_X86_REG_BP, UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SP, UC_X86_REG_SS
 
 from indy500.sim import replay
-from indy500.sim import wall_response as w
+from indy500.core.memory import Memory
 from indy500.tests.machine import DATA, DATA_IMAGE, PRISTINE, STACK, STOP, finished, machine
 
 RECORD, LOG, START = 0x9D63, 0x9D16, 0x9CBF
@@ -40,7 +40,7 @@ def main():
     rng = random.Random(500)
     seen = collections.Counter()
     for case in range(cases):
-        m = w.Memory(bytearray(DATA_IMAGE))
+        m = Memory(bytearray(DATA_IMAGE))
         buffer = replay.new_buffer()
         m[0x2C20] = SEGMENT
         for car in range(replay.CARS):
@@ -69,7 +69,7 @@ def main():
             if not done:
                 sys.exit(f"case {case}: the original did not return (record)")
             data2 = data1
-            done, data2, segment2 = run(LOG, w.Memory(bytearray(data1)), w.Memory(bytearray(segment1)), bp=frame)
+            done, data2, segment2 = run(LOG, Memory(bytearray(data1)), Memory(bytearray(segment1)), bp=frame)
             if not done:
                 sys.exit(f"case {case}: the original did not return (log)")
         except UcError as error:
@@ -84,7 +84,7 @@ def main():
             where = [i for i in range(0x10000) if m.data[i] != data2[i]]
             where_buffer = [i for i in range(0x10000) if buffer.data[i] != segment2[i]]
             sys.exit(f"case {case}: log differs in the data at {[hex(i) for i in where[:6]]}, in the buffer at {[hex(i) for i in where_buffer[:6]]}")
-        done, data3, segment3 = run(START, w.Memory(bytearray(data2)), w.Memory(bytearray(segment2)))
+        done, data3, segment3 = run(START, Memory(bytearray(data2)), Memory(bytearray(segment2)))
         if not done:
             sys.exit(f"case {case}: the original did not return (start)")
         if m.data[replay.SESSION] == 2:                # the original clears the list through ES = 1483h, which here is not the data segment

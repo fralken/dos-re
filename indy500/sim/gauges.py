@@ -218,7 +218,7 @@ def draw(ega, m, code, page=0):
 def load_pieces(ega, data):
     """The conversion of 2EFB: each bitmap of INDY.2 as bytes of four planes, rows of `(width + 7) // 8` bytes one after the
     other, at the offsets of the driver."""
-    from indy500.sim import archive, bitmap
+    from indy500.core import archive, bitmap
     for item, offset in zip(PIECE_ITEMS + FLAG_ITEMS, PIECE_OFFSETS + FLAG_OFFSETS):
         picture = bitmap.decode(archive.item(data, item))
         stride = (picture.width + 7) // 8

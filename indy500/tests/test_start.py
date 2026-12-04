@@ -14,7 +14,7 @@ from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_BX, UC_X86_REG_CS, UC_X
 
 from indy500.sim import laps as g
 from indy500.sim import start as st
-from indy500.sim import wall_response as w
+from indy500.core.memory import Memory
 from indy500.tests.machine import DATA, DATA_IMAGE, STACK, machine
 
 RETURN = 0xFFF2
@@ -53,7 +53,7 @@ def main():
     machine.mem_write(0x9D00, struct.pack("<H", DATA >> 4))     # the relocated segment
     rng, seen = random.Random(500), collections.Counter()
     for number in range(cases):
-        m = w.Memory(DATA_IMAGE)
+        m = Memory(DATA_IMAGE)
         m.data[0x9540:0x9B00] = rng.randbytes(0x9B00 - 0x9540)
         m.data[0x98A0:0x9910] = rng.randbytes(0x70)
         m[st.SEED] = rng.randrange(0x10000)

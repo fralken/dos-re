@@ -10,7 +10,7 @@ import collections, http.client, json, sys, time
 from urllib.error import URLError
 
 from indy500.live.link import CS, call, set_breakpoints, stopped_at
-from indy500.sim import wall_response as w
+from indy500.core.memory import Memory
 
 ENTRY = EXIT = REBUILD = None       # set by the comparison
 WRITTEN = set()                     # set by the comparison
@@ -35,7 +35,7 @@ def compare(before, after):
         image[start:start + length] = before[at:at + length]
         addresses += range(start, start + length)
         at += length
-    m = w.Memory(image)
+    m = Memory(image)
     REBUILD(m)
     differences = {a: [before[i], m.data[a], after[i]]
                    for i, a in enumerate(addresses) if m.data[a] != after[i]}

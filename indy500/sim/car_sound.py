@@ -11,7 +11,7 @@ distance. Not studied: the meaning of the constants, only what they compute.
 from indy500.sim import cars as c
 from indy500.sim import engine
 from indy500.sim.laps import PLAYER
-from indy500.sim.fixed_math import DATA_SEGMENT, _table
+from indy500.core.fixed_math import DATA_SEGMENT, _table
 
 RPM = engine.RPM
 OPTIONS_WORD, ENGINE_LEVEL = 0x9853, 0x9844

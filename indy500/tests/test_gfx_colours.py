@@ -10,7 +10,7 @@ import random
 import sys
 
 from indy500.sim import gfx_driver as g
-from indy500.sim import wall_response as w
+from indy500.core.memory import Memory
 from indy500.tests.gfx import Driver
 
 ENTRY = 0xC16
@@ -22,7 +22,7 @@ def main():
     seen = collections.Counter()
     driver = Driver()
     for case in range(cases):
-        m = w.Memory(bytearray(driver.memory(0, 0x10000)))
+        m = Memory(bytearray(driver.memory(0, 0x10000)))
         m[0x226], m[0x22E], m[0x230] = rng.choice((1, 2, 3)), rng.randrange(1, 8), rng.randrange(0x40)
         driver.write(0, m.data)
         if not driver.call(ENTRY):

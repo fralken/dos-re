@@ -10,7 +10,7 @@ from indy500.sim import settings as s
 from indy500.sim.controls import (HOLD_SPEED, INPUT_MODE, PIT_FLAGS, PREVIOUS_HOLD, REDRAW_MARK,
                       STEERING_CENTRING, STEERING_STEP)
 from indy500.sim.engine import GEAR, RATIO, RATIOS, RPM, SHIFT_UP, THROTTLE, THROTTLE_LIMIT, IDLE_RPM
-from indy500.sim.fixed_math import polar, signed
+from indy500.core.fixed_math import polar, signed
 from indy500.sim.laps import (AVERAGE_SPEED, AVERAGE_TEXT, CLOCK_PHASE, CROSSING,
                   CURRENT_TEXT, FLAG_STATE, LAP_STARTED, LAP_TIME, LAPS, LAST_SPEED,
                   LAST_TEXT, PLAYER, PREVIOUS_PIT_FLAGS, SESSION_TIME, SPEED_SUM)

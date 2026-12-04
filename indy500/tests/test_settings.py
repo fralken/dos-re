@@ -14,7 +14,7 @@ from unicorn.x86_const import (UC_X86_REG_BX, UC_X86_REG_CS, UC_X86_REG_DS,
 
 from indy500.sim import settings as s
 from indy500.sim import tyres as y
-from indy500.sim import wall_response as w
+from indy500.core.memory import Memory
 from indy500.tests.machine import DATA, DATA_IMAGE, STACK, finished, machine
 
 RETURN = 0xFFF0
@@ -51,7 +51,7 @@ def around(rng, low, high, step):
 
 
 def random_state(rng):
-    m = w.Memory(DATA_IMAGE)
+    m = Memory(DATA_IMAGE)
     for address in range(0x95E0, 0x98A0):
         m.data[address] = rng.randrange(256)
     for setting in s.SETTINGS.values():

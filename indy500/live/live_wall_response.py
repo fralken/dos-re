@@ -11,6 +11,7 @@ from urllib.error import URLError
 
 from indy500.live.link import CS, call, set_breakpoints, stopped_at
 from indy500.sim import wall_response as w
+from indy500.core.memory import Memory
 
 ENTRY, RETURN = 0x44E0, 0x4644
 START, LENGTH = 0x9580, 0x300               # block of game variables used by the routine
@@ -35,7 +36,7 @@ def compare(before, tables, after):
     image = bytearray(0x10000)
     image[START:START + LENGTH] = before
     image[TABLES:TABLES + TABLES_LENGTH] = tables
-    m = w.Memory(image)
+    m = Memory(image)
     events = w.respond_to_wall(m)
     expected = m.data[START:START + LENGTH]
     differences = {START + i: [before[i], expected[i], after[i]]

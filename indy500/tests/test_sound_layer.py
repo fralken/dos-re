@@ -17,7 +17,7 @@ from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_BP, UC_X86_REG_BX, UC_X
                                UC_X86_REG_SI, UC_X86_REG_SP, UC_X86_REG_SS)
 
 from indy500.app import sound
-from indy500.sim import wall_response as w
+from indy500.core.memory import Memory
 from indy500.tests.generated import generated_states
 from indy500.tests.machine import DATA, STACK, STOP, finished, machine, patch_code
 
@@ -104,7 +104,7 @@ def main():
     for case in range(cases):
         name = rng.choice(sorted(ROUTINES))
         entry, method = ROUTINES[name]
-        m = w.Memory(rng.choice(states))
+        m = Memory(rng.choice(states))
         for address in range(0xA820, 0xA890):
             m.data[address] = rng.choice((0, 0, 1, 2, 0x7F, 0x80, 0xFF, rng.randrange(256)))
         m[sound.DISPATCH] = rng.choice((sound.IDLE, sound.MUSIC_TICK, sound.CAR_SOUND))

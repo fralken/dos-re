@@ -9,7 +9,7 @@ Names are interpretations (see docs/indy500/notes.md).
 Wheels are always in the order rear left, rear right, front left, front right.
 """
 from indy500.sim.engine import AIR_SPEED, AIR_TEMPERATURE
-from indy500.sim.fixed_math import signed
+from indy500.core.fixed_math import signed
 from indy500.sim.suspension import WHEEL_ANGLE
 from indy500.sim.tyre_forces import ROLLING_RESISTANCE, SLIDE_LIMIT, WORK, absolute
 from indy500.sim.wall_response import DAMAGE_FLAGS

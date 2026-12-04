@@ -16,6 +16,7 @@ from indy500.sim import suspension as q
 from indy500.sim import tyre_forces as t
 from indy500.sim import tyres as y
 from indy500.sim import wall_response as w
+from indy500.core.memory import Memory
 from indy500.tests.machine import DATA, DATA_IMAGE, STACK, events, machine
 
 START, END = 0x1646, 0x1D1E
@@ -46,7 +47,7 @@ def original(state):
 
 
 def random_state(rng):
-    m = w.Memory(DATA_IMAGE)
+    m = Memory(DATA_IMAGE)
     wild = rng.random() < 0.15
 
     def put(address, low, high):

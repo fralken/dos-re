@@ -18,7 +18,7 @@ from unicorn.x86_const import (UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SP,
 from indy500.sim import controls as c
 from indy500.sim import engine as e
 from indy500.sim import physics
-from indy500.sim import wall_response as w
+from indy500.core.memory import Memory
 from indy500.tests.machine import DATA, STACK, events, machine
 from indy500.tests.generated import SOUND, generated_states, note_sound
 
@@ -63,7 +63,7 @@ def main():
     useful = [c.__dict__[name] for name in ("LEFT_KEYS", "RIGHT_KEYS", "THROTTLE_KEYS",
                                             "BRAKE_KEYS", "REVERSE_KEYS")]
     for run in range(runs):
-        m = w.Memory(rng.choice(states))
+        m = Memory(rng.choice(states))
         if rng.random() < 0.05:                 # a tank about to run dry
             m[e.FUEL], m[e.FUEL + 2] = 0, 1
         keys = set()

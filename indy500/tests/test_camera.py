@@ -15,7 +15,7 @@ from unicorn import UcError
 from unicorn.x86_const import UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SP, UC_X86_REG_SS
 
 from indy500.sim import scene
-from indy500.sim import wall_response as w
+from indy500.core.memory import Memory
 from indy500.tests.machine import DATA, DATA_IMAGE, STACK, STOP, finished, machine, patch_code
 
 ENTRY = 0x607C
@@ -49,7 +49,7 @@ def main():
         if not finished:
             sys.exit(f"case {case}: the original did not return")
         expected = bytes(machine.mem_read(DATA + 0x9922, 0x32))
-        m = w.Memory(bytearray(state))
+        m = Memory(bytearray(state))
         scene.set_camera(m, *arguments)
         got = bytes(m.data[0x9922:0x9922 + 0x32])
         if got != expected:

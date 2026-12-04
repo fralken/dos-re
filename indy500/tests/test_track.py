@@ -14,6 +14,7 @@ from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_BX, UC_X86_REG_CS,
 
 from indy500.sim import track as k
 from indy500.sim import wall_response as w
+from indy500.core.memory import Memory
 from indy500.tests.machine import DATA, DATA_IMAGE, STACK, machine
 
 POSITION, POSITION_END, DIRECTION, RETURN = 0x2D01, 0x2EAE, 0x4779, 0xFFF0
@@ -53,7 +54,7 @@ def coordinate(rng, half):
 
 
 def positions(count, rng, seen):
-    m = w.Memory(DATA_IMAGE)
+    m = Memory(DATA_IMAGE)
     machine.mem_write(DATA, bytes(m.data))
     for number in range(count):
         m[w.X] = coordinate(rng, k.HALF_X)
@@ -85,7 +86,7 @@ def positions(count, rng, seen):
 
 
 def directions(rng, seen):
-    m = w.Memory(DATA_IMAGE)
+    m = Memory(DATA_IMAGE)
     machine.mem_write(DATA, bytes(m.data))
     words = (k.TRACK_ANGLE, k.ACROSS_SLOPE, k.ALONG_SLOPE, k.ROAD_HEIGHT)
     edges = [0xCF, 0xD0, 0xD0 + 0x2B, 0xD0 + 0x2C, 0xD0 + 0x2D, 0xD0 + 0x40, 0xD0 + 0x41]
@@ -106,7 +107,7 @@ def directions(rng, seen):
                 k.track_direction(m, along, lateral)
             except OverflowError:
                 seen["direction outside a table, not compared"] += 1
-                m = w.Memory(a)
+                m = Memory(a)
                 continue
             if a != m.data:
                 where = [f"{i:04X}: {a[i]:02X} != {m.data[i]:02X}" for i in range(0x10000)

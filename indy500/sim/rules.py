@@ -10,7 +10,7 @@ from indy500.sim import cars as c
 from indy500.sim import special as s
 from indy500.sim.behaviour import abs16, distance, random
 from indy500.sim.crash import CRASHED, CRASHED_NEXT
-from indy500.sim.fixed_math import signed
+from indy500.core.fixed_math import signed
 from indy500.sim.laps import FLAG_STATE, LAP_FLAG, PLAYER, STANDINGS
 from indy500.sim.special import gap, join_queue, leave_queue, player_route
 from indy500.sim.wall_response import OPTIONS

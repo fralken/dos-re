@@ -6,7 +6,7 @@ it is rebuilt as a function on a 64 KB data image; the keys come from the key ta
 code segment and are passed as a set of scancodes. Names are interpretations (see
 docs/indy500/notes.md).
 """
-from indy500.sim.fixed_math import signed
+from indy500.core.fixed_math import signed
 from indy500.sim.tyre_forces import BRAKE, REVERSE, absolute, apply_sign
 from indy500.sim.engine import THROTTLE
 from indy500.sim.wall_response import DAMAGE_FLAGS, SPEED, STEERING

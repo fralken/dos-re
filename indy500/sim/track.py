@@ -9,7 +9,7 @@ here. Names are interpretations (see docs/indy500/notes.md).
 The lap is made of two long straights, two short straights ("chutes") and four quarter
 circles. The distance along the lap starts on one long straight.
 """
-from indy500.sim.fixed_math import ARCTANGENT, STACK_SEGMENT, _table, length, signed
+from indy500.core.fixed_math import ARCTANGENT, STACK_SEGMENT, _table, length, signed
 from indy500.sim.suspension import ALONG_LAP, LATERAL, TRACK_ANGLE
 from indy500.sim.track_limits import LAP_LENGTH
 from indy500.sim.wall_response import X, Y

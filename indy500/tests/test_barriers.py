@@ -15,6 +15,7 @@ from unicorn.x86_const import (UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_EFLAGS,
 from indy500.sim import barriers as b
 from indy500.sim import track as k
 from indy500.sim import wall_response as w
+from indy500.core.memory import Memory
 from indy500.tests.machine import DATA, DATA_IMAGE, STACK, events, machine
 
 INTERSECT, COLLISIONS, END, RETURN = 0x4647, 0x2D01, 0x2FB0, 0xFFF0
@@ -55,7 +56,7 @@ def word(rng, low, high):
 
 
 def segment_state(rng):
-    m = w.Memory(DATA_IMAGE)
+    m = Memory(DATA_IMAGE)
     if rng.random() < 0.15:                     # anything
         for address in (w.X, w.Y, w.MOVE_X, w.MOVE_Y, w.VELOCITY_ANGLE, b.SEGMENT_X,
                         b.SEGMENT_Y, b.SEGMENT_DX, b.SEGMENT_DY):
@@ -111,14 +112,14 @@ def test_segments(count, rng, seen):
 
 def barrier_points():
     """Every segment of the five shapes."""
-    m = w.Memory(DATA_IMAGE)
+    m = Memory(DATA_IMAGE)
     return [pair for shape in (b.PIT_WALL, b.PIT_ENTRY, b.BOX_SIDE, b.PIT_END, b.LAST_SHAPE)
             for pair in b.segments(m, shape)]
 
 
 def situation(rng, points):
     """A car just after a step, near a barrier or near one of the lateral limits."""
-    m = w.Memory(DATA_IMAGE)
+    m = Memory(DATA_IMAGE)
     near_barrier = rng.random() < 0.6
     if near_barrier:
         (x, y), (end_x, end_y) = rng.choice(points)
@@ -138,7 +139,7 @@ def situation(rng, points):
     m[w.X], m[w.Y] = x & 0xFFFF, y & 0xFFFF
     m[w.MOVE_X], m[w.MOVE_Y] = word(rng, -60, 60), word(rng, -60, 60)
     # The previous position is the one before the movement, usually on the same part.
-    old = w.Memory(m.data)
+    old = Memory(m.data)
     old[w.X], old[w.Y] = x + b.signed(m[w.MOVE_X]) & 0xFFFF, y + b.signed(m[w.MOVE_Y]) & 0xFFFF
     k.track_position(old)
     m[b.PREVIOUS_ALONG], m[b.PREVIOUS_LATERAL] = old[k.ALONG_LAP], old[k.LATERAL]

@@ -16,7 +16,7 @@ import sys
 import tkinter
 import zlib
 
-from indy500.sim import archive, bitmap, gamefiles, palette, shapes
+from indy500.core import archive, bitmap, gamefiles, palette, shapes
 
 EGA = ((0, 0, 0), (0, 0, 170), (0, 170, 0), (0, 170, 170), (170, 0, 0), (170, 0, 170),
        (170, 85, 0), (170, 170, 170), (85, 85, 85), (85, 85, 255), (85, 255, 85),

@@ -2,7 +2,7 @@
 from unicorn import UC_HOOK_INSN
 from unicorn.x86_const import UC_X86_INS_IN, UC_X86_INS_OUT
 
-from indy500.sim.ega import VIDEO_BASE, VIDEO_SIZE
+from indy500.hardware.ega import VIDEO_BASE, VIDEO_SIZE
 
 
 def attach(machine, ega):

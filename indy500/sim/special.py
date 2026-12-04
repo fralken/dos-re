@@ -12,7 +12,7 @@ from indy500.sim.behaviour import (LANE, WANTED_LANE, abs16, distance, distance_
                        follow_lanes, random)
 from indy500.sim.cars import (ACCELERATION, ALONG, BEHAVIOUR, CHANGING, COUNTDOWN, FLAGS, LATERAL,
                   LATERAL_SPEED, NEXT, PREVIOUS, SPEED, TARGET, _ROLL_DRAG, steer)
-from indy500.sim.fixed_math import signed
+from indy500.core.fixed_math import signed
 from indy500.sim.settings import SESSION, PRACTICE
 from indy500.sim.track_limits import LAP_LENGTH
 

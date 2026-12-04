@@ -6,7 +6,7 @@ For each car: how far it moved along the lap since the frame before and sideways
 camera (`2E88`), the pan that this gives (a division of what the car's motion adds up to by its distance) and a factor taken from a table by its speed (`2F6A`);
 the engine sound steps follow the average of that factor over the last 8 frames (a ring of 8 words).
 """
-from indy500.sim.fixed_math import angle_of, signed
+from indy500.core.fixed_math import angle_of, signed
 from indy500.sim.replay_cars import distance
 from indy500.sim.suspension import off_track
 

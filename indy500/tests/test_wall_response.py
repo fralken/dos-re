@@ -12,6 +12,7 @@ from unicorn.x86_const import (UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SP,
                                UC_X86_REG_SS)
 
 from indy500.sim import wall_response as w
+from indy500.core.memory import Memory
 
 from indy500.tests.machine import (DATA, DATA_IMAGE, STACK, STOP, events, finished, machine)
 
@@ -34,7 +35,7 @@ def original(state):
 
 
 def random_state(rng):
-    m = w.Memory(DATA_IMAGE)
+    m = Memory(DATA_IMAGE)
     wild = rng.random() < 0.2
     def word(low, high):
         return rng.randrange(0x10000) if wild else rng.randrange(low, high) & 0xFFFF

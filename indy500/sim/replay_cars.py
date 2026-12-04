@@ -5,7 +5,7 @@ in a frame of the recording, +6 the car's record, +8 the place along, +0Ah the l
 of the recording, sorts the entries by them (A9B3, a quicksort: the order of equal places is what the algorithm gives) and links them in that order; A091
 finds the entry that the camera passes and AFBF makes, for the drawing, the list at `A31E` of the cars near it, as `visible_cars` of the scene does.
 """
-from indy500.sim.fixed_math import signed
+from indy500.core.fixed_math import signed
 
 ENTRIES, ENTRY_BYTES, COUNT = 0x2CA6, 0x0E, 0x2E94
 SCRATCH = 0x2C22

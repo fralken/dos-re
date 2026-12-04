@@ -15,7 +15,7 @@ from unicorn import UC_HOOK_CODE, UcError
 from unicorn.x86_const import UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SP, UC_X86_REG_SS
 
 from indy500.sim import settings as s
-from indy500.sim import wall_response as w
+from indy500.core.memory import Memory
 from indy500.tests.machine import DATA, DATA_IMAGE, STACK, machine, patch_code
 
 START, END, MESSAGE, BUFFER, RETURN = 0xBB39, 0xBB91, 0xC0ED, 0x3606, 0xFFF2
@@ -52,7 +52,7 @@ def main():
     machine.mem_write(MESSAGE, b"\xc3")
     rng, seen = random.Random(500), collections.Counter()
     for number in range(cases):
-        m = w.Memory(DATA_IMAGE)
+        m = Memory(DATA_IMAGE)
         m.data[0x9580:0x9A00] = rng.randbytes(0x9A00 - 0x9580)
         m.data[0x3438:0x343A] = (6).to_bytes(2, "little")      # no messages
         m.data[0x356F] = 0

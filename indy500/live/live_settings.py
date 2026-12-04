@@ -11,7 +11,7 @@ import collections, http.client, json, sys, time
 from urllib.error import URLError
 
 from indy500.sim import settings as s
-from indy500.sim import wall_response as w
+from indy500.core.memory import Memory
 from indy500.live.link import CS, call, set_breakpoints, stopped_at
 
 UP, DOWN, ENTER, BOOST = 0x3BE8, 0x3BDC, 0x3B9E, 0x3AA0
@@ -33,7 +33,7 @@ def compare(entry, bx, before, after):
     """Return (differences, selected item), or None for a key outside the settings."""
     image = bytearray(0x10000)
     image[START:START + LENGTH] = before
-    m = w.Memory(image)
+    m = Memory(image)
     item = m[s.SELECTED]
     if entry in (UP, DOWN):
         if item < s.FUEL_ITEM:                  # the standings list, not rebuilt

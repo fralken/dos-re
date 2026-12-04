@@ -5,7 +5,7 @@ copy of the unpacked executable; no game data is stored here.
 """
 import struct
 
-from indy500.sim.gamefiles import read
+from indy500.core.gamefiles import read
 
 LOAD_SEGMENT = 0x017D
 DATA_SEGMENT, STACK_SEGMENT = 0x1600, 0x25A5    # as seen at run time in Spice86

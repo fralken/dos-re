@@ -10,10 +10,10 @@ import struct
 from unicorn import UC_ARCH_X86, UC_HOOK_CODE, UC_MODE_16, Uc, UcError
 from unicorn import x86_const as x
 
-from indy500.sim import palette
-from indy500.sim.ega import Ega
+from indy500.core import palette
+from indy500.hardware.ega import Ega
 from indy500.tests import ega_unicorn
-from indy500.sim.fixed_math import STACK_SEGMENT
+from indy500.core.fixed_math import STACK_SEGMENT
 from indy500.tests.machine import DATA, DATA_IMAGE, segment_image
 
 GFX_BASE, STACK_BASE, STOP = 0x30000, 0x50000, 0xFFF0

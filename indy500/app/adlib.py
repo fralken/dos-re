@@ -11,7 +11,7 @@ the entries 09h and 0Ch are not rebuilt yet.
 """
 import struct
 
-from indy500.sim import archive, gamefiles
+from indy500.core import archive, gamefiles
 
 ADDRESS, DATA = 0x388, 0x389
 OPERATOR_1, OPERATOR_2 = 0x1F8, 0x201       # offsets of the two operators of each of 9 channels

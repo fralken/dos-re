@@ -13,7 +13,7 @@ import collections, http.client, json, sys, time
 from urllib.error import URLError
 
 from indy500.sim import cars as c
-from indy500.sim import wall_response as w
+from indy500.core.memory import Memory
 from indy500.live.link import BASE_IMAGE, CS, Written, call, set_breakpoints, stopped_at
 
 BLOCKS = ((0x15DC, 2), (0x9540, 0xA320 - 0x9540))
@@ -36,7 +36,7 @@ def compare(entry, cpu, before, after):
     image = bytearray(BASE_IMAGE)
     for start, data in before.items():
         image[start:start + len(data)] = data
-    m = w.Memory(image)
+    m = Memory(image)
     m.data = Written(image)
     m.data.touched = set()
     si, di = cpu["ESI"] & 0xFFFF, cpu["EDI"] & 0xFFFF

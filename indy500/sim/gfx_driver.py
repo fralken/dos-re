@@ -8,7 +8,7 @@ row of the polygon, 28h and 2Ah the addresses of the tables of the left and the 
 word per row), as the main code fills them. The screen starts 24 rows down (offset 3C0h) and a
 row is 40 bytes.
 """
-from indy500.sim import palette
+from indy500.core import palette
 
 PAGE, FIRST_ROW, LAST_ROW, LEFT_TABLE, RIGHT_TABLE = 0x12, 0x24, 0x26, 0x28, 0x2A
 PEN_X, PEN_Y, PEN_ADDRESS, PEN_MASK = 0x21C, 0x21E, 0x220, 0x222        # the current point of the pen
@@ -493,7 +493,7 @@ FASCIA_FIRST = 30                    # sprites 30-32 are INDY.2 items 5-7 (red, 
 def load_sprites(data):
     """The sprites that the driver compiles at start-up (0380-0525), from the bytes of INDY.2: 0-29 are the
     bitmaps of item 12 (tyres, a pair for each turn of the wheels, and the hit ones), 30-32 the items 5-7."""
-    from indy500.sim import archive, bitmap
+    from indy500.core import archive, bitmap
     sprites = bitmap.split(archive.item(data, 12))
     sprites += [bitmap.decode(archive.item(data, number)) for number in (5, 6, 7)]
     return sprites

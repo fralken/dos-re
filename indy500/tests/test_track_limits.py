@@ -8,7 +8,7 @@ from unicorn import UC_ARCH_X86, UC_HOOK_CODE, UC_MODE_16, Uc, UcError
 from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_CS, UC_X86_REG_DS,
                                UC_X86_REG_DX, UC_X86_REG_SP, UC_X86_REG_SS)
 
-from indy500.sim.gamefiles import read
+from indy500.core.gamefiles import read
 from indy500.sim.track_limits import INNER, State, check_limits
 
 START, HIT_EXIT, MISS_EXIT = 0x2EAE, 0x2F30, 0x2F36

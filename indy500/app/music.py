@@ -14,8 +14,8 @@ import wave
 import numpy as np
 
 from indy500.app.adlib import ADDRESS, DATA, AdlibDriver
-from indy500.app.opl2 import OPL2, SAMPLE_RATE
-from indy500.sim import archive, gamefiles
+from indy500.hardware.opl2 import OPL2, SAMPLE_RATE
+from indy500.core import archive, gamefiles
 
 TICKS_PER_SECOND = 60
 OUTPUT = gamefiles.REPOSITORY / "work/indy500/music.wav"

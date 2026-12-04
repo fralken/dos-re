@@ -12,7 +12,7 @@ import struct
 import sys
 
 from indy500.sim import gfx_driver as g
-from indy500.sim import wall_response as w
+from indy500.core.memory import Memory
 from indy500.tests.gfx import Driver
 
 LEFT, RIGHT, PAGE = 0x1000, 0x1400, 0xA000
@@ -52,7 +52,7 @@ def main():
         for plane, data in zip(ega.planes, planes):                      # the rebuild, from the same start
             plane[:] = data
         ega.set_reset, ega.function = state["set_reset"], state["function"]
-        m = w.Memory(bytearray(0x2000))
+        m = Memory(bytearray(0x2000))
         m[g.PAGE], m[g.FIRST_ROW], m[g.LAST_ROW] = PAGE, first, last & 0xFFFF
         m[g.LEFT_TABLE], m[g.RIGHT_TABLE] = LEFT, RIGHT
         for index in range(200):

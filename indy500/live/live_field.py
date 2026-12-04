@@ -15,7 +15,7 @@ from urllib.error import URLError
 
 from indy500.sim import field as f
 from indy500.sim import special as s
-from indy500.sim import wall_response as w
+from indy500.core.memory import Memory
 from indy500.live.link import BASE_IMAGE, CS, Written, call, release, set_breakpoints, stopped_at
 
 BLOCKS = tuple((start, 0x1000) for start in range(0, 0x10000, 0x1000))   # the whole data segment
@@ -35,7 +35,7 @@ def compare(before, after):
     image = bytearray(BASE_IMAGE)
     for start, data in before.items():
         image[start:start + len(data)] = data
-    m = w.Memory(image)
+    m = Memory(image)
     m.data = Written(image)
     m.data.touched = set()
     try:

@@ -29,7 +29,8 @@ import time
 import tkinter
 from math import cos, pi, sin
 
-from indy500.sim import car_choice, effects, palette, replay, replay_play, scene
+from indy500.sim import car_choice, effects, replay, replay_play, scene
+from indy500.core import palette
 from indy500.sim import barriers as b
 from indy500.sim.cars import RACE_PLACE
 from indy500.sim import controls as c
@@ -40,17 +41,19 @@ from indy500.sim import laps as g
 from indy500.sim import plane
 from indy500.sim import rules
 from indy500.sim import special
-from indy500.sim import boot, car_sound, gamefiles
+from indy500.sim import boot, car_sound
+from indy500.core import gamefiles
 from indy500.app import audio
 from indy500.app.cockpit import Cockpit
 from indy500.app.adlib import AdlibDriver
 from random import Random
 from indy500.sim import track as k
 from indy500.sim import wall_response as w
+from indy500.core.memory import Memory
 from indy500.sim import world
 from indy500.sim import settings as s
 from indy500.app.drive_setup import Setup, bar_position, boost_level, tyre_lines
-from indy500.sim.fixed_math import cos_sin, signed
+from indy500.core.fixed_math import cos_sin, signed
 from indy500.sim.suspension import ALONG_LAP, LATERAL, off_track
 from indy500.sim.track_limits import LAP_LENGTH
 
@@ -115,7 +118,7 @@ class Car:
         """Start the current session again; on_straight starts a practice on the straight."""
         if on_straight:
             self.session = s.PRACTICE
-        old, self.m = (None if fresh else self.m), w.Memory(self.start)
+        old, self.m = (None if fresh else self.m), Memory(self.start)
         m = self.m
         if self.model is None:
             self.model = min(m[0x348A], 2)
@@ -155,7 +158,7 @@ class Car:
         m = self.m
         try:
             if self.stack is None:
-                self.stack = w.Memory(bytearray(scene.stack_segment()))
+                self.stack = Memory(bytearray(scene.stack_segment()))
             m.stack = self.stack                 # for the view of the cockpit
             if self.replay is None:
                 self.replay = replay.new_buffer()
@@ -250,7 +253,7 @@ def edge_points(m):
     for along in range(0, LAP_LENGTH + 1, 100):
         along %= LAP_LENGTH
         place = plane_point(along)
-        scratch = w.Memory(m.data)
+        scratch = Memory(m.data)
         x, y = place(CORNER_MIDDLE)
         scratch[w.X], scratch[w.Y] = x & 0xFFFF, y & 0xFFFF
         k.track_position(scratch)
@@ -412,7 +415,7 @@ class View:
             canvas.create_line(self.screen((grass[index], outer[index])), fill="#77787c",
                                tags="world")
         line = plane_point(g.FINISH_LINE)
-        scratch = w.Memory(self.car.m.data)
+        scratch = Memory(self.car.m.data)
         x, y = line(CORNER_MIDDLE)
         scratch[w.X], scratch[w.Y] = x & 0xFFFF, y & 0xFFFF
         k.track_position(scratch)
@@ -431,7 +434,7 @@ class View:
         or not placed, and their records hold old values.
         """
         m = self.car.m
-        scratch = w.Memory(m.data)
+        scratch = Memory(m.data)
         found, record = [], m[g.PLAYER + c_next()]
         while record != g.PLAYER and len(found) <= g.OTHER_COUNT:
             if m[record + 0x8] != 0xD8F0:
@@ -504,9 +507,9 @@ class View:
         if recording is None or self.car.m[replay.FRAMES] < 3:
             self.car.say("nothing recorded yet", 2)
             return self.draw()
-        m = w.Memory(bytearray(self.car.m.data))
-        stack = w.Memory(bytearray((getattr(self.car.m, "stack", None) or self.cockpit_stack()).data))
-        self.tape = (m, w.Memory(bytearray(recording.data)), stack)
+        m = Memory(bytearray(self.car.m.data))
+        stack = Memory(bytearray((getattr(self.car.m, "stack", None) or self.cockpit_stack()).data))
+        self.tape = (m, Memory(bytearray(recording.data)), stack)
         self.wipe = None
         self.driving_sound = (self.car.driver, self.car.layer)
         if self.car.driver is not None:                          # the sound of the replay: the same sound layer on the memory of the tape

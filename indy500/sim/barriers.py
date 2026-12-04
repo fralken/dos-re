@@ -6,7 +6,7 @@ handed to the wall response, which moves the car, and everything starts again fr
 position until there is no contact. The shapes are read from the data segment image; no game
 data is stored here. Names are interpretations (see docs/indy500/notes.md).
 """
-from indy500.sim.fixed_math import angle_of, length, polar, signed
+from indy500.core.fixed_math import angle_of, length, polar, signed
 from indy500.sim.suspension import ALONG_LAP, LATERAL, TRACK_ANGLE
 from indy500.sim.track import LIMIT_INNER, LIMIT_OUTER, track_position
 from indy500.sim.track_limits import State, check_limits

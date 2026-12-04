@@ -12,7 +12,7 @@ import struct
 import sys
 from pathlib import Path
 
-from indy500.sim import archive, gamefiles
+from indy500.core import archive, gamefiles
 
 SESSIONS = Path(__file__).parents[2] / "work/indy500/sessions"
 DRIVER_SEGMENT = 0x2FC7 + 0x17D             # relative to the load segment, as in Spice86

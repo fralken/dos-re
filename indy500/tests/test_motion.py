@@ -13,6 +13,7 @@ from unicorn.x86_const import (UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SP,
 
 from indy500.sim import motion as p
 from indy500.sim import wall_response as w
+from indy500.core.memory import Memory
 from indy500.tests.machine import DATA, DATA_IMAGE, STACK, machine
 from unicorn import UC_HOOK_CODE
 
@@ -43,7 +44,7 @@ def original(state):
 
 
 def random_state(rng):
-    m = w.Memory(DATA_IMAGE)
+    m = Memory(DATA_IMAGE)
     wild = rng.random() < 0.15
 
     def put(address, low, high):

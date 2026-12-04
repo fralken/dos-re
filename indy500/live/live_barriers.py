@@ -13,8 +13,9 @@ from urllib.error import URLError
 
 from indy500.sim import barriers as b
 from indy500.sim import wall_response as w
+from indy500.core.memory import Memory
 from indy500.sim import world
-from indy500.sim.fixed_math import DATA_SEGMENT, _table
+from indy500.core.fixed_math import DATA_SEGMENT, _table
 from indy500.live.link import CS, call, set_breakpoints, stopped_at
 
 SHAPES = 0x08D0, 0x0962                     # the barrier tables in the data segment
@@ -42,7 +43,7 @@ def read(ds, offset=START, length=LENGTH):
 
 
 def memory(block):
-    m = w.Memory(bytes(0x10000))
+    m = Memory(bytes(0x10000))
     first, end = SHAPES
     m.data[first:end] = bytes(_table(DATA_SEGMENT, first, end - first, "B"))
     m.data[START:START + LENGTH] = block

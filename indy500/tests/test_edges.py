@@ -15,8 +15,8 @@ from unicorn.x86_const import UC_X86_REG_CS, UC_X86_REG_DI, UC_X86_REG_DS, UC_X8
 
 from indy500.sim import clip, edges
 from indy500.sim import gfx_driver as g
-from indy500.sim import wall_response as w
-from indy500.sim.fixed_math import signed
+from indy500.core.memory import Memory
+from indy500.core.fixed_math import signed
 from indy500.tests.machine import DATA, DATA_IMAGE, PRISTINE, STACK, STOP
 
 ENTRY, RECORDS = 0x70B4, 0xB600
@@ -61,7 +61,7 @@ def main():
     rng = random.Random(500)
     seen = collections.Counter()
     for case in range(cases):
-        state = w.Memory(bytearray(DATA_IMAGE))
+        state = Memory(bytearray(DATA_IMAGE))
         g.initialise_memory(state)
         state[0xB330] = 0xB332 + 0x200
         for address in range(TABLES[0], TABLES[1], 2):

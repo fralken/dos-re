@@ -8,7 +8,7 @@ two tables of columns `[28]` and `[2A]`) and walks the part of the edge that is 
 `[24]` and `[26]` are the first and the last row that was written.
 """
 from indy500.sim import clip
-from indy500.sim.fixed_math import signed
+from indy500.core.fixed_math import signed
 
 LEFT_TABLE, RIGHT_TABLE, FIRST_ROW, LAST_ROW = 0x28, 0x2A, 0x24, 0x26
 RIGHT_COLUMN, BOTTOM_ROW = 0x22, 0x1C

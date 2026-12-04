@@ -7,7 +7,7 @@ a function on a 64 KB data image. Names are interpretations (see docs/indy500/no
 
 Wheels are always in the order rear left, rear right, front left, front right.
 """
-from indy500.sim.fixed_math import angle_of, length, polar, signed
+from indy500.core.fixed_math import angle_of, length, polar, signed
 from indy500.sim.motion import MASS
 from indy500.sim.tyre_forces import (BRAKE, BRAKE_FORCE, DEMAND, GRIP, LIMIT_BASE, REAR_BRAKE,
                          ROLLING_RESISTANCE, SOUND_SOURCE, SQUEAL, SQUEAL_PEAK,

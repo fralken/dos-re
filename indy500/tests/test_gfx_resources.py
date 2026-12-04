@@ -13,9 +13,9 @@ import sys
 from unicorn import UC_HOOK_CODE, UC_HOOK_INTR, UC_ARCH_X86, UC_MODE_16, Uc, UcError
 from unicorn import x86_const as x
 
-from indy500.sim import archive, gamefiles, palette
+from indy500.core import archive, gamefiles, palette
 from indy500.sim import gfx_driver as g
-from indy500.sim.ega import Ega
+from indy500.hardware.ega import Ega
 from indy500.tests import ega_unicorn
 from indy500.tests.machine import DATA, DATA_IMAGE
 

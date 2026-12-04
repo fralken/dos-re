@@ -11,9 +11,9 @@ import random
 import struct
 import sys
 
-from indy500.sim import palette
+from indy500.core import palette
 from indy500.sim import gfx_driver as g
-from indy500.sim import wall_response as w
+from indy500.core.memory import Memory
 from indy500.sim.text import Text
 from indy500.tests.gfx import GFX_BASE, Driver
 
@@ -41,7 +41,7 @@ def main():
         row, column = rng.randrange(0, 20), rng.randrange(0, 40)
         codes = [rng.choice((rng.randrange(0x20, 0x7F), rng.randrange(0x20, 0x7F), 0x0D, 0x80 + rng.randrange(0, 30)))
                  for _ in range(rng.randrange(1, 8))]
-        m = w.Memory(bytearray(driver.memory(0, 0x10000)))
+        m = Memory(bytearray(driver.memory(0, 0x10000)))
         text = Text(ega, m, code)
         results = []
         for original in (True, False):

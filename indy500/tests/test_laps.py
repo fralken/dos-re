@@ -18,6 +18,7 @@ from indy500.sim import laps as g
 from indy500.sim import session
 from indy500.sim import settings as s
 from indy500.sim import wall_response as w
+from indy500.core.memory import Memory
 from indy500.sim.suspension import ALONG_LAP, LATERAL
 from indy500.tests.machine import DATA, DATA_IMAGE, STACK, machine
 
@@ -90,7 +91,7 @@ def random_bytes(rng, m, first, end):
 
 
 def step_state(rng):
-    m = w.Memory(DATA_IMAGE)
+    m = Memory(DATA_IMAGE)
     random_bytes(rng, m, 0x9580, 0x9870)
     line = g.FINISH_LINE
     m[g.PREVIOUS_ALONG] = near(rng, line, line - 60, line + 60, g.EARLIEST, spread=90)
@@ -119,7 +120,7 @@ def step_state(rng):
 
 
 def start_state(rng):
-    m = w.Memory(DATA_IMAGE)
+    m = Memory(DATA_IMAGE)
     random_bytes(rng, m, 0x9580, 0x98A0)
     if rng.random() < 0.8:                      # the position of a session, or near it
         values = rng.choice((session.QUALIFYING_RECORD, (0x1AFE, 0x270, 0)))
@@ -186,7 +187,7 @@ def main():
         a = original(m.data, STEP, STEP_END)
         compare(f"step {number}", m, a, lambda: g.laps_and_pit(m), seen, "step")
     for number in range(cases // 10):
-        m = w.Memory(DATA_IMAGE)
+        m = Memory(DATA_IMAGE)
         random_bytes(rng, m, 0x9A50, 0xA320)
         speed = rng.choice((rng.randrange(0x10000), g.SLOWEST_SPEED - 1,
                             g.SLOWEST_SPEED + g.SPEED_STEP * rng.randrange(33)

@@ -8,7 +8,7 @@ and their rates of change. Names are interpretations (see docs/indy500/notes.md)
 
 Left out: 92DB, called before, and everything 8732 calls after the ordering.
 """
-from indy500.sim.fixed_math import STACK_SEGMENT, _table, signed
+from indy500.core.fixed_math import STACK_SEGMENT, _table, signed
 from indy500.sim.laps import PLAYER, SESSION_TIME
 from indy500.sim.settings import RACE, SELECTED, SESSION
 from indy500.sim.track_limits import LAP_LENGTH

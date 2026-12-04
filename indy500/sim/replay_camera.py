@@ -7,9 +7,9 @@ and direction of the road, which 9F9C copies to `9540` for the scene.
 
 The reference car is the first entry of the cars of the replay (`2CA6`: along `2CAE`, lateral `2CB0`, direction `2CB2`).
 """
-from indy500.sim import fixed_math as f
+from indy500.core import fixed_math as f
 from indy500.sim import plane, scene, track
-from indy500.sim.fixed_math import signed
+from indy500.core.fixed_math import signed
 
 REFERENCE, TARGET_ALONG, TARGET_LATERAL, TARGET_DIRECTION = 0x2CAE, 0x2E9A, 0x2E9C, 0x2E9E
 LOOK, SLOPE, UP = 0x2EA4, 0x2EA6, 0x2EA8

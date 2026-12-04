@@ -23,7 +23,7 @@ for module in (live_tyre_forces, live_controls, live_air, live_tyres, live_suspe
 
 from indy500.sim import controls as c
 from indy500.sim import physics
-from indy500.sim import wall_response as w
+from indy500.core.memory import Memory
 from indy500.sim import wheel_slip as s
 from indy500.sim import suspension as q
 import http.client
@@ -58,7 +58,7 @@ def image(sample):
 
 def compare(before, after, keys):
     """Return (differences in written bytes, other differences, calls of the rebuild)."""
-    m = w.Memory(image(before))
+    m = Memory(image(before))
     calls = physics.physics_step(m, set(keys))
     differences = {a: [before[i], m.data[a], after[i]]
                    for i, a in enumerate(ADDRESSES) if m.data[a] != after[i]}

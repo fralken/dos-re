@@ -12,7 +12,7 @@ import struct
 import sys
 
 from indy500.sim import gfx_driver as g
-from indy500.sim import wall_response as w
+from indy500.core.memory import Memory
 from indy500.tests.gfx import Driver
 
 PAGE = 0xA000
@@ -53,7 +53,7 @@ def main():
                     sys.exit(f"case {case}: the original did not return")
                 pen = driver.memory(g.PEN_X, 6)
             else:
-                m = w.Memory(bytearray(0x400))
+                m = Memory(bytearray(0x400))
                 g.set_colour(ega, colour << 8)
                 g.move_to(m, y0, x0)
                 g.line_to(ega, m, y1, x1)

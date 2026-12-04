@@ -14,11 +14,12 @@ import sys
 from unicorn import UC_ARCH_X86, UC_HOOK_CODE, UC_MODE_16, Uc, UcError
 from unicorn.x86_const import UC_X86_REG_AX, UC_X86_REG_CS, UC_X86_REG_CX, UC_X86_REG_DS, UC_X86_REG_SI, UC_X86_REG_SP, UC_X86_REG_SS
 
-from indy500.sim import clip, palette, scene
+from indy500.sim import clip, scene
+from indy500.core import palette
 from indy500.sim import gfx_driver as g
-from indy500.sim import wall_response as w
-from indy500.sim.ega import Ega
-from indy500.sim.fixed_math import STACK_SEGMENT, signed
+from indy500.core.memory import Memory
+from indy500.hardware.ega import Ega
+from indy500.core.fixed_math import STACK_SEGMENT, signed
 from indy500.tests import ega_unicorn
 from indy500.tests.machine import DATA, DATA_IMAGE, PRISTINE, STACK, STOP, segment_image
 
@@ -49,8 +50,8 @@ def main():
     seen = collections.Counter()
     mine = Ega()
     for case in range(cases):
-        state = w.Memory(bytearray(DATA_IMAGE))
-        stack = w.Memory(bytearray(stack_image))
+        state = Memory(bytearray(DATA_IMAGE))
+        stack = Memory(bytearray(stack_image))
         g.initialise_memory(state)
         state[g.PAGE] = 0xA000
         angle = lambda: rng.choice((rng.randrange(0x10000), rng.randrange(-3000, 3000) & 0xFFFF, 0))

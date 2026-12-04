@@ -10,7 +10,8 @@ about a pixel at the edges (measured in tests/frame_compare).
 """
 import struct
 
-from indy500.sim import clip, edges, gamefiles
+from indy500.sim import clip, edges
+from indy500.core import gamefiles
 from indy500.sim import gfx_driver as g
 from indy500.sim import plane
 from indy500.sim.behaviour import distance

@@ -11,9 +11,11 @@ import random
 import struct
 import sys
 
-from indy500.sim import archive, gamefiles, gfx_driver as g, palette, wall_response as w
+from indy500.core import archive, gamefiles, palette
+from indy500.sim import gfx_driver as g
+from indy500.core.memory import Memory
 from indy500.sim import gauges
-from indy500.sim.ega import Ega
+from indy500.hardware.ega import Ega
 from indy500.tests.gfx import GFX_BASE, Driver
 from indy500.tests.machine import DATA
 
@@ -55,7 +57,7 @@ def main():
             plane[lo:hi] = scratch.planes[number][lo:hi]
         for plane in ega.planes:
             pass
-        m = w.Memory(bytearray(driver.memory(0, 0x10000)))
+        m = Memory(bytearray(driver.memory(0, 0x10000)))
         m.data[0x348A] = car
         gauges.initialise(m)
         for index in range(gauges.GAUGES):
@@ -92,7 +94,7 @@ def main():
                 record = driver.memory(gauges.RECORD, 12 * gauges.GAUGES)
                 pen = driver.memory(0x21C, 8)
             else:
-                mm = w.Memory(bytearray(reference))
+                mm = Memory(bytearray(reference))
                 g.initialise_memory(mm)
                 g.set_colour(ega, 0x0F00)
                 gauges.draw(ega, mm, code)
@@ -104,7 +106,7 @@ def main():
             where = [i for i in range(0x10000) if results[0][0][number][i] != results[1][0][number][i]]
             for index in range(gauges.GAUGES):
                 entry = gauges.RECORD + 12 * index
-                print(index, [hex(w.Memory(bytearray(reference))[entry + 2 * k]) for k in range(6)])
+                print(index, [hex(Memory(bytearray(reference))[entry + 2 * k]) for k in range(6)])
             sys.exit(f"case {case} (car {car}): plane {number} differs at {[hex(i) for i in where[:8]]}")
         if results[0][1] != results[1][1]:
             sys.exit(f"case {case} (car {car}): the record differs\n{results[0][1].hex()}\n{results[1][1].hex()}")

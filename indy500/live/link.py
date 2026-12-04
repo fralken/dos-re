@@ -19,7 +19,7 @@ def release():
         pass
 
 
-from indy500.sim.fixed_math import DATA_SEGMENT, _table  # noqa: E402
+from indy500.core.fixed_math import DATA_SEGMENT, _table
 
 __all__ = ["BASE_IMAGE", "CS", "Written", "call", "set_breakpoints", "stopped_at", "words"]
 

@@ -15,8 +15,8 @@ from unicorn.x86_const import UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SP, UC_X8
 
 from indy500.sim import boot, replay, replay_cars as rc
 from indy500.sim import settings as s
-from indy500.sim.gamefiles import read
-from indy500.sim import wall_response as w
+from indy500.core.gamefiles import read
+from indy500.core.memory import Memory
 from indy500.tests.generated import generated_states
 from indy500.tests.machine import DATA, PRISTINE, STACK, STOP, finished, machine
 
@@ -50,7 +50,7 @@ def main():
     states = generated_states(cases)
     for case in range(cases):
         if case % 2:
-            m = w.Memory(bytearray(next(states)))
+            m = Memory(bytearray(next(states)))
         else:                                                # a whole race: 33 cars in the list
             m = boot.initial_memory(read("DEFSET.1"))
             boot.start_session(m, s.RACE, 10, rng.randrange(0x10000))

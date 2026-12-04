@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from indy500.sim import tyres as y
 from indy500.sim.controls import PIT_FLAGS
 from indy500.sim.engine import BOOST, FUEL, GEAR, RATIO, RATIOS
-from indy500.sim.fixed_math import DATA_SEGMENT, _table, signed
+from indy500.core.fixed_math import DATA_SEGMENT, _table, signed
 from indy500.sim.motion import MASS
 from indy500.sim.wall_response import DAMAGE_FLAGS
 

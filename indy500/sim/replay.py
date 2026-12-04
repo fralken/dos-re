@@ -6,9 +6,9 @@ the frame, the energy, the livery colours, the other car's velocity words and th
 A log entry whose frame is about to be overwritten is cancelled (FFFFh). In a race the list at `[2F40]` of (counter, car) pairs of the cars that the camera
 of the replay follows (the crash view) is counted down each frame.
 
-`Buffer` is that segment: a `wall_response.Memory` of 64 KB.
+`Buffer` is that segment: a `Memory` of 64 KB.
 """
-from indy500.sim import wall_response as w
+from indy500.core.memory import Memory
 
 WRITE, FRAMES, LOG_START, LOG_WRITE, FOLLOW = 0x2E74, 0x2E76, 0x2F44, 0x2F46, 0x2F40
 RECORD_BYTES, CAR_FIELDS, FIRST_RECORD, RECORD_STRIDE = 0xC6, 3, 0x9A60, 0x44
@@ -19,7 +19,7 @@ CAMERA_CAR = 0x2EB8
 
 
 def new_buffer():
-    return w.Memory(bytearray(0x10000))
+    return Memory(bytearray(0x10000))
 
 
 def log_effect(m, buffer, along, lateral, closing, other, colours, energy):

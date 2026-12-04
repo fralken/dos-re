@@ -4,7 +4,7 @@ Status: verified against the original (evidence and gaps in docs/indy500/notes.m
 The routine works on game variables in the data segment, so it is rebuilt as a function on
 a 64 KB data image. Names are interpretations (see docs/indy500/notes.md).
 """
-from indy500.sim.fixed_math import angle_of, length, polar, signed
+from indy500.core.fixed_math import angle_of, length, polar, signed
 
 DEPTH, ALONG_SHIFT, WALL_NORMAL = 0x95D8, 0x95DA, 0x95DC
 HEADING_ERROR, TURN_AWAY = 0x95DE, 0x95E0
@@ -19,23 +19,6 @@ DAMAGE_FLAGS, OPTIONS, STEERING = 0x9853, 0x985B, 0x9598
 DAMAGE_ENABLED = 0x02
 LIGHT_TABLE, HEAVY_TABLE = 0x152E, 0x1536   # eight bytes each, one per direction
 LIGHT_IMPACT, HEAVY_IMPACT = 250, 600
-
-
-class Memory:
-    """Word and byte access to a data segment image."""
-
-    def __init__(self, image):
-        self.data = bytearray(image)
-
-    def __getitem__(self, address):
-        return self.data[address] | self.data[address + 1] << 8
-
-    def __setitem__(self, address, value):
-        self.data[address] = value & 0xFF
-        self.data[address + 1] = value >> 8 & 0xFF
-
-    def add(self, address, value):
-        self[address] = self[address] + value
 
 
 def absolute(value, sign_of):

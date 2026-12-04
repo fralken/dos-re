@@ -14,7 +14,7 @@ from unicorn import UcError
 from unicorn.x86_const import UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SP, UC_X86_REG_SS
 
 from indy500.sim import replay_camera as rc
-from indy500.sim import wall_response as w
+from indy500.core.memory import Memory
 from indy500.tests.machine import DATA, DATA_IMAGE, PRISTINE, STACK, STOP, finished, machine
 
 ENTRY = 0xACBE
@@ -26,7 +26,7 @@ def main():
     rng = random.Random(500)
     seen = collections.Counter()
     for case in range(cases):
-        m = w.Memory(bytearray(DATA_IMAGE))
+        m = Memory(bytearray(DATA_IMAGE))
         view = rng.choice((0, 1, 2, 3, 4, 5, 5, 6))
         m.data[rc.VIEW] = view
         m[rc.REFERENCE] = rng.choice((rng.randrange(0x9AB0), rng.randrange(0x9AB0), rng.randrange(0x1000, 0x2000), rng.randrange(0x7000, 0x8000)))

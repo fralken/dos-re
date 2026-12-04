@@ -13,7 +13,7 @@ from unicorn import UC_HOOK_CODE, UcError
 from unicorn.x86_const import UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SP, UC_X86_REG_SS
 
 from indy500.sim import scene
-from indy500.sim import wall_response as w
+from indy500.core.memory import Memory
 from indy500.tests.machine import DATA, DATA_IMAGE, STACK, machine, patch_code
 
 START, END = 0x30CA, 0x312F
@@ -33,7 +33,7 @@ def main():
     rng = random.Random(500)
     seen = collections.Counter()
     for case in range(cases):
-        m = w.Memory(bytearray(DATA_IMAGE))
+        m = Memory(bytearray(DATA_IMAGE))
         for address in (0x9606, 0x95CA, 0x95CC, 0x95CE, 0x960C, 0x960E):
             m[address] = rng.choice((rng.randrange(0x10000), rng.randrange(-300, 300) & 0xFFFF, 0))
         machine.mem_write(DATA, bytes(m.data))

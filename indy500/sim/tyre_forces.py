@@ -8,7 +8,7 @@ Names are interpretations (see docs/indy500/notes.md).
 Wheels are always in the order rear left, rear right, front left, front right; the arrays
 hold one word per wheel.
 """
-from indy500.sim.fixed_math import length, polar, signed
+from indy500.core.fixed_math import length, polar, signed
 from indy500.sim.motion import ACROSS_FORCE, ALONG_FORCE, MASS
 from indy500.sim.wall_response import DAMAGE_FLAGS
 

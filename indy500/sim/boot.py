@@ -9,7 +9,8 @@ from indy500.sim import settings as s
 from indy500.sim import start as grid
 from indy500.sim import track
 from indy500.sim import wall_response as w
-from indy500.sim.fixed_math import DATA_SEGMENT, _table
+from indy500.core.memory import Memory
+from indy500.core.fixed_math import DATA_SEGMENT, _table
 from indy500.sim.suspension import ALONG_LAP, LATERAL
 
 REPLAY_FLAG = 0x0272            # 1 when the cars are driven from their records
@@ -22,7 +23,7 @@ def data_image():
 
 def initial_memory(settings):
     """A data segment image with the car set up as a settings file says (practice)."""
-    m = w.Memory(data_image())
+    m = Memory(data_image())
     m.data[REPLAY_FLAG] = 0
     m[s.SESSION] = s.PRACTICE
     s.load_settings(m, settings)

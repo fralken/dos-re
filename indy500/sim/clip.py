@@ -5,7 +5,7 @@ point in view, the column (+0Ah) and the row (+0Ch) on the screen. A line with a
 point arithmetic: the new point is `si + (di - si) * t` for a fraction `t` of 16 bits, and the screen position is the division of the side or the
 up by the depth, truncated toward zero: all of it as the original does it, not with floating point.
 """
-from indy500.sim.fixed_math import signed
+from indy500.core.fixed_math import signed
 
 CENTRE_COLUMN, CENTRE_ROW, RIGHT_COLUMN, BOTTOM_ROW = 0x20, 0x1A, 0x22, 0x1C
 MATRIX = {"depth": (0x993C, 0x9942, 0x9948), "side": (0x993E, 0x9944, 0x994A), "up": (0x9940, 0x9946, 0x994C)}

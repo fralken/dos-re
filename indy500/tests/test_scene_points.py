@@ -12,8 +12,8 @@ import struct
 import sys
 
 from indy500.sim import scene
-from indy500.sim import wall_response as w
-from indy500.sim.ega import Ega
+from indy500.core.memory import Memory
+from indy500.hardware.ega import Ega
 from indy500.tests.machine import DATA, DATA_IMAGE, STACK, STOP, finished, machine, patch_code
 from unicorn import UcError
 from unicorn.x86_const import UC_X86_REG_BP, UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_ES, UC_X86_REG_SP, UC_X86_REG_SS
@@ -25,10 +25,10 @@ def main():
     cases = int(sys.argv[1]) if len(sys.argv) > 1 else 3000
     patch_code()
     rng = random.Random(500)
-    stack = w.Memory(bytearray(machine.mem_read(STACK, 0x10000)))
+    stack = Memory(bytearray(machine.mem_read(STACK, 0x10000)))
     seen = collections.Counter()
     for case in range(cases):
-        state = w.Memory(bytearray(DATA_IMAGE))
+        state = Memory(bytearray(DATA_IMAGE))
         state.data[scene.VIDEO_MODE] = 0x0D
         angle = lambda: rng.choice((rng.randrange(0x10000), rng.randrange(-5000, 5000) & 0xFFFF, 0))
         scene.set_camera(state, rng.randrange(0x10000), rng.randrange(0x10000), rng.randrange(0x10000),

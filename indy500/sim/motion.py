@@ -4,7 +4,7 @@ Takes the four tyre forces and updates velocity, yaw rate, heading and position.
 on game variables in the data segment, so it is rebuilt as a function on a 64 KB data
 image. Names are interpretations (see docs/indy500/notes.md).
 """
-from indy500.sim.fixed_math import angle_of, cos_sin, length, signed
+from indy500.core.fixed_math import angle_of, cos_sin, length, signed
 from indy500.sim.wall_response import (HEADING, MOVE_X, MOVE_Y, SPEED, STEERING, VELOCITY_ANGLE,
                            VELOCITY_X, VELOCITY_Y, X, X_FRACTION, Y, Y_FRACTION, YAW_RATE)
 

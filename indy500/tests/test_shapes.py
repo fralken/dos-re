@@ -8,7 +8,7 @@ Unicorn.
 """
 import struct
 
-from indy500.sim import archive, gamefiles, shapes
+from indy500.core import archive, gamefiles, shapes
 
 
 def main():

@@ -13,7 +13,7 @@ from unicorn import UcError
 from unicorn.x86_const import UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SP, UC_X86_REG_SS
 
 from indy500.sim import effects
-from indy500.sim import wall_response as w
+from indy500.core.memory import Memory
 from indy500.tests.machine import DATA, DATA_IMAGE, PRISTINE, STACK, STOP, finished, machine
 
 ENTRY = 0xC77C
@@ -29,8 +29,8 @@ def main():
     rng = random.Random(500)
     seen = collections.Counter()
     for case in range(cases):
-        m = w.Memory(bytearray(DATA_IMAGE))
-        stack = w.Memory(bytearray(stack_image))
+        m = Memory(bytearray(DATA_IMAGE))
+        stack = Memory(bytearray(stack_image))
         for address in (effects.CAMERA_X, effects.CAMERA_Y):
             m[address] = rng.randrange(0x10000)
         m[0x2C20], m[effects.REPLAY_WRITE], m[effects.REPLAY_START] = 0x8000, effects.REPLAY_RESTART, 0xE808

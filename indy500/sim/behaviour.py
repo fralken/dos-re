@@ -10,7 +10,7 @@ Left out: what follows an incident (the original jumps to 9614 through 9C68).
 """
 from indy500.sim.cars import (ACCELERATION, ALONG, CHANGING, COUNTDOWN, LATERAL, NEXT, PREVIOUS,
                   SPEED, TARGET, _BANKED)
-from indy500.sim.fixed_math import STACK_SEGMENT, _table, signed
+from indy500.core.fixed_math import STACK_SEGMENT, _table, signed
 
 LANE, WANTED_LANE = 0x21, 0x20          # bytes: 0, 2 or 4
 CHANCE_COUNTER = 0x35                   # byte, counts steps between two chances of an incident

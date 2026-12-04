@@ -8,7 +8,9 @@ import random
 import struct
 import sys
 
-from indy500.sim import gfx_driver as g, palette, wall_response as w
+from indy500.sim import gfx_driver as g
+from indy500.core.memory import Memory
+from indy500.core import palette
 from indy500.tests.gfx import Driver
 
 ENTRY = 0x37
@@ -35,7 +37,7 @@ def main():
                 if not driver.call(ENTRY, ax=pitch & 0xFFFF, bx=roll & 0xFFFF):
                     sys.exit(f"case {case} (pitch {pitch}, roll {roll}): the original did not return")
             else:
-                m = w.Memory(bytearray(0x10000))
+                m = Memory(bytearray(0x10000))
                 m[0x18] = 0x7C
                 g.sky_disc(ega, m, code, pitch, roll)
             results.append([bytes(p) for p in ega.planes])

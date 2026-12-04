@@ -6,7 +6,7 @@ the values (see docs/indy500/notes.md); positions without a known unit are count
 from indy500.sim import engine as e
 from indy500.sim import settings as s
 from indy500.sim import tyres as y
-from indy500.sim.fixed_math import signed
+from indy500.core.fixed_math import signed
 
 PANELS = {"f3": ("FUEL", (s.FUEL_ITEM,)), "f4": ("WINGS", (s.FRONT_WING, s.REAR_WING)),
           "f5": ("RUBBER", s.RUBBER), "f6": ("STAGGER", (s.STAGGER_ITEM,)),

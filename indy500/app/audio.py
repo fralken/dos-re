@@ -13,7 +13,7 @@ import subprocess
 import time
 
 from indy500.app.adlib import AdlibDriver
-from indy500.app.opl2 import OPL2, SAMPLE_RATE
+from indy500.hardware.opl2 import OPL2, SAMPLE_RATE
 from indy500.app import sound
 
 TICKS_PER_SECOND = 60

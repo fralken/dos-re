@@ -17,9 +17,10 @@ from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_BP, UC_X86_REG_BX, UC_X
                                UC_X86_REG_DS, UC_X86_REG_DX, UC_X86_REG_ES, UC_X86_REG_SI, UC_X86_REG_SP,
                                UC_X86_REG_SS)
 
-from indy500.sim import archive, gamefiles, plane, scene, shapes
-from indy500.sim import wall_response as w
-from indy500.sim.ega import Ega
+from indy500.core import archive, gamefiles, shapes
+from indy500.sim import plane, scene
+from indy500.core.memory import Memory
+from indy500.hardware.ega import Ega
 from indy500.tests.machine import DATA, DATA_IMAGE, STACK, STOP, finished, machine, patch_code
 
 ENTRY, BLOB, DRIVER_49, DRIVER = 0x83B3, 0x60000, 0xCDF0 + 0x49, 0xCDF0
@@ -50,7 +51,7 @@ def main():
     rng = random.Random(500)
     seen = collections.Counter()
     for case in range(cases):
-        m = w.Memory(bytearray(DATA_IMAGE))
+        m = Memory(bytearray(DATA_IMAGE))
         m.data[scene.VIDEO_MODE] = 0x0D
         m[0x9990] = BLOB >> 4
         along = rng.randrange(0x400, 0x9000)
@@ -85,7 +86,7 @@ def main():
             sys.exit(f"case {case}: {error}")
         if not finished:
             sys.exit(f"case {case}: the original did not return")
-        view = w.Memory(bytearray(m.data))
+        view = Memory(bytearray(m.data))
         sprite = scene.car_sprite(view, near, (0, car, car_along, car_lateral, car_angle))
         if len(calls) == 0 and sprite is None:
             seen["not drawn by both"] += 1

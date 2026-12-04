@@ -13,7 +13,7 @@ import random
 import sys
 
 from indy500.app.adlib import AdlibDriver
-from indy500.sim import archive, gamefiles
+from indy500.core import archive, gamefiles
 from indy500.tests.adlib_oracle import MUSIC, AdlibDriver as Original
 
 

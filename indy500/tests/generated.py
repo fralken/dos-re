@@ -10,7 +10,7 @@ import random
 from indy500.sim import boot, car_choice, laps, special
 from indy500.sim import settings as s
 from indy500.sim.field import field_step
-from indy500.sim.gamefiles import read
+from indy500.core.gamefiles import read
 from indy500.sim.world import world_step
 from indy500.tests.machine import events
 

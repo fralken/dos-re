@@ -17,6 +17,7 @@ from indy500.sim import motion as p
 from indy500.sim import suspension as q
 from indy500.sim import tyre_forces as t
 from indy500.sim import wall_response as w
+from indy500.core.memory import Memory
 from indy500.tests.machine import DATA, DATA_IMAGE, STACK, STOP, machine
 
 START, END = 0x1D1E, 0x2142
@@ -46,7 +47,7 @@ def original(state):
 
 
 def random_state(rng):
-    m = w.Memory(DATA_IMAGE)
+    m = Memory(DATA_IMAGE)
     wild = rng.random() < 0.1
 
     def put(address, low, high):
@@ -93,7 +94,7 @@ def random_state(rng):
 def check_surface(rng):
     """Compare 420A for every position along the track; return the number of calls."""
     machine.mem_write(DATA, DATA_IMAGE)
-    m = w.Memory(DATA_IMAGE)
+    m = Memory(DATA_IMAGE)
     calls = 0
     for along in range(0x10000):
         for across in (*rng.sample(range(0x80, 0x130), 12), rng.randrange(0x10000)):

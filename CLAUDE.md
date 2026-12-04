@@ -60,8 +60,12 @@ Personal study only: never publish code or data from the game.
   original in Spice86.
 
 ### Layout of `indy500/` (a package; run everything from the repository root)
+- `indy500/core/`: the basics, with no knowledge of the game logic: `memory.py` (the `Memory` class: the data segment of the game with word access, the argument `m` of the
+  rebuilt routines), `fixed_math`, `gamefiles`, `archive`, `bitmap`, `palette`, `shapes` (the files and pictures of the game).
+- `indy500/hardware/`: emulators of the hardware, with no knowledge of the game: `ega.py` (planar video), `opl2.py` (the sound chip).
+- The reorganisation of `sim/` into more packages (drivers, track, physics, field, race, engine, sound, render3d, replay, frontends) is in progress: see the notes.
 - `indy500/sim/`: the rebuilt game logic, one module per group of routines. It imports
-  nothing from `live` or `tests`, and nothing that needs Unicorn or a window.
+  nothing from `live` or `tests`, and nothing that needs Unicorn or a window. (Being split into packages.)
 - `indy500/live/`: comparisons with the original running in Spice86 (MCP port 8081). They run
   with the system `python3` (no Unicorn): `python3 -m indy500.live.live_laps LOG.jsonl`.
   They never import from `tests`. `link.py` is the connection to Spice86 (and the images that
@@ -75,7 +79,7 @@ Personal study only: never publish code or data from the game.
 - `indy500/app/`: the driving program (`drive.py`, `drive_setup.py`), built on `sim`:
   `python3 -m indy500.app.drive`.
   The sound is there too: `adlib.py` (driver of the AdLib card), `sound.py` (the game's layer over
-  it), `opl2.py` (software chip), `music.py` (`python3 -m indy500.app.music [SECONDS]` plays the
+  it), `hardware/opl2.py` (software chip), `music.py` (`python3 -m indy500.app.music [SECONDS]` plays the
   music; needs numpy and aplay or pw-play), `audio.py` (real-time sound of the driving program;
   `drive.py` plays it unless `--no-sound`; M mutes).
   `cockpit.py` (the view from the car, key V in the driving program), `viewer.py` browses the pictures of the archives (`python3 -m indy500.app.viewer`; `--shapes` and

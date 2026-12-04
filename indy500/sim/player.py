@@ -9,7 +9,7 @@ docs/indy500/notes.md).
 from indy500.sim.behaviour import distance, random
 from indy500.sim.crash import (CLOSING_SPEED, DIRECTION_ALONG, DIRECTION_SIDE, SEARCH, collide,
                    collide_near, pair_known)
-from indy500.sim.fixed_math import angle_of, length, polar, signed
+from indy500.core.fixed_math import angle_of, length, polar, signed
 from indy500.sim.laps import PLAYER
 from indy500.sim.suspension import TRACK_ANGLE
 from indy500.sim.wall_response import (DAMAGE_FLAGS, HEADING, OPTIONS, SPEED, STEERING, VELOCITY_ANGLE,

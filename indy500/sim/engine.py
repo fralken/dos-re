@@ -5,7 +5,7 @@ two rear wheels and, once every 15 steps, fuel use, car mass, engine temperature
 engine damage. It works on game variables in the data segment, so it is rebuilt as a
 function on a 64 KB data image. Names are interpretations (see docs/indy500/notes.md).
 """
-from indy500.sim.fixed_math import signed
+from indy500.core.fixed_math import signed
 from indy500.sim.motion import MASS
 from indy500.sim.tyre_forces import DEMAND, DRIVE_PEDAL, LIMIT_BASE, LOAD, absolute
 from indy500.sim.wall_response import DAMAGE_FLAGS

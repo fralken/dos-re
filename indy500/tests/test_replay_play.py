@@ -11,7 +11,7 @@ import sys
 from unicorn import UcError
 
 from indy500.sim import replay, replay_cars as cars, replay_play as rp
-from indy500.sim import wall_response as w
+from indy500.core.memory import Memory
 from indy500.tests.machine import DATA_IMAGE, PRISTINE, machine
 from indy500.tests.test_replay_cars import SEGMENT, run
 
@@ -22,7 +22,7 @@ def main():
     rng = random.Random(500)
     seen = collections.Counter()
     for case in range(count):
-        m = w.Memory(bytearray(DATA_IMAGE))
+        m = Memory(bytearray(DATA_IMAGE))
         buffer = replay.new_buffer()
         m[0x2C20] = SEGMENT
         frames = [rng.randrange(0, rp.LAST_FRAME + 1, rp.STEP) for _ in range(4)]
@@ -47,7 +47,7 @@ def main():
                 expected = run(routine, m, buffer)
             except (UcError, RuntimeError) as error:
                 sys.exit(f"case {case} {label}: {error}")
-            got = w.Memory(bytearray(m.data))
+            got = Memory(bytearray(m.data))
             {"move": lambda: rp.move(got, buffer), "end": lambda: rp.end_of_tape(got), "speed": lambda: rp.speed(got),
              "keys": lambda: rp.keys(got, pressed, down)}[label]()
             if bytes(got.data) != expected:

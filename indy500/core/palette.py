@@ -10,7 +10,7 @@ starts with) a black one, and palette 2 is a ramp of 16 grey levels (0 to 63, ab
 the one the photographs are drawn with. Which of the first two the menus, the setup panel
 and the track use is not yet known.
 """
-from indy500.sim import gamefiles
+from indy500.core import gamefiles
 import struct
 
 SEGMENT_OFFSET = 0xCDF0                       # of the second code segment in the unpacked file

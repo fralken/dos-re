@@ -23,7 +23,7 @@ The records of both sets were checked to end exactly where the next one starts.
 """
 import struct
 
-from indy500.sim import archive, gamefiles
+from indy500.core import archive, gamefiles
 
 CENTRE_COLUMN, CENTRE_ROW = 128, 62
 BODY_COLOUR, SECOND_COLOUR = 0x0C, 0x09

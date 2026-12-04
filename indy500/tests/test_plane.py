@@ -12,7 +12,7 @@ from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_BX, UC_X86_REG_CS, UC_X
                                UC_X86_REG_SP, UC_X86_REG_SS)
 
 from indy500.sim import plane
-from indy500.sim import wall_response as w
+from indy500.core.memory import Memory
 from indy500.tests.machine import DATA, DATA_IMAGE, STACK, machine
 
 RETURN = 0xFFF2
@@ -59,7 +59,7 @@ def main():
         lateral = rng.choice((rng.randrange(0x10000), rng.randrange(0, 0x3000), 0xFC0, 0xFBF,
                               0xFD0,
                               rng.randrange(0xF0, 0x700), rng.randrange(0x7000, 0x10000)))
-        m = w.Memory(DATA_IMAGE)
+        m = Memory(DATA_IMAGE)
         m.data[0x9990:0x99A0] = rng.randbytes(16)
         a = original(m.data, along, lateral)
         try:

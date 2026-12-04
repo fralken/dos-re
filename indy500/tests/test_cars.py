@@ -15,7 +15,7 @@ from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_CS, UC_X86_REG_DS,
                                UC_X86_REG_SI, UC_X86_REG_SP, UC_X86_REG_SS)
 
 from indy500.sim import cars as c
-from indy500.sim import wall_response as w
+from indy500.core.memory import Memory
 from indy500.sim.laps import RECORD_SIZE
 from indy500.tests.machine import DATA, DATA_IMAGE, STACK, machine
 from indy500.tests.scenarios import CARS, random_cars
@@ -96,7 +96,7 @@ def main():
         compare(f"move {number}", m, a, lambda: c.move_cars(m), seen, "move")
     chain(rng, seen, cases // 1000, 600)
     for number in range(cases * 5):
-        m = w.Memory(DATA_IMAGE)
+        m = Memory(DATA_IMAGE)
         car = rng.choice(CARS)
         m.data[car:car + RECORD_SIZE] = rng.randbytes(RECORD_SIZE)
         if rng.random() < 0.7:                  # values of a running car

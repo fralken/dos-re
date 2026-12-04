@@ -10,7 +10,7 @@ from indy500.sim import cars as c
 from indy500.sim import crash as k
 from indy500.sim import field as f
 from indy500.sim import special as s
-from indy500.sim import wall_response as w
+from indy500.core.memory import Memory
 from indy500.sim.laps import OTHER_COUNT, OTHERS, PLAYER, RECORD_SIZE, SESSION_TIME
 from indy500.sim.player import REPLAY_FLAG
 from indy500.sim.settings import SELECTED, SESSION
@@ -22,7 +22,7 @@ CARS = [PLAYER + RECORD_SIZE * number for number in range(OTHER_COUNT + 1)]
 
 def random_cars(rng):
     """Records with both lists valid; the lap order is mostly by distance."""
-    m = w.Memory(DATA_IMAGE)
+    m = Memory(DATA_IMAGE)
     m.data[0x9A40:0xA320] = rng.randbytes(0xA320 - 0x9A40)
     count = rng.choice((OTHER_COUNT + 1, OTHER_COUNT + 1, rng.randrange(2, 8)))
     cars = CARS[:count]

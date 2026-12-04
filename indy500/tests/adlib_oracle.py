@@ -15,7 +15,7 @@ from unicorn import UC_ARCH_X86, UC_HOOK_INSN, UC_MODE_16, Uc
 from unicorn.x86_const import (UC_X86_INS_IN, UC_X86_INS_OUT, UC_X86_REG_CS, UC_X86_REG_DS,
                                UC_X86_REG_ES, UC_X86_REG_SP, UC_X86_REG_SS)
 
-from indy500.sim import archive, gamefiles
+from indy500.core import archive, gamefiles
 
 DRIVER, MUSIC, STACK, RETURN = 0x3000, 0x4000, 0x5000, 0x6000
 ENTRIES = {"tick": 0x00, "start music": 0x03, "stop music": 0x06, "effects": 0x09,

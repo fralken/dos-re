@@ -8,7 +8,7 @@ interpretations (see docs/indy500/notes.md).
 
 Wheels are always in the order rear left, rear right, front left, front right.
 """
-from indy500.sim.fixed_math import cos_sin, polar, signed
+from indy500.core.fixed_math import cos_sin, polar, signed
 from indy500.sim.motion import MASS
 from indy500.sim.suspension import BASE_LOAD, TRACK_ANGLE
 from indy500.sim.tyre_forces import LOAD, SLIDE_LIMIT

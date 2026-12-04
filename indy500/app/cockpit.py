@@ -6,10 +6,11 @@ driver, for the driving program.
 """
 import numpy as np
 
-from indy500.sim import archive, gamefiles, gfx_driver, palette, scene, shapes, status_bar
+from indy500.core import archive, gamefiles, palette, shapes
+from indy500.sim import gfx_driver, scene, status_bar
 from indy500.sim import gauges, replay_screen
-from indy500.sim import wall_response as w
-from indy500.sim.ega import Ega
+from indy500.core.memory import Memory
+from indy500.hardware.ega import Ega
 
 WIDTH, HEIGHT = 320, 200
 
@@ -30,7 +31,7 @@ class Cockpit:
         self.directory = shapes.near_directory()
         self.far = shapes.far_records()
         self.code = palette.segment()
-        self.stack = w.Memory(bytearray(scene.stack_segment()))
+        self.stack = Memory(bytearray(scene.stack_segment()))
         self.dac = palette.load()[1][2]
         self.state226, self.pending, self.backwards = 2, 0, False
         self.index = np.zeros((HEIGHT, WIDTH), dtype=np.uint8)
