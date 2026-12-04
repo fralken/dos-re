@@ -16,6 +16,7 @@ __pycache__/
 # Copies of game files and everything derived from them
 /work/indy500/
 
-# Build output of the benchmark rebuild
-/bench/rebuild/rebuilt.exe
-/bench/rebuild/rebuilt.map
+
+# Working folders: scratch files, captures, dumps and the benchmark (nothing in them is part of the repository)
+/work/
+/bench/
