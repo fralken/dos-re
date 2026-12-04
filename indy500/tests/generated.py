@@ -15,6 +15,7 @@ from indy500.field.field import field_step
 from indy500.core.gamefiles import read
 from indy500.gameplay.world import world_step
 from indy500.tests.machine import events
+from unicorn.x86_const import UC_X86_REG_BX
 
 SOUND = 0x3B89                                  # the routine that opens a panel
 SETTINGS = ("DEFSET.1", "DEFSET.2", "DEFSET.3")
@@ -22,7 +23,6 @@ KEYS = (0x48, 0x4B, 0x4D, 0x30, 0x2D, 0x2E)     # up, left, right, brake, revers
 
 
 def note_sound(uc, address, size, data):
-    from unicorn.x86_const import UC_X86_REG_BX
     if address == SOUND:
         events.append(("panel", uc.reg_read(UC_X86_REG_BX)))
 

@@ -16,6 +16,7 @@ from unicorn.x86_const import (UC_X86_INS_IN, UC_X86_INS_OUT, UC_X86_REG_CS, UC_
                                UC_X86_REG_ES, UC_X86_REG_SP, UC_X86_REG_SS)
 
 from indy500.core import archive, gamefiles
+from unicorn import x86_const
 
 DRIVER, MUSIC, STACK, RETURN = 0x3000, 0x4000, 0x5000, 0x6000
 ENTRIES = {"tick": 0x00, "start music": 0x03, "stop music": 0x06, "effects": 0x09,
@@ -43,7 +44,6 @@ class AdlibDriver:
 
     def call(self, entry, **registers):
         """Call an entry (by name or stub offset); return the (register, value) pairs written."""
-        from unicorn import x86_const
         stub = ENTRIES[entry] if isinstance(entry, str) else entry
         self.calls += 1
         machine = self.machine

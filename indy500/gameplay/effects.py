@@ -12,6 +12,7 @@ The original also logs the call in the replay buffer (9D16); here only the two p
 from indy500.core import fixed_math as f
 from indy500.track import plane
 from indy500.core.fixed_math import signed
+from indy500.gameplay import recording
 
 POOL, COUNT, SLOT_BYTES, SLOTS = 0xA8A6, 0xA8A4, 0x94, 0x12
 POINTS, POINT_BLOCK = 0x61C0, 0xC0
@@ -163,7 +164,6 @@ def effect(m, stack, along, lateral, closing, other, colours, energy):
     if buffer is None:
         log_replay(m)
     else:
-        from indy500.gameplay import recording
         recording.log_effect(m, buffer, along, lateral, closing, other, colours, energy)
     perform(m, stack, along, lateral, closing, other, colours, energy)
 

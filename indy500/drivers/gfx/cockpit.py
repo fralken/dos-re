@@ -1,6 +1,7 @@
 """The cockpit: the resources in the off-screen planes, the dashboard and the TV band (52h, 55h), the hood (4Fh), the tyres and the blitter 427C."""
 from .common import ROW_BYTES, TEXTURE_BASE, set_colour
 from .lines import line_to, move_to
+from indy500.core import archive, bitmap
 
 
 # --- the resources the driver keeps in the off-screen planes (start-up code 02A0-0440) ------------------
@@ -57,7 +58,6 @@ FASCIA_FIRST = 30                    # sprites 30-32 are INDY.2 items 5-7 (red, 
 def load_sprites(data):
     """The sprites that the driver compiles at start-up (0380-0525), from the bytes of INDY.2: 0-29 are the
     bitmaps of item 12 (tyres, a pair for each turn of the wheels, and the hit ones), 30-32 the items 5-7."""
-    from indy500.core import archive, bitmap
     sprites = bitmap.split(archive.item(data, 12))
     sprites += [bitmap.decode(archive.item(data, number)) for number in (5, 6, 7)]
     return sprites

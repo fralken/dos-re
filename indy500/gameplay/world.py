@@ -11,6 +11,7 @@ from indy500.physics.physics import physics_step
 from indy500.core.car_state import ALONG_LAP, LATERAL
 from indy500.track.track import track_direction
 from indy500.core.car_state import DAMAGE_FLAGS, IMPACT, SPEED
+from indy500.gameplay import effects
 
 STALL_SPEED = 0x64
 STALL_EVENT = 0x28
@@ -66,7 +67,6 @@ def world_step(m, keys, stack=None):
     hit = impact_effect(m)
     after_collisions(m)
     if stack is not None and hit is not None:
-        from indy500.gameplay import effects
         effects.effect(m, stack, *hit)
     track_direction(m, m[ALONG_LAP], m[LATERAL])
     return calls + [("event", number) for number in events]

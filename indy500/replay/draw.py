@@ -2,6 +2,7 @@
 from indy500.render3d.camera import set_camera
 from indy500.render3d.common import signed
 from indy500.render3d.views import HIGH_CAMERA, draw_far_cars, draw_in_car, draw_sections_and_cars, draw_sky
+from indy500.replay import cars as replay_cars
 
 
 def draw_replay(scene, directory, code, stack_bytes, prepared=False, far_directory=None):
@@ -13,7 +14,6 @@ def draw_replay(scene, directory, code, stack_bytes, prepared=False, far_directo
         m[0x2E78], m[0x9584] = m[0x9584], 0                      # 9F9C: the camera record to the camera block, then AFBF
         for k in range(10):
             m[0x9540 + 2 * k] = m[0x2E78 + 2 * k]
-        from indy500.replay import cars as replay_cars
         replay_cars.visible(m)
     m[0x9568], m.data[0x957C] = 2, 0
     m.data[0x957B] &= ~1

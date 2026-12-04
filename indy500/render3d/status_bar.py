@@ -6,6 +6,7 @@ The original paints it only when something changes (5A8E and the flag 95C5) and 
 the other; this paints all of it every time, which gives the same picture.
 """
 from indy500.drivers.text import Text
+from indy500.render3d import gauges
 
 SESSION, VIEW = 0x9560, 0x9578
 PLAYER = 0x9A5A
@@ -200,7 +201,6 @@ def flag_state(m, shown):
 
 
 def draw_flag(ega, m, code, shown, page=0):
-    from indy500.render3d import gauges
     if shown == "blank":
         Text(ega, m, code, page).run(BLANK_FLAG)
     elif shown is not None:

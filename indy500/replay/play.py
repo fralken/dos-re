@@ -8,6 +8,7 @@ from indy500.gameplay import effects, recording
 from indy500.field.behaviour import distance_between
 from indy500.replay import cars as cars
 from indy500.sound import replay_sound
+from indy500.replay import camera as replay_camera
 
 FRAME, OLDEST, NEWEST = 0x2E8E, 0x2E90, 0x2E92
 STATE, TOGGLE, HELD, AT_END, OVER = 0x2F4C, 0x2F4D, 0x2F4E, 0x3084, 0x3085
@@ -211,7 +212,6 @@ def keys(m, pressed, down=()):
 
 def step(m, buffer, stack, pressed=(), down=()):
     """A05C (the keys, A798, are the caller's: they set `2F4C`, `2F4E` and the view `2F4F`): the end of the tape, the frame, the cameras."""
-    from indy500.replay import camera as replay_camera
     if m.data[OVER]:
         return
     end_of_tape(m, stack)

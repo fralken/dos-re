@@ -13,6 +13,8 @@ from indy500.race.laps import PLAYER
 from indy500.core.car_state import TRACK_ANGLE
 from indy500.core.car_state import DAMAGE_FLAGS, HEADING, OPTIONS, SPEED, STEERING, VELOCITY_ANGLE, VELOCITY_X, VELOCITY_Y, YAW_RATE
 from indy500.field.cars import AHEAD, ANGLE_RATE, LATERAL_SPEED, NEXT, PREVIOUS, SPEED as RECORD_SPEED
+from indy500.field.cars import ALONG, BEHIND, FIRST_CAR, FLAGS, LAPS_LEFT, LATERAL, LEADER, RACE_PLACE, _swap
+from indy500.field.special import LAPS_DONE
 
 RECORD_SPEED_ALONG = 0x99A0     # the speed of the record, set with the record (92DB)
 DAMAGE_ENABLED = 2
@@ -165,8 +167,6 @@ ORIGIN = 0x1B12
 
 def sync_record(m):
     """92DB-93F3: the player's record takes the position and speeds of the real car."""
-    from indy500.field.cars import ALONG, BEHIND, FIRST_CAR, FLAGS, LAPS_LEFT, LATERAL, LEADER, RACE_PLACE, _swap
-    from indy500.field.special import LAPS_DONE
     if m.data[REPLAY_FLAG] == 1:
         return
     car = PLAYER
