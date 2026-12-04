@@ -1555,3 +1555,9 @@ checked against the game's screens.
 - `test_effects.py` (500 cases, the whole data segment and the points identical to the original) and `test_impact_effect.py` (1000 cases). The driving program now makes the
   effects (they stay in their slots: the movement C77C and the drawing C88D are not rebuilt yet, so after 18 hits no slot is free).
 
+## The length of a race: the laps plus one (`A518`)
+- The menu stores the laps of the race plus one in `A518` (3Dh for 60, C9h for 200) and every car starts with that number of laps left (`[car+4]`): the cars start
+  behind the line, so the first crossing, at the start, takes one away. The status bar prints `OF A518-1` and `LAP A518 - laps left` (1 on the first lap after the start).
+  The rebuild stored the laps without the one, so a race of 10 laps lasted 9 and the bar went from 0 to 9; `boot.start_session` now stores laps + 1
+  (the tests of the start and the laps are unchanged: they take the value from the state).
+

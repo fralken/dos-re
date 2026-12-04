@@ -38,7 +38,7 @@ def start_session(m, kind, laps_in_race, seed):
     m.data[w.OPTIONS] = 0
     m.data[REPLAY_FLAG] = 0
     m[grid.SEED] = seed
-    m.data[grid.LAPS_AT_START] = laps_in_race
+    m.data[grid.LAPS_AT_START] = (laps_in_race + 1) & 0xFF       # the menu stores the laps plus one (3Dh for 60, C9h for 200)
     if kind == s.RACE and not m[laps.FASTEST]:          # no qualifying: last on the grid
         laps.qualifying_result(m, laps.SLOWEST_SPEED - 1)
     x, y = grid.setup_field(m)                         # the cars and the player's record
