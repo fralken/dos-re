@@ -400,10 +400,15 @@ def level_of_detail(m, si):
         m[0x956E] = m[(2 * mode + 4 * si + 0x878) & 0xFFFF]
 
 
-def draw_backward(scene):
-    """The scene when the car does not look along the track (the code of 0E94-0F4E): the same far lists and
-    section, but with the lists for the other way (the tables 4174h and 41A6h) and the lines of 6035h."""
+HIGH_CAMERA, ALONG_TABLES, OTHER_WAY_TABLES = 0xC8, (0x44D2, 0x4504), (0x4174, 0x41A6)
+
+
+def draw_backward(scene, tables=OTHER_WAY_TABLES):
+    """The scene when the car does not look along the track or the camera is high (the code of 0E86-0F4E): the same far lists and section, but
+    with other lists (the tables `tables` = [955C] and [955E]: 4174h and 41A6h for the other way, 44D2h and 4504h for a camera above C8h) and
+    the lines of 6035h."""
     m = scene.m
+    m[0x955C], m[0x955E] = tables
     m.data[0x957C] = 0xFF
     section = m[0x954E] // SECTION_LENGTH
     m[0x9558] = section
@@ -422,17 +427,20 @@ def draw_backward(scene):
     scene.draw_levels_absolute(first)
     index = (section << 1) & 0xFFFF
     scene.polylines(index * 2 + 0x6035, 11)
-    scene.draw_list(m[(0x4174 + far_index) & 0xFFFF])
+    scene.draw_list(m[(m[0x955C] + far_index) & 0xFFFF])
     m[LEVEL] = m[0x956E]
     scene.draw_levels(m[(far_index + 0x47DC) & 0xFFFF])
     m[LEVEL] = m[0x956C]
     scene.draw_levels(m[(far_index + PROJECTION_LISTS) & 0xFFFF])
-    scene.draw_list(m[(0x41A6 + far_index) & 0xFFFF])
+    scene.draw_list(m[(m[0x955E] + far_index) & 0xFFFF])
 
 
 def draw_in_car(scene):
     """The scene of the in-car view: the far lists by level, the lines, the section and the near lists."""
     m = scene.m
+    m.data[0x957C] = 0
+    if signed(m[0x9546]) > HIGH_CAMERA:
+        return draw_backward(scene, ALONG_TABLES)
     if (m[0x9548] - m[0x9552] + 0x2000) & 0xFFFF >= 0x4000:
         return draw_backward(scene)
     section = m[0x954E] // SECTION_LENGTH
@@ -713,6 +721,53 @@ def car_sprite(m, directory, entry, mirrors=False):
     return directory[index], colours, point.column, point.row, mirror, scales
 
 
+FAR_DEPTHS, FAR_HEADINGS_TABLE = 0x2575, 0x258D
+
+
+def far_sprite(m, directory, entry):
+    """8553: what to draw for one car when the camera is high (the far set of sprites): (groups, colours, column, row, mirror, scales), or None.
+    Like `car_sprite` but with 11 sizes of 32 headings, and the heading is corrected for the camera looking down (85DC-85FC)."""
+    _, car, along, lateral, angle = entry
+    if signed(lateral) <= signed(0xDCD8):
+        return None
+    colours = m[car + CAR_COLOURS]
+    plane.track_to_plane(m, along, lateral)
+    angle = (angle + m[plane.DIRECTION]) & 0xFFFF
+    point = car_point(m, m[plane.X], m[plane.Y], m[plane.HEIGHT])
+    if point is None or point.depth >= 0xFA0:
+        return None
+    depth, cx, address = point.depth, 0, FAR_DEPTHS
+    while True:
+        threshold = signed(m[address])
+        address += 2
+        if threshold <= depth:
+            break
+        cx += 4
+    if cx > 0x28:
+        cx, threshold, depth = 0x28, 0x19F, 0x19F
+        address -= 2
+    address -= 4
+    upper = (m[address] - threshold) & 0xFFFF
+    fraction = ((0x10 * ((depth - threshold) & 0xFFFF)) // upper if upper else 0) & 0xFE
+    scales = m[SCALE_POINTERS + fraction]
+    correction = signed(m[(COLUMN_ANGLES + 2 * point.column) & 0xFFFF])
+    looking_down = 0 if signed(m[0x954A]) > 0 else min((-m[0x954A]) & 0xFFFF, 0x3FFF)
+    scaled = (((0x3FFF - looking_down) * correction) << 2 & 0xFFFFFFFF) >> 16
+    heading = (((angle - m[CAMERA_HEADING]) & 0xFFFF) >> 6) - scaled & 0x3FF
+    mirror = 0
+    if heading >= 0x200:
+        heading = 0x400 - heading
+        mirror = 0xFFFF
+    step, address = 0x7C, FAR_HEADINGS_TABLE
+    while True:
+        threshold = signed(m[address])
+        address += 2
+        if threshold <= heading:
+            break
+        step -= 4
+    return directory[cx * 8 + step // 4], colours, point.column, point.row, mirror, scales
+
+
 START_ZONE, SECOND_ZONE, FIRST_LATERAL = 0x100E, 0x9074, 0x12C0
 FAR_LATERAL, PIT_ALONG = 0x91AA, 0x2008
 NEAR_DISTANCE = 0xC8
@@ -845,6 +900,21 @@ def camera_record(m):
     return record
 
 
+def draw_far_cars(scene, far_directory, code, stack_bytes):
+    """8391: the objects and the cars when the camera is high (above C8h): the slot 0, the deferred lists, the slot 2, the cars of the list at A31E in
+    their order with the far set of sprites (`far_sprite`, 8553), the slot 4."""
+    m = scene.m
+    scene.run_slot(0)
+    scene.run_deferred()
+    scene.run_slot(2)
+    for entry in listed_cars(m):
+        sprite = far_sprite(m, far_directory, entry)
+        if sprite:
+            groups, colours, column, row, mirror, scales = sprite
+            g.draw_far_shape(scene.ega, code, stack_bytes, groups, colours, column & 0xFFFF, mirror, scales, row & 0xFFFF)
+    scene.run_slot(4)
+
+
 def draw_sky(scene, code, pitch, roll):
     """0D87-0DC4: while the camera looks about level (pitch within 780h, roll within 6C0h) the sky is the disc of the driver (entry 37h, in 64ths of the
     angles); beyond that it is the two backdrop objects."""
@@ -877,7 +947,7 @@ def draw_cockpit(scene, directory, code, stack_bytes):
     scene.draw_effects()
 
 
-def draw_replay(scene, directory, code, stack_bytes, prepared=False):
+def draw_replay(scene, directory, code, stack_bytes, prepared=False, far_directory=None):
     """The scene of the Instant Replay: the camera of the replay (copied from 2E78 to 9540 as 9F9C does) and the cars of its list. The bonnet and the
     dashboard of the view from the car are the caller's."""
     m = scene.m
@@ -896,5 +966,8 @@ def draw_replay(scene, directory, code, stack_bytes, prepared=False):
     set_camera(m, m[0x9542], m[0x9544], m[0x9546], m[0x9548], m[0x954A], m[0x954C])
     draw_sky(scene, code, m[0x954A], m[0x954C])
     draw_in_car(scene)
-    draw_sections_and_cars(scene, directory, code, stack_bytes)
+    if signed(m[0x9546]) > HIGH_CAMERA:                          # 0F94: a high camera draws the cars with the far set
+        draw_far_cars(scene, far_directory, code, stack_bytes)
+    else:
+        draw_sections_and_cars(scene, directory, code, stack_bytes)
     scene.draw_effects()

@@ -28,6 +28,7 @@ class Cockpit:
         gauges.load_pieces(self.ega, data)
         self.state = {}
         self.directory = shapes.near_directory()
+        self.far = shapes.far_records()
         self.code = palette.segment()
         self.stack = w.Memory(bytearray(scene.stack_segment()))
         self.dac = palette.load()[1][2]
@@ -99,7 +100,7 @@ class Cockpit:
         """Draw a frame of the Instant Replay (the scene with the camera and the cars of the tape)."""
         gfx_driver.initialise_memory(m)
         view = scene.Scene(self.ega, m, stack or self.stack)
-        scene.draw_replay(view, self.directory, self.code, (stack or self.stack).data, prepared)
+        scene.draw_replay(view, self.directory, self.code, (stack or self.stack).data, prepared, self.far)
         replay_screen.draw_header(self.ega, m, self.code)
         gfx_driver.blit_picture(self.ega, gfx_driver.TV_BAND_OFFSET)      # entry 55h: the band of the TV view, as the replay shows it from its start (0C87)
         self.convert()
