@@ -840,6 +840,17 @@ def camera_record(m):
     return record
 
 
+def draw_sky(scene, code, pitch, roll):
+    """0D87-0DC4: while the camera looks about level (pitch within 780h, roll within 6C0h) the sky is the disc of the driver (entry 37h, in 64ths of the
+    angles); beyond that it is the two backdrop objects."""
+    pitch, roll = signed(pitch & 0xFFFF), signed(roll & 0xFFFF)
+    if -0x6C0 <= roll <= 0x6C0 and -0x780 <= pitch <= 0x780:
+        g.sky_disc(scene.ega, scene.m, code, (pitch + 0x1F) >> 6, (roll + 0x1F) >> 6)
+        return
+    for backdrop in (0x6011, 0x5FED):
+        scene.draw_object(backdrop)
+
+
 def draw_cockpit(scene, directory, code, stack_bytes):
     """The scene of the cockpit view from the state of the car: the camera, the backdrop, the lists, the
     cars. The dashboard and the bonnet are drawn by the caller (they are not part of the scene)."""
@@ -853,8 +864,7 @@ def draw_cockpit(scene, directory, code, stack_bytes):
     scene.deferred.clear()
     set_camera(m, m[0x9542], m[0x9544], (m[0x9546] + m[0x9570]) & 0xFFFF, m[0x9548],
                (m[0x954A] - m[0x9574]) & 0xFFFF, m[0x954C])
-    for backdrop in (0x6011, 0x5FED):
-        scene.draw_object(backdrop)
+    draw_sky(scene, code, m[0x954A] - m[0x9574], m[0x954C])
     draw_in_car(scene)
     g.clear_mirrors(scene.ega)
     draw_sections_and_cars(scene, directory, code, stack_bytes)
@@ -879,8 +889,7 @@ def draw_replay(scene, directory, code, stack_bytes, prepared=False):
     scene.slots.clear()
     scene.deferred.clear()
     set_camera(m, m[0x9542], m[0x9544], m[0x9546], m[0x9548], m[0x954A], m[0x954C])
-    for backdrop in (0x6011, 0x5FED):
-        scene.draw_object(backdrop)
+    draw_sky(scene, code, m[0x954A], m[0x954C])
     draw_in_car(scene)
     draw_sections_and_cars(scene, directory, code, stack_bytes)
     scene.draw_effects()
