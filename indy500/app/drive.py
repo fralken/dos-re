@@ -29,7 +29,7 @@ import time
 import tkinter
 from math import cos, pi, sin
 
-from indy500.sim import car_choice, effects, replay, replay_play, scene
+from indy500.sim import car_choice, effects, palette, replay, replay_play, scene
 from indy500.sim import barriers as b
 from indy500.sim.cars import RACE_PLACE
 from indy500.sim import controls as c
@@ -290,6 +290,17 @@ def plane_point(along):
     return place
 
 
+def livery_colours(livery):
+    """The colours of a car as the game's palette gives them: the body and the wings. The livery word has the colour that replaces the template's 0Ch in
+    its low byte (the smaller parts: the wings) and the one that replaces 09h in its high byte (most of the car: the body)."""
+    dac = palette.load()[1][2]
+
+    def rgb(number):
+        r, g_, b = dac[number if number < 8 else number + 8]
+        return f"#{r:02x}{g_:02x}{b:02x}"
+    return rgb(livery >> 8 & 0xF), rgb(livery & 0xF)
+
+
 class View:
     def __init__(self, car, no_sound=False):
         self.car, self.scale = car, 0.35
@@ -426,27 +437,29 @@ class View:
             if m[record + 0x8] != 0xD8F0:
                 plane.track_to_plane(scratch, m[record + ALONG_RECORD], m[record + 8])
                 found.append((signed(scratch[plane.X]), signed(scratch[plane.Y]),
-                              scratch[plane.DIRECTION], m[record + 0x26]))
+                              scratch[plane.DIRECTION], m[record + 0x26], m[record + 0x19]))
             record = m[record + c_next()]
         return found
 
     def draw_others(self, found, centre_x, centre_y, player_x, player_y):
         """The cars near enough to be in the window."""
-        for x, y, direction, behaviour in found:
+        for x, y, direction, behaviour, livery in found:
             if abs(x - player_x) * self.scale > centre_x + 100 \
                     or abs(y - player_y) * self.scale > centre_y + 100:
                 continue                                  # outside the window
-            body = {special.CRASH: "#9b30d0", special.RETIRED: "#2c3e50"}.get(behaviour, "#2a6fdb")
+            body, accent = livery_colours(livery)
+            body = {special.CRASH: "#9b30d0", special.RETIRED: "#2c3e50"}.get(behaviour, body)
             self.draw_shape(centre_x + (x - player_x) * self.scale,
                             centre_y + (y - player_y) * self.scale, direction, body,
-                            0b1111 if behaviour == special.CRASH else 0)
+                            0b1111 if behaviour == special.CRASH else 0, accent=accent)
 
     def draw_car(self, x, y):
         m = self.car.m
-        self.draw_shape(x, y, m[w.HEADING], "#d7261e", m.data[w.DAMAGE_FLAGS],
-                        signed(m[w.STEERING]))
+        body, accent = livery_colours(m[car_choice.PLAYER_LIVERY])
+        self.draw_shape(x, y, m[w.HEADING], body, m.data[w.DAMAGE_FLAGS],
+                        signed(m[w.STEERING]), accent=accent)
 
-    def draw_shape(self, x, y, heading, body, broken=0, steering=0):
+    def draw_shape(self, x, y, heading, body, broken=0, steering=0, accent="#f4f4f4"):
         """The shape of a car seen from above (drawing size only, not game data)."""
         cosine, sine = (v / 0x4000 for v in cos_sin(heading))
         forward, left = (cosine, -sine), (-sine, -cosine)
@@ -464,8 +477,8 @@ class View:
 
         box(0, 0, 90, 16, fill=body)
         box(8, 0, 30, 24, fill=body)
-        box(44, 0, 6, 34, fill="#f4f4f4")
-        box(-42, 0, 8, 36, fill="#f4f4f4")
+        box(44, 0, 6, 34, fill=accent)
+        box(-42, 0, 8, 36, fill=accent)
         for wheel, (along, across) in enumerate(((-30, 18), (-30, -18), (28, 17), (28, -17))):
             turn = steering if wheel >= 2 else 0
             box(along, across, 18, 10, turn, fill="#ff9f1c" if broken & 1 << wheel else "#111111")
@@ -625,7 +638,7 @@ class View:
         for edge in self.edges[:2]:
             points = [centre[i] + point[i] * small for point in edge for i in (0, 1)]
             canvas.create_line(points, fill="white", tags="panel")
-        for other_x, other_y, _, behaviour in found:        # the other cars on the map
+        for other_x, other_y, _, behaviour, _ in found:        # the other cars on the map
             colour = "#9b30d0" if behaviour == special.CRASH else "#2a6fdb"
             canvas.create_oval(centre[0] + other_x * small - 2, centre[1] + other_y * small - 2,
                                centre[0] + other_x * small + 2, centre[1] + other_y * small + 2,
