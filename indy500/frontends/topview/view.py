@@ -8,7 +8,7 @@ the game (DEFSET.1 by default), both in work/indy500/run (see CLAUDE.md), so not
 game is stored here. The simulation advances 15 times a second, as the original does (see
 docs/indy500/notes.md).
 
-Keys:  arrows or A/D steer, Up/W/N throttle, Space/B/S brake, Down/X reverse (pedals at
+Keys:  H shows the list of all the keys over the window. Arrows or A/D steer, Up/W/N throttle, Space/B/S brake, Down/X reverse (pedals at
        rest), C hold speed, T practice from the pit, Q qualifying, R start the session
        again, P practice standing on the main straight, G damage on/off, PageUp/PageDown
        zoom, K the car (red, blue or
@@ -38,6 +38,7 @@ from indy500.engine.game import STEPS_PER_SECOND, starting_state
 from indy500.field import cars, special
 from indy500.frontends.platform import audio
 from indy500.frontends.topview.car import Car
+from indy500.frontends.topview.help import FOOTER, help_text
 from indy500.frontends.topview.setup import tyre_lines
 from indy500.physics import barriers as b
 from indy500.physics.suspension import off_track
@@ -120,6 +121,12 @@ class TopView:
     """The stylised view from above of the car on the track, with the other cars, the panels and the keys of the game."""
 
     EXTRA_HELP = ""                 # what a program that adds keys says in the help line
+    GAME = False                    # the help panel lists the keys of the full game too
+
+    def draw_help(self, replay=False):
+        """The list of the keys over the window, if it is open (key H)."""
+        if self.help_open:
+            self.box(self.canvas.winfo_width() / 2, self.canvas.winfo_height() / 2, "center", help_text(self.GAME, replay), "#ffd23f")
 
     def extra_key(self, name):
         """A key that a program built on this one handles before the others; True if it did."""
@@ -135,6 +142,7 @@ class TopView:
     def __init__(self, car, no_sound=False):
         self.car, self.scale = car, 0.35
         self.keys, self.releases = {}, {}
+        self.help_open = False
         self.root = tkinter.Tk()
         self.root.title("Rebuilt track")
         self.canvas = tkinter.Canvas(self.root, width=1200, height=820, background="#2f6b2f",
@@ -196,6 +204,9 @@ class TopView:
                 self.car.session = {"t": s.PRACTICE, "q": s.QUALIFYING}.get(name, s.RACE)
             self.keys.clear()
             self.car.reset(on_straight=name == "p")
+        elif name in ("h", "f1"):
+            self.help_open = not self.help_open
+            self.draw()
         elif name == "g":
             self.car.m.data[car_state.OPTIONS] ^= car_state.DAMAGE_ENABLED
         elif name in ("prior", "next", "kp_add", "kp_subtract"):
@@ -344,12 +355,9 @@ class TopView:
             self.car.message if self.car.steps < self.car.message_until else "")
         canvas.create_text(width / 2, 40, text=text, fill="yellow",
                            font=("sans", 16, "bold"), tags="panel")
-        canvas.create_text(width / 2, height - 6, anchor="s", justify="center",
-                           fill="white", font=("sans", 9), tags="panel",
-                           text="arrows drive · Space brake · C hold · R restart · P straight\n"
-                                f"T practice · Q qualify · E race {self.car.laps} laps · "
-                                "L race length (10, 30, 60, 200)\n"
-                                f"F3-F10 setup · 1-9 boost · G damage · M sound{self.EXTRA_HELP} · PgUp/PgDn zoom · Esc quit")
+        canvas.create_text(width / 2, height - 6, anchor="s", justify="center", fill="white", font=("sans", 9), tags="panel",
+                           text=FOOTER.format(extra=self.EXTRA_HELP))
+        self.draw_help()
 
     def tick(self):
         now = time.monotonic()

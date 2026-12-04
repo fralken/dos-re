@@ -8,7 +8,7 @@ the game (DEFSET.1 by default), both in work/indy500/run (see CLAUDE.md), so not
 game is stored here. The simulation advances 15 times a second, as the original does (see
 docs/indy500/notes.md).
 
-Keys:  arrows or A/D steer, Up/W/N throttle, Space/B/S brake, Down/X reverse (pedals at
+Keys:  H shows the list of all the keys over the window. Arrows or A/D steer, Up/W/N throttle, Space/B/S brake, Down/X reverse (pedals at
        rest), C hold speed, T practice from the pit, Q qualifying, R start the session
        again, P practice standing on the main straight, G damage on/off, PageUp/PageDown
        zoom, V the view from the cockpit (the scene of the game, 320x200), K the car (red, blue or
@@ -34,6 +34,7 @@ from indy500.frontends.game.cockpit import Cockpit
 from indy500.gameplay import recording
 from indy500.frontends.platform import audio
 from indy500.frontends.topview.car import Car
+from indy500.frontends.topview.help import FOOTER
 from indy500.frontends.topview.view import TopView
 from indy500.replay import play as replay_play
 
@@ -45,6 +46,7 @@ class GameView(TopView):
     """The full game: the view from above with the view from the cockpit (the 3D scene of the game, key V) and the Instant Replay (key I)."""
 
     EXTRA_HELP = " · V cockpit · I replay"
+    GAME = True
     VIEW_NAMES = ("IN CAR", "BEHIND", "TRACK", "TV", "SKY", "LEADER")
     REPLAY_KEYS = {"space": "space", "down": "down", "up": "up", "tab": "tab", "iso_left_tab": "tab", "backspace": "backspace", "p": "p",
                    "left": "left", "right": "right", "comma": "comma", "period": "period", "escape": "escape", "i": "escape"}
@@ -128,6 +130,9 @@ class GameView(TopView):
     def replay_key(self, name):
         """The keys of the replay are the game's (A798, `replay_play.keys`): Space, Down, Tab the next view, Shift-Tab, Backspace, Up the previous,
         Right/full stop forward fast (a step when paused), Left/comma backward, P pause, Escape (or I) leave. They reach the next frame of the tape."""
+        if name in ("h", "f1"):
+            self.help_open = not self.help_open
+            return True
         key = self.REPLAY_KEYS.get(name)
         if key:
             self.tape_keys.add(key)
@@ -157,11 +162,12 @@ class GameView(TopView):
                 self.wipe, m.data[replay_play.OVER] = None, 0
         self.advance_timer()
         self.show_cockpit()
+        self.draw_help(replay=True)
         self.canvas.create_text(12, 12, anchor="nw", fill="yellow", font=("sans", 14, "bold"), tags="panel",
                                 text=f"REPLAY · VIEW: {self.VIEW_NAMES[m.data[0x2F4F]]}")
         self.canvas.create_text(self.canvas.winfo_width() / 2, self.canvas.winfo_height() - 6, anchor="s", fill="white",
                                 font=("sans", 9), tags="panel",
-                                text="Space/Tab view · Left/Right backwards/forward fast · P pause · I or Esc leave")
+                                text="Space/Tab view · Left/Right backwards/forward fast · P pause · H all keys · I or Esc leave")
 
     def advance_timer(self):
         """The timer of the game ticks 60 times a second: the colours of the tyres turn with the speed of the wheel."""
@@ -179,6 +185,7 @@ class GameView(TopView):
         self.advance_timer()
         self.cockpit.render(self.car.m)
         self.show_cockpit()
+        self.draw_help()
 
     def show_cockpit(self):
         """Show the frame just drawn: the picture for the step of the colour cycle now; the pictures of the two
@@ -194,7 +201,7 @@ class GameView(TopView):
         text = self.car.error or (self.car.message if self.car.steps < self.car.message_until else "")
         canvas.create_text(width / 2, 24, text=text, fill="yellow", font=("sans", 16, "bold"), tags="panel")
         canvas.create_text(width / 2, height - 6, anchor="s", fill="white", font=("sans", 9), tags="panel",
-                           text="V top view · K car · arrows drive · Space brake · R restart · Esc quit")
+                           text=FOOTER.format(extra=self.EXTRA_HELP))
 
     def show_palette(self):
         """Put on the canvas the picture for the step of the colour cycle (it changes at the speed of the timer)."""

@@ -89,7 +89,7 @@ Personal study only: never publish code or data from the game.
   AdLib driver of the game and records its writes to the sound chip.
 - `indy500/frontends/`: the programs, built on the packages above (they depend on them, never the other way round):
   - `topview/`: the stylised view from above (`python3 -m indy500.frontends.topview [SETTINGS_FILE] [--no-sound]`): physics, gameplay and the sound, without the 3D scene and the replay
-    (`car.py` the `Car`: a `Game` with the panel and the messages, `setup.py` the settings panel and its keys, `view.py` the window; `check_layers.py` forbids `render3d` and `replay` here).
+    (`car.py` the `Car`: a `Game` with the panel and the messages, `setup.py` the settings panel and its keys, `help.py` the list of the keys (key H in the programs), `view.py` the window; `check_layers.py` forbids `render3d` and `replay` here).
   - `game/`: the full game (`python3 -m indy500.frontends.game [SETTINGS_FILE] [--no-sound] [--zoom=N]`): the view from above plus the view from the cockpit (key V, `cockpit.py`: the 3D scene
     with the dashboard, the needles and the status bar) and the Instant Replay (key I: six views, the TV band, the rolling line at the end of the tape, the sound).
   - `platform/`: what depends on the computer: `audio.py` (real-time sound: the rebuilt AdLib driver feeding the software chip, piped to aplay or pw-play; M mutes), `music.py`
