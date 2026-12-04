@@ -103,6 +103,20 @@ class Cockpit:
         gfx_driver.blit_picture(self.ega, gfx_driver.TV_BAND_OFFSET)      # entry 55h: the band of the TV view, as the replay shows it from its start (0C87)
         self.convert()
 
+    def begin_wipe(self, m, stack=None):
+        """The end of the tape: the picture on the screen is kept, the next frame is drawn into the hidden page and the line of entry 64h will bring it in."""
+        old = [bytes(plane[:0x2000]) for plane in self.ega.planes]
+        self.render_replay(m, stack)
+        for plane, kept in zip(self.ega.planes, old):
+            plane[gfx_driver.HIDDEN_PAGE:gfx_driver.HIDDEN_PAGE + 0x1F40] = plane[:0x1F40]
+            plane[:0x2000] = kept
+        self.convert()
+
+    def wipe(self, row):
+        """One step of the rolling line: two scan lines from the hidden page, two lines of colour 15 below."""
+        gfx_driver.wipe_line(self.ega, row, self.code)
+        self.convert()
+
     def convert(self):
         rows = np.arange(HEIGHT)[:, None] * 40 + np.arange(WIDTH // 8)[None, :]
         self.index = np.zeros((HEIGHT, WIDTH), dtype=np.uint8)

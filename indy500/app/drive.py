@@ -305,6 +305,7 @@ class View:
         self.cockpit, self.view_cockpit = None, False
         self.tape = None
         self.tape_keys, self.tape_down = set(), set()
+        self.wipe = None
         self.timer_last, self.timer_owed = time.monotonic(), 0.0
         self.zoom = ZOOM
         if self.audio.available and not no_sound:
@@ -492,6 +493,7 @@ class View:
         m = w.Memory(bytearray(self.car.m.data))
         stack = w.Memory(bytearray((getattr(self.car.m, "stack", None) or self.cockpit_stack()).data))
         self.tape = (m, w.Memory(bytearray(recording.data)), stack)
+        self.wipe = None
         replay_play.start(m)
         self.keys.clear()
         self.view_cockpit = True
@@ -521,13 +523,23 @@ class View:
         m, buffer, stack = self.tape
         if self.cockpit is None:
             self.cockpit = Cockpit()
-        left = replay_play.step(m, buffer, stack, self.tape_keys, self.tape_down)
-        self.tape_keys, self.tape_down = set(), set()
-        if left or m.data[replay_play.OVER]:
-            self.tape = None
-            return self.draw()
+        if self.wipe is None:
+            left = replay_play.step(m, buffer, stack, self.tape_keys, self.tape_down)
+            self.tape_keys, self.tape_down = set(), set()
+            if left:
+                self.tape = None
+                return self.draw()
+            if m.data[replay_play.OVER]:                 # the end of the tape: the rolling line of the game (entry 64h) brings in the next frame
+                self.cockpit.begin_wipe(m, stack)
+                self.wipe = 0
+            else:
+                self.cockpit.render_replay(m, stack)
+        else:
+            self.cockpit.wipe(self.wipe)
+            self.wipe += 2
+            if self.wipe > 0x7A:
+                self.wipe, m.data[replay_play.OVER] = None, 0
         self.advance_timer()
-        self.cockpit.render_replay(m, stack)
         self.show_cockpit()
         self.canvas.create_text(12, 12, anchor="nw", fill="yellow", font=("sans", 14, "bold"), tags="panel",
                                 text=f"REPLAY · VIEW: {self.VIEW_NAMES[m.data[0x2F4F]]}")
