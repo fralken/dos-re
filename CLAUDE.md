@@ -71,12 +71,12 @@ Personal study only: never publish code or data from the game.
   `indy500/race/`: the session (`settings`, `laps`, `session`, `car_choice`). `indy500/gameplay/`: the rules of the race (`rules`: the race director), `world` (the player's step), `effects` (sparks, debris and crashes), `recording` (the tape of the replay).
   `indy500/engine/`: the game without a screen or a sound: `game.py` (`Game`: the state of a session and `step`, the order of the original's loop) and `boot.py` (the state before the first session).
   `core/car_state.py` holds the addresses of the variables of the player's car that every part uses; `track/tables.py` the tables of the track.
-- Dependencies between the packages go one way (core, hardware, drivers; track, physics, race, field, gameplay; engine; render3d; replay; then `app/`); `scripts/check_layers.py` checks it
+- Dependencies between the packages go one way (core, hardware, drivers; track, physics, race, field, gameplay; engine; render3d; replay; then `frontends/`); `scripts/check_layers.py` checks it
   (and `scripts/test_indy500.sh` runs it first). `scripts/test_indy500.sh [--quick]` runs all the comparison tests.
 - `indy500/render3d/`: the 3D scene: `scene` (display lists and their object processors), `clip` and `edges` (the cutting of lines and polygons as the original does it), `camera`,
   `car_sprites`, `views` (cockpit, high camera, sky), `common`, and the instruments of the cockpit (`gauges`, `status_bar`). `indy500/replay/`: the Instant Replay: `camera`, `cars`, `play`,
   `screen`, `draw`. Nothing in these packages needs Unicorn or a window.
-- The packages above are the rebuilt game logic (the old `sim/` is gone); they import nothing from `live`, `tests` or `app`. Still to do: the programs `topview` and `game` (now both in `app/`).
+- The packages above are the rebuilt game logic (the old `sim/` is gone); they import nothing from `live`, `tests` or `frontends`.
 - `indy500/live/`: comparisons with the original running in Spice86 (MCP port 8081). They run
   with the system `python3` (no Unicorn): `python3 -m indy500.live.live_laps LOG.jsonl`.
   They never import from `tests`. `link.py` is the connection to Spice86 (and the images that
@@ -87,14 +87,14 @@ Personal study only: never publish code or data from the game.
   `machine.py` loads the original code in Unicorn; `scenarios.py` builds random fields of
   cars; `generated.py` generates game states from the game files; `adlib_oracle.py` runs the
   AdLib driver of the game and records its writes to the sound chip.
-- `indy500/app/`: the driving program (`drive.py`, `drive_setup.py`), built on `sim`:
-  `python3 -m indy500.app.drive`.
-  The sound is there too: `adlib.py` (driver of the AdLib card), `sound.py` (the game's layer over
-  it), `hardware/opl2.py` (software chip), `music.py` (`python3 -m indy500.app.music [SECONDS]` plays the
-  music; needs numpy and aplay or pw-play), `audio.py` (real-time sound of the driving program;
-  `drive.py` plays it unless `--no-sound`; M mutes).
-  `cockpit.py` (the view from the car, key V in the driving program), `viewer.py` browses the pictures of the archives (`python3 -m indy500.app.viewer`; `--shapes` and
-  `--planar` write the car drawings and the planar pictures: crowd, dashboards, TV band).
+- `indy500/frontends/`: the programs, built on the packages above (they depend on them, never the other way round):
+  - `topview/`: the stylised view from above (`python3 -m indy500.frontends.topview [SETTINGS_FILE] [--no-sound]`): physics, gameplay and the sound, without the 3D scene and the replay
+    (`car.py` the `Car`: a `Game` with the panel and the messages, `setup.py` the settings panel and its keys, `view.py` the window; `check_layers.py` forbids `render3d` and `replay` here).
+  - `game/`: the full game (`python3 -m indy500.frontends.game [SETTINGS_FILE] [--no-sound] [--zoom=N]`): the view from above plus the view from the cockpit (key V, `cockpit.py`: the 3D scene
+    with the dashboard, the needles and the status bar) and the Instant Replay (key I: six views, the TV band, the rolling line at the end of the tape, the sound).
+  - `platform/`: what depends on the computer: `audio.py` (real-time sound: the rebuilt AdLib driver feeding the software chip, piped to aplay or pw-play; M mutes), `music.py`
+    (`python3 -m indy500.frontends.platform.music [SECONDS]` plays the music; needs numpy and aplay or pw-play), `viewer.py` (browses the pictures of the archives:
+    `python3 -m indy500.frontends.platform.viewer`; `--shapes` and `--planar` write the car drawings and the planar pictures: crowd, dashboards, TV band).
 
 ### Preparing the files of the game (needed to run anything in `indy500/`)
 The code reads the user's own copy of the game, never data kept in this repository. Everything
@@ -107,7 +107,7 @@ compression removed), `INDY.1`, `INDY.2`, `DEFSET.1-3` and, if present, `SETTING
 3. Run `scripts/prepare_indy500.sh FOLDER`: it copies the files, unpacks the executable and
    prints the SHA-256 of the original and of the unpacked executable, which must start with
    `8f068e0a31cbccb5` and `0e91361eb580b13b`.
-4. Run the program (`python3 -m indy500.app.drive`, needs Python 3 with tkinter) or the tests
+4. Run the program (`python3 -m indy500.frontends.game` (or `topview`), needs Python 3 with tkinter) or the tests
    (`uv run --python 3.13 --with unicorn==2.1.4 python -m indy500.tests.test_laps`).
 Spice86, Ghidra, `work/indy500/*.jsonl` and `work/indy500/sessions/` serve only to compare the
 rebuild with the game while it runs (`indy500/live`) and to study it: the program and the tests

@@ -1,6 +1,6 @@
-"""Drive the rebuilt car on the rebuilt track, seen from above.
+"""Drive the rebuilt car on the rebuilt track, seen from above (the stylised view).
 
-Usage: python3 -m indy500.app.drive [SETTINGS_FILE] [--no-sound] [--zoom=N]      (DEFSET.1 to 3 or SETTING.1 to 3)
+Usage: python3 -m indy500.frontends.topview [SETTINGS_FILE] [--no-sound]      (DEFSET.1 to 3 or SETTING.1 to 3)
 
 Only the rebuilt logic runs: no emulator and no original code. The tables are read from the
 user's own copy of the unpacked executable, and the setup of the car from a settings file of
@@ -11,7 +11,7 @@ docs/indy500/notes.md).
 Keys:  arrows or A/D steer, Up/W/N throttle, Space/B/S brake, Down/X reverse (pedals at
        rest), C hold speed, T practice from the pit, Q qualifying, R start the session
        again, P practice standing on the main straight, G damage on/off, PageUp/PageDown
-       zoom, V the view from the cockpit (the scene of the game, 320x200), K the car (red, blue or
+       zoom, K the car (red, blue or
        yellow: its dashboard and its engine), Esc quit.
 Sessions: as in the game. E starts a race with the 32 other cars; L chooses its length: 10,
        30 (yellow flags), 60 or 200 laps (yellow flags and damage). Practice starts in the
@@ -24,164 +24,39 @@ Setup: as in the game. F3 to F10 open a panel (the same key or Esc closes it); i
        rear bar. Outside practice the panels work only in the pit box. The settings and
        the best lap are kept when a session starts.
 """
+from math import cos, pi, sin
 import sys
 import time
 import tkinter
-from math import cos, pi, sin
 
 from indy500.core import car_state
-from indy500.race import car_choice
-from indy500.replay import play as replay_play
-from indy500.drivers import palette
-from indy500.physics import barriers as b
-from indy500.field.cars import RACE_PLACE
-from indy500.physics import controls as c
-from indy500.physics import engine as e
-from indy500.field import cars
-from indy500.race import laps as g
-from indy500.track import plane
-from indy500.field import special
-from indy500.engine.game import STEPS_PER_SECOND, Game, starting_state  # noqa: F401  (starting_state: used by the other programs)
-from indy500.app import audio
-from indy500.app.cockpit import Cockpit
-from indy500.drivers.adlib import AdlibDriver
-from indy500.track import track as k
-from indy500.core.memory import Memory
-from indy500.race import settings as s
-from indy500.app.drive_setup import Setup, bar_position, boost_level, tyre_lines
 from indy500.core.fixed_math import cos_sin, signed
+from indy500.core.memory import Memory
+from indy500.drivers import palette
+from indy500.drivers.adlib import AdlibDriver
+from indy500.engine.game import STEPS_PER_SECOND, starting_state
+from indy500.field import cars, special
+from indy500.frontends.platform import audio
+from indy500.frontends.topview.car import Car
+from indy500.frontends.topview.setup import tyre_lines
+from indy500.physics import barriers as b
 from indy500.physics.suspension import off_track
-from indy500.core.car_state import ALONG_LAP, LATERAL
+from indy500.race import car_choice, laps as g, settings as s
+from indy500.track import plane, track as k
 from indy500.track.track_limits import LAP_LENGTH
 
-BLOCK = 0x9580
-MPH = 15 * 3600 / (128 * 6 * 5280)          # speed units to miles per hour
-EVENTS = {0x04: "speed hold off", 0x08: "speed hold on", 0x1C: "out of fuel",
-          0x20: "engine failure", 0x24: "damage", 0x28: "the damaged car has stopped"}
-DAMAGE = ("rear left", "rear right", "front left", "front right", "engine", "no drive")
+
 SCANCODES = {"left": 0x4B, "right": 0x4D, "up": 0x48, "down": 0x50, "a": 0x1E, "d": 0x20,
              "w": 0x11, "n": 0x31, "x": 0x2D, "s": 0x1F, "b": 0x30, "space": 0x30,
              "c": 0x2E}
 CORNER_MIDDLE = 300                         # a lateral inside the asphalt
-OTHER_BASES = {0x360: 0x9540, 0xA320 - 0x9540: 0x9540}  # logs that start lower, by length
 ALONG_RECORD = 6
-SESSION_NAMES = ("practice", "qualifying", "race")
-ZOOM = 3                                    # the size of the cockpit view: the 320x200 screen times this (--zoom N)
 CAR_NAMES = ("red", "blue", "yellow")      # the value of 348Ah: the dashboard and the engine
 RACE_LENGTHS = (10, 30, 60, 200)            # laps, as in the game
 
 
 def c_next():
     return cars.NEXT
-
-
-def special_error():
-    return special.NotRebuilt
-
-
-def lap_time(m, text):
-    """One of the game's time texts as m:ss.hh."""
-    digits = m.data[text:text + 5].decode("ascii", "replace")
-    return f"{digits[0]}:{digits[1:3]}.{digits[3:]}"
-
-
-class Car(Game):
-    """The game and what the program shows of it: the setup panel, the messages and results, the sound."""
-
-    def __init__(self, image):
-        self.setup = Setup()
-        self.driver = self.layer = None            # the sound, once the program wants it
-        self.message, self.message_until, self.result, self.flags = "", 0, None, 0
-        super().__init__(image, s.PRACTICE, 10)
-
-    def carry_settings(self, old, new):
-        self.setup.carry(old, new)
-
-    def session_started(self):
-        self.setup.close_pit()
-        if self.driver is not None:
-            self.driver, self.layer = audio.new_driver_and_layer(self.m, self.driver)
-        self.flags = 0
-        self.result = None
-        self.message, self.message_until = "", 0
-
-    def say(self, text, seconds=2):
-        self.message = text
-        self.message_until = self.steps + seconds * STEPS_PER_SECOND
-
-    def step(self, keys):
-        calls = super().step(keys)
-        m = self.m
-        if calls is None:
-            if self.error and not self.error.endswith("press R"):
-                self.error += ": press R"
-            return
-        for kind, number in calls:
-            if kind == "event" and number in EVENTS:
-                self.say(EVENTS[number])
-            elif (kind, number) == c.PIT_BOARD:
-                self.setup.open_pit(m)
-            elif (kind, number) == g.LAP_INFO and m.data[g.LAP_FLAG] and m[g.LAPS] > 1:
-                self.say(f"timed lap {m[g.LAPS] - 1} of {g.QUALIFYING_LAPS}: "
-                         f"{lap_time(m, g.LAST_TEXT)}", 4)
-            elif (kind, number) == g.STANDINGS and m[s.SESSION] == s.RACE:
-                self.result = "\n".join((
-                    "RACE FINISHED",
-                    f"position   {m[RACE_PLACE]} of {g.OTHER_COUNT + 1}",
-                    "", "Enter or Esc close   E new race"))
-            elif (kind, number) == g.STANDINGS:
-                self.result = "\n".join((
-                    "QUALIFYING RESULT",
-                    f"average lap {lap_time(m, g.AVERAGE_TEXT)}",
-                    f"average     {m[g.AVERAGE_SPEED] / 100:.2f} mph",
-                    f"position    {m[g.PLAYER_PLACE]} of {g.OTHER_COUNT + 1}",
-                    "", "Enter or Esc close   Q try again"))
-        if not m.data[s.PIT_FLAGS] & 1:
-            self.setup.close_pit()
-        flags = m.data[g.FLAG_STATE]
-        if m[s.SESSION] == s.RACE and flags != self.flags:
-            self.flags = flags
-            if flags & 2:
-                self.say("YELLOW FLAG", 4)
-            elif flags & 0x04:
-                self.say("LAST LAP", 4)
-
-
-    def report(self):
-        m = self.m
-        damaged = [name for bit, name in enumerate(DAMAGE)
-                   if m.data[car_state.DAMAGE_FLAGS] & 1 << bit]
-        timing = [f"this lap {lap_time(m, g.CURRENT_TEXT):>9}"]
-        for name, speed, text in (("last lap", g.LAST_SPEED, g.LAST_TEXT),
-                                  ("best lap", g.BEST_SPEED, g.BEST_TEXT)):
-            if m[speed]:
-                timing.append(f"{name} {lap_time(m, text):>9} {m[speed] / 100:6.2f} mph")
-            else:
-                timing.append(f"{name} {'-':>9}")
-        if m[s.SESSION] == s.QUALIFYING:
-            timing.append(f"timed laps  {max(m[g.LAPS] - 1, 0)} of {g.QUALIFYING_LAPS}")
-            if m[g.AVERAGE_SPEED]:
-                timing.append(f"average  {lap_time(m, g.AVERAGE_TEXT):>9} "
-                              f"{m[g.AVERAGE_SPEED] / 100:6.2f} mph")
-        elif m[s.SESSION] == s.RACE:
-            timing.append(f"place    {m[RACE_PLACE]:4d} of {g.OTHER_COUNT + 1}")
-            timing.append(f"laps left {m.data[g.PLAYER + 4]:8d}")
-        else:
-            timing.append(f"laps     {m[g.LAPS]:9d}")
-        return "\n".join((
-            SESSION_NAMES[m[s.SESSION]].upper(),
-            f"speed    {m[car_state.SPEED] * MPH:6.1f} mph",
-            f"gear     {m[e.GEAR] + 1:6d}",
-            f"engine   {m[e.RPM]:6d} rpm",
-            f"fuel     {m[e.FUEL + 2] / 32:6.1f} gal",
-            f"steering {signed(m[car_state.STEERING]):6d}",
-            f"lap      {m[ALONG_LAP] / LAP_LENGTH:6.1%}",
-            f"lateral  {signed(m[LATERAL]):6d}",
-            *timing,
-            f"damage   {'on' if m.data[car_state.OPTIONS] & car_state.DAMAGE_ENABLED else 'off':>6}",
-            f"boost    {boost_level(m):6d}",
-            f"bars  front {bar_position(m, s.FRONT_BAR)} rear {bar_position(m, s.REAR_BAR)}",
-            *(f" broken: {name}" for name in damaged)))
 
 
 def edge_points(m):
@@ -241,7 +116,22 @@ def livery_colours(livery):
     return rgb(livery >> 8 & 0xF), rgb(livery & 0xF)
 
 
-class View:
+class TopView:
+    """The stylised view from above of the car on the track, with the other cars, the panels and the keys of the game."""
+
+    EXTRA_HELP = ""                 # what a program that adds keys says in the help line
+
+    def extra_key(self, name):
+        """A key that a program built on this one handles before the others; True if it did."""
+        return False
+
+    def paused(self):
+        """True if the simulation must not step (a program that shows something else than the driving)."""
+        return False
+
+    def idle(self):
+        """Called by the loop when no step was due."""
+
     def __init__(self, car, no_sound=False):
         self.car, self.scale = car, 0.35
         self.keys, self.releases = {}, {}
@@ -254,12 +144,6 @@ class View:
         self.root.bind("<KeyRelease>", self.release)
         self.root.bind("<FocusOut>", lambda event: self.keys.clear())
         self.audio = audio.AudioOutput(car)
-        self.cockpit, self.view_cockpit = None, False
-        self.tape = None
-        self.tape_keys, self.tape_down = set(), set()
-        self.wipe = None
-        self.timer_last, self.timer_owed = time.monotonic(), 0.0
-        self.zoom = ZOOM
         if self.audio.available and not no_sound:
             car.driver = AdlibDriver()
             car.reset()                         # starts the car sounds
@@ -279,7 +163,7 @@ class View:
             self.root.after_cancel(self.releases.pop(name))
         if name in self.keys:                   # still held, even if a panel has opened
             return
-        if self.tape is not None and self.replay_key(name):
+        if self.extra_key(name):
             return
         if self.car.result and name in ("escape", "return", "kp_enter"):
             self.car.result = None
@@ -291,13 +175,6 @@ class View:
             self.keys[name] = SCANCODES[name]
         elif name == "escape":
             self.quit()
-        elif name == "i":
-            self.toggle_replay()
-        elif name == "v":
-            self.view_cockpit = not self.view_cockpit
-            self.canvas.itemconfigure("world", state="hidden" if self.view_cockpit else "normal")
-            self.canvas.delete("cockpit")
-            self.draw()
         elif name == "m":
             self.audio.muted = not self.audio.muted
             self.car.say("sound off" if self.audio.muted else "sound on", 2)
@@ -432,135 +309,7 @@ class View:
                                              fill="#1b1b1b", outline="", tags="panel")
         self.canvas.tag_lower(shade, shown)
 
-    VIEW_NAMES = ("IN CAR", "BEHIND", "TRACK", "TV", "SKY", "LEADER")
-
-    def toggle_replay(self):
-        """I: the Instant Replay of the last seconds (the tape the car records); I again or Esc leaves it."""
-        if self.tape is not None:
-            self.leave_replay()
-            self.draw()
-            return
-        recording = self.car.replay
-        if recording is None or self.car.m[recording.FRAMES] < 3:
-            self.car.say("nothing recorded yet", 2)
-            return self.draw()
-        m = Memory(bytearray(self.car.m.data))
-        stack = Memory(bytearray((getattr(self.car.m, "stack", None) or self.cockpit_stack()).data))
-        self.tape = (m, Memory(bytearray(recording.data)), stack)
-        self.wipe = None
-        self.driving_sound = (self.car.driver, self.car.layer)
-        if self.car.driver is not None:                          # the sound of the replay: the same sound layer on the memory of the tape
-            self.car.driver, self.car.layer = audio.new_driver_and_layer(m, self.car.driver)
-        replay_play.start(m)
-        self.keys.clear()
-        self.view_cockpit = True
-        self.canvas.itemconfigure("world", state="hidden")
-        self.canvas.delete("cockpit")
-        self.draw()
-
-    def leave_replay(self):
-        self.tape = None
-        if getattr(self, "driving_sound", None) is not None:
-            self.car.driver, self.car.layer = self.driving_sound
-            self.driving_sound = None
-            if self.car.layer is not None:
-                self.car.driver, self.car.layer = audio.new_driver_and_layer(self.car.m, self.car.driver)
-
-    def cockpit_stack(self):
-        if self.cockpit is None:
-            self.cockpit = Cockpit()
-        return self.cockpit.stack
-
-    REPLAY_KEYS = {"space": "space", "down": "down", "up": "up", "tab": "tab", "iso_left_tab": "tab", "backspace": "backspace", "p": "p",
-                   "left": "left", "right": "right", "comma": "comma", "period": "period", "escape": "escape", "i": "escape"}
-
-    def replay_key(self, name):
-        """The keys of the replay are the game's (A798, `replay_play.keys`): Space, Down, Tab the next view, Shift-Tab, Backspace, Up the previous,
-        Right/full stop forward fast (a step when paused), Left/comma backward, P pause, Escape (or I) leave. They reach the next frame of the tape."""
-        key = self.REPLAY_KEYS.get(name)
-        if key:
-            self.tape_keys.add(key)
-            if name == "iso_left_tab":
-                self.tape_down.add("lshift")
-        return True
-
-    def draw_replay(self):
-        m, buffer, stack = self.tape
-        if self.cockpit is None:
-            self.cockpit = Cockpit()
-        if self.wipe is None:
-            left = replay_play.step(m, buffer, stack, self.tape_keys, self.tape_down)
-            self.tape_keys, self.tape_down = set(), set()
-            if left:
-                self.leave_replay()
-                return self.draw()
-            if m.data[replay_play.OVER]:                 # the end of the tape: the rolling line of the game (entry 64h) brings in the next frame
-                self.cockpit.begin_wipe(m, stack)
-                self.wipe = 0
-            else:
-                self.cockpit.render_replay(m, stack)
-        else:
-            self.cockpit.wipe(self.wipe)
-            self.wipe += 2
-            if self.wipe > 0x7A:
-                self.wipe, m.data[replay_play.OVER] = None, 0
-        self.advance_timer()
-        self.show_cockpit()
-        self.canvas.create_text(12, 12, anchor="nw", fill="yellow", font=("sans", 14, "bold"), tags="panel",
-                                text=f"REPLAY · VIEW: {self.VIEW_NAMES[m.data[0x2F4F]]}")
-        self.canvas.create_text(self.canvas.winfo_width() / 2, self.canvas.winfo_height() - 6, anchor="s", fill="white",
-                                font=("sans", 9), tags="panel",
-                                text="Space/Tab view · Left/Right backwards/forward fast · P pause · I or Esc leave")
-
-    def advance_timer(self):
-        """The timer of the game ticks 60 times a second: the colours of the tyres turn with the speed of the wheel."""
-        now = time.monotonic()
-        owed = self.timer_owed + (now - self.timer_last) * 60
-        self.timer_last, ticks = now, int(owed)
-        self.timer_owed = owed - ticks
-        if self.cockpit is not None:
-            self.cockpit.advance(self.car.m, min(ticks, 12))
-
-    def draw_cockpit(self):
-        """The view from the car: the scene of the game at 320x200, three times larger."""
-        if self.cockpit is None:
-            self.cockpit = Cockpit()
-        self.advance_timer()
-        self.cockpit.render(self.car.m)
-        self.show_cockpit()
-
-    def show_cockpit(self):
-        """Show the frame just drawn: the picture for the step of the colour cycle now; the pictures of the two
-        other steps are made when the cycle gets there (the palette of the original changes 60 times a second,
-        the pictures are only made when the scene is redrawn, 15 times a second)."""
-        canvas = self.canvas
-        self.cockpit_images = {}
-        width, height = canvas.winfo_width(), canvas.winfo_height()
-        canvas.delete("cockpit", "car", "panel")
-        self.cockpit_item = canvas.create_image(width / 2, height / 2, tags="cockpit")
-        self.cockpit_state = None
-        self.show_palette()
-        text = self.car.error or (self.car.message if self.car.steps < self.car.message_until else "")
-        canvas.create_text(width / 2, 24, text=text, fill="yellow", font=("sans", 16, "bold"), tags="panel")
-        canvas.create_text(width / 2, height - 6, anchor="s", fill="white", font=("sans", 9), tags="panel",
-                           text="V top view · K car · arrows drive · Space brake · R restart · Esc quit")
-
-    def show_palette(self):
-        """Put on the canvas the picture for the step of the colour cycle (it changes at the speed of the timer)."""
-        state = self.cockpit.show_colours()
-        if state == self.cockpit_state:
-            return
-        image = self.cockpit_images.get(state)
-        if image is None:
-            image = self.cockpit_images[state] = tkinter.PhotoImage(data=self.cockpit.ppm(state)).zoom(self.zoom)
-        self.canvas.itemconfigure(self.cockpit_item, image=image)
-        self.cockpit_state = state
-
     def draw(self):
-        if self.tape is not None:
-            return self.draw_replay()
-        if self.view_cockpit:
-            return self.draw_cockpit()
         canvas, m = self.canvas, self.car.m
         width, height = canvas.winfo_width(), canvas.winfo_height()
         x, y = signed(m[car_state.X]), signed(m[car_state.Y])
@@ -600,7 +349,7 @@ class View:
                            text="arrows drive · Space brake · C hold · R restart · P straight\n"
                                 f"T practice · Q qualify · E race {self.car.laps} laps · "
                                 "L race length (10, 30, 60, 200)\n"
-                                "F3-F10 setup · 1-9 boost · G damage · M sound · V cockpit · PgUp/PgDn zoom · Esc quit")
+                                f"F3-F10 setup · 1-9 boost · G damage · M sound{self.EXTRA_HELP} · PgUp/PgDn zoom · Esc quit")
 
     def tick(self):
         now = time.monotonic()
@@ -608,16 +357,15 @@ class View:
             self.next_step = now
         stepped = False
         while now >= self.next_step:
-            if self.tape is None:
+            if not self.paused():
                 self.car.step(set(self.keys.values()))
             self.next_step += 1 / STEPS_PER_SECOND
             stepped = True
         self.audio.pump(now)
         if stepped:
             self.draw()
-        elif self.view_cockpit and self.cockpit is not None:
-            self.advance_timer()
-            self.show_palette()                          # only the colours moved
+        else:
+            self.idle()
         self.root.after(5, self.tick)
 
     def run(self):
@@ -626,14 +374,11 @@ class View:
 
 
 def main():
-    arguments = [a for a in sys.argv[1:] if a not in ("--no-sound",) and not a.startswith("--zoom")]
+    arguments = [a for a in sys.argv[1:] if a != "--no-sound"]
     if len(arguments) > 1:
         sys.exit(__doc__)
-    view = View(Car(starting_state(arguments[0] if arguments else "DEFSET.1")), no_sound="--no-sound" in sys.argv)
-    for argument in sys.argv:
-        if argument.startswith("--zoom="):
-            view.zoom = max(1, min(int(argument[7:]), 4))
-    view.run()
+    TopView(Car(starting_state(arguments[0] if arguments else "DEFSET.1")), no_sound="--no-sound" in sys.argv).run()
+
 
 
 if __name__ == "__main__":

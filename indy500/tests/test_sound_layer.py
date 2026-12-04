@@ -1,4 +1,4 @@
-"""Compare the rebuilt sound layer of the game (indy500/app/sound.py) with the original code.
+"""Compare the rebuilt sound layer of the game (indy500/sound/layer.py) with the original code.
 
 Usage: uv run --python 3.13 --with unicorn==2.1.4 python -m indy500.tests.test_sound_layer [cases]
 

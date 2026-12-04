@@ -1,6 +1,6 @@
 """Rebuilt logic: the sound variables of the player's engine and of the nearest cars (3360-362F).
 
-Each frame the game sets what the sound layer (app/sound.py) smooths and plays: the engine of
+Each frame the game sets what the sound layer (sound/layer.py) smooths and plays: the engine of
 the player's own car (pitch from the revolutions, level from the speed byte 9844), and the sound
 of two other cars, the first one ahead along the lap and the first one behind, each in a slot of
 two (`A87A` says which slot is the car ahead; a car keeps its slot from frame to frame so that its

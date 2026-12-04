@@ -1,9 +1,9 @@
 """Look at the pictures in the game's archives.
 
-Usage: python3 -m indy500.app.viewer [INDY.1|INDY.2]            a window to browse the items
-       python3 -m indy500.app.viewer --sheet INDY.2 FIRST LAST OUT.png [COLUMNS [SCALE]]
-       python3 -m indy500.app.viewer --shapes far|near|near2 OUT.png [SCALE]     the cars
-       python3 -m indy500.app.viewer --planar OUT.png [SCALE]     INDY.2 items 4, 8, 9, 10, 11
+Usage: python3 -m indy500.frontends.platform.viewer [INDY.1|INDY.2]            a window to browse the items
+       python3 -m indy500.frontends.platform.viewer --sheet INDY.2 FIRST LAST OUT.png [COLUMNS [SCALE]]
+       python3 -m indy500.frontends.platform.viewer --shapes far|near|near2 OUT.png [SCALE]     the cars
+       python3 -m indy500.frontends.platform.viewer --planar OUT.png [SCALE]     INDY.2 items 4, 8, 9, 10, 11
 
 Window keys: Left/Right previous/next item (Shift: ten), Tab the other archive, P palette
 (grey levels, the standard EGA colours, then the three palettes of the game), +/- zoom,

@@ -18,7 +18,9 @@ ALLOWED = {
     "engine": ["core", "track", "physics", "race", "field", "gameplay", "sound"],
     "render3d": ["core", "drivers", "hardware", "track", "field"],
     "replay": ["core", "drivers", "track", "field", "gameplay", "sound", "render3d"],
-    "app": ["core", "hardware", "drivers", "sound", "track", "physics", "race", "field", "gameplay", "engine", "render3d", "replay"],
+    "frontends.platform": ["core", "hardware", "drivers", "sound", "engine"],
+    "frontends.topview": ["core", "hardware", "drivers", "sound", "track", "physics", "race", "field", "gameplay", "engine", "frontends.platform"],      # not render3d, not replay
+    "frontends.game": ["core", "hardware", "drivers", "sound", "track", "physics", "race", "field", "gameplay", "engine", "render3d", "replay", "frontends.platform", "frontends.topview"],
     "tests": None, "live": None,                                                                  # may import everything
 }
 # (importing module, imported package): known violations to remove later, with the reason
@@ -29,15 +31,18 @@ bad = []
 seen = set()
 for f in sorted(root.rglob("*.py")):
     parts = f.relative_to(root).with_suffix("").parts
-    package = parts[0]
+    package = parts[0] if parts[0] != "frontends" else ".".join(parts[:2])
     if package not in ALLOWED or ALLOWED[package] is None or len(parts) == 1:
         continue
-    module = ".".join(parts[:2]) if len(parts) > 1 else package
+    module = ".".join(parts[:3]) if parts[0] == "frontends" else ".".join(parts[:2])
     for node in ast.walk(ast.parse(f.read_text())):
         targets = []
         if isinstance(node, ast.ImportFrom) and node.module and node.module.startswith("indy500"):
             sub = node.module.split(".")
-            targets = [sub[1]] if len(sub) > 1 else [a.name for a in node.names]
+            if len(sub) > 1 and sub[1] == "frontends":
+                targets = [".".join(sub[1:3])] if len(sub) > 2 else ["frontends." + a.name for a in node.names]
+            else:
+                targets = [sub[1]] if len(sub) > 1 else [a.name for a in node.names]
         elif isinstance(node, ast.Import):
             targets = [a.name.split(".")[1] for a in node.names if a.name.startswith("indy500.") and a.name.count(".") >= 1]
         for target in targets:

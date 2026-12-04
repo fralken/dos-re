@@ -426,7 +426,7 @@ start and the plane were all detected except four: three change nothing (a car s
 route directly instead of through the following behaviour, a boundary where the road is
 continuous, a zero gap) and one needs a random number exactly equal to a limit.
 
-## Driving program with the other cars (`indy500/app/drive.py`)
+## Driving program with the other cars (`indy500/frontends/topview/view.py` and `car.py`)
 `E` starts a race and `L` chooses its length (10, 30, 60 or 200 laps: the yellow flag from 30 laps, damage from 60), with the
 32 other cars: each step runs the physics, the laps (312F), the field (8732) and the flags.
 The cars are drawn from their records (blue; grey when crashed or retired), the place and the
@@ -560,7 +560,7 @@ Seen without the window: 2250 steps of a simple driver
   `c = d * closing speed + y * x` (x, y the lateral position and speed gap divided by 32), scaled
   by a table indexed by the car's speed byte (`2F6A`), with a ring of eight values to smooth it; the
   level is `7D64h / (|d| + |x| + 1)` (6Ch if close).
-- In the driving program (`indy500/app/audio.py`) the frame calls `car_sound.engine_and_nearby`
+- In the driving program (`indy500/frontends/platform/audio.py`) the frame calls `car_sound.engine_and_nearby`
   after the field step, a timer of 60 Hz runs `SoundLayer.timer`, and a second thread renders the
   writes of the driver with the software OPL2 and pipes the samples to aplay or pw-play. Not yet
   heard against the real game: the sounds that the program lacks are those of the effects
@@ -575,7 +575,7 @@ Seen without the window: 2250 steps of a simple driver
   absent because the game does not use it). The tremolo (210 steps of 64 samples, 1.1 or 4.9 dB) and the vibrato (8 steps of 1024
   samples; the change of the frequency number is `(fnum >> 7 & 7)`, halved on odd steps and
   again with the low depth) follow the chip's own counters. The engine's instrument has both on; with
-  the vibrato of an earlier, smoother model the user heard it as a wobble. `indy500/app/music.py` runs the rebuilt driver at 60
+  the vibrato of an earlier, smoother model the user heard it as a wobble. `indy500/frontends/platform/music.py` runs the rebuilt driver at 60
   ticks a second (the timer of the game: PIT divisor 4DAEh, with the BIOS tick chained every 3.3
   ticks) into it. Rendering is about three times faster than real time.
 - To rebuild: the game's sound variables (from the physics: rpm, tyre squeal, the other cars
@@ -674,11 +674,11 @@ To look for in the code:
   is 204 mph.
 - Not measured while running.
 
-## Driving program (`indy500/app/drive.py`)
+## Driving program (`indy500/frontends/topview/view.py` and `car.py`)
 Top-down view driving only the rebuilt logic at 15 steps per second; starts from a standing
 car recorded in `work/indy500/*.jsonl`. Track edges, grass border and barriers are drawn
 from the rebuilt geometry. Car size on screen is an addition, not game logic.
-The car settings use the game's keys (`indy500/app/drive_setup.py`) and survive a restart; the
+The car settings use the game's keys (`indy500/frontends/topview/setup.py`) and survive a restart; the
 panel shows tyre temperatures and wear. The units shown (psi, degrees F, gallons) are the
 readings described above. Checked without the window: 30000 random key presses and steps
 without an error; 10 s from rest on the straight reach 151 mph with boost 1 and 168 with
@@ -1201,7 +1201,7 @@ Behaviour of the code:
 The wear and temperature names rest on how the values behave in the code; none has been
 checked against the game's screens.
 
-## The pictures in the archives (`indy500/core/bitmap.py`, `indy500/app/viewer.py`), status `hypothesized`
+## The pictures in the archives (`indy500/core/bitmap.py`, `indy500/frontends/platform/viewer.py`), status `hypothesized`
 - 175 of the 193 items of INDY.1 and INDY.2 are bitmaps of one layout: four words (width, height,
   a number that differs from picture to picture, a size about half of the data), then the rows
   of 4-bit pixels (high nibble first, `(width + 1) // 2` bytes) each followed by one to three
@@ -1264,7 +1264,7 @@ checked against the game's screens.
   items 0-4 (two big ones of 78386 and 27644 bytes that start `02 00 3e 01 7f 81 09 3e`, and
   three of 1344-4320 bytes: probably the 3D data of the track and the scene), 8-11 (8320 bytes
   each, 1-bit pictures or masks) and a few more. These are the next thing to read.
-- `python3 -m indy500.app.viewer` browses them (Left/Right, Tab, P palette); `--sheet` writes a
+- `python3 -m indy500.frontends.platform.viewer` browses them (Left/Right, Tab, P palette); `--sheet` writes a
   contact sheet.
 
 ## The frames seen in play and the first attempts at the scene (status `hypothesized`)
@@ -1449,7 +1449,7 @@ checked against the game's screens.
   projection within a pixel). Missing: the status line, the needles and the lamps, the wheels at
   the sides of the dashboard (blits of 427C), the objects 6F20 (points) and 6C0B, the sky disc 37h.
 
-## The camera of the car and the cockpit in the driving program (`scene.camera_record`, `app/cockpit.py`)
+## The camera of the car and the cockpit in the driving program (`camera.camera_record`, `frontends/game/cockpit.py`)
 - The record of the camera at 9586-9596 for play (3030-3148) is: position x, y (`95F9`, `95FC`), height
   `95C8`, heading `9606`, pitch `958E` = slope along * cos + slope across * sin + body shake `960C` (cos and
   sin of the heading minus the direction of the track `95CA`), roll `9590` the same with the other
@@ -1460,7 +1460,7 @@ checked against the game's screens.
 - The driver's variables in the data segment (the size of the view, the edge tables, the offsets of
   the textures, mode 0Dh) are put by `gfx_driver.initialise_memory`; the offset of the textures
   grows by 13 (modulo 64) every frame, which makes the crowd shimmer.
-- `indy500/app/cockpit.py` draws a frame in about 20 ms (the whole view with the video model in Python)
+- `indy500/frontends/game/cockpit.py` draws a frame in about 20 ms (the whole view with the video model in Python)
   and 40 ms with the window; the key V of `drive.py` shows it in place of the view from above. What
   the view lacks: the status line, the needles, the lamps and the wheels at the sides of the
   dashboard, the sky disc, the TV and the other cameras.

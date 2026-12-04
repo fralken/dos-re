@@ -1,6 +1,6 @@
 """Play the music of the game: the rebuilt AdLib driver feeding the software OPL2.
 
-Usage: python3 -m indy500.app.music [SECONDS] [--no-play]
+Usage: python3 -m indy500.frontends.platform.music [SECONDS] [--no-play]
 
 Renders SECONDS (default 60) of the music in item 0 of INDY.1 to work/indy500/music.wav and plays
 it with aplay or pw-play if one is installed. The game calls the sequencer 60 times a second
