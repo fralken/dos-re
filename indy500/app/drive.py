@@ -1,6 +1,6 @@
 """Drive the rebuilt car on the rebuilt track, seen from above.
 
-Usage: python3 -m indy500.app.drive [SETTINGS_FILE] [--no-sound] [--diagnose] [--zoom=N]      (DEFSET.1 to 3 or SETTING.1 to 3)
+Usage: python3 -m indy500.app.drive [SETTINGS_FILE] [--no-sound] [--zoom=N]      (DEFSET.1 to 3 or SETTING.1 to 3)
 
 Only the rebuilt logic runs: no emulator and no original code. The tables are read from the
 user's own copy of the unpacked executable, and the setup of the car from a settings file of
@@ -42,7 +42,6 @@ from indy500.sim import rules
 from indy500.sim import special
 from indy500.sim import boot, car_sound, gamefiles
 from indy500.app import audio
-from indy500.app.diagnose import Diagnostics
 from indy500.app.cockpit import Cockpit
 from indy500.app.adlib import AdlibDriver
 from random import Random
@@ -295,7 +294,6 @@ class View:
         self.audio = audio.AudioOutput(car)
         self.cockpit, self.view_cockpit = None, False
         self.timer_last, self.timer_owed = time.monotonic(), 0.0
-        self.diagnostics = None
         self.zoom = ZOOM
         if self.audio.available and not no_sound:
             car.driver = AdlibDriver()
@@ -553,7 +551,6 @@ class View:
 
     def tick(self):
         now = time.monotonic()
-        started = now
         if now - self.next_step > 1:            # fell far behind: do not try to catch up
             self.next_step = now
         stepped = False
@@ -567,8 +564,6 @@ class View:
         elif self.view_cockpit and self.cockpit is not None:
             self.advance_timer()
             self.show_palette()                          # only the colours moved
-        if self.diagnostics is not None:
-            self.diagnostics.turn(started, time.monotonic(), self.car.steps)
         self.root.after(5, self.tick)
 
     def run(self):
@@ -577,16 +572,13 @@ class View:
 
 
 def main():
-    arguments = [a for a in sys.argv[1:] if a not in ("--no-sound", "--diagnose") and not a.startswith("--zoom")]
+    arguments = [a for a in sys.argv[1:] if a not in ("--no-sound",) and not a.startswith("--zoom")]
     if len(arguments) > 1:
         sys.exit(__doc__)
     view = View(Car(starting_state(arguments[0] if arguments else "DEFSET.1")), no_sound="--no-sound" in sys.argv)
     for argument in sys.argv:
         if argument.startswith("--zoom="):
             view.zoom = max(1, min(int(argument[7:]), 4))
-    if "--diagnose" in sys.argv:
-        view.diagnostics = Diagnostics()
-        print("diagnostics in", view.diagnostics.path)
     view.run()
 
 
