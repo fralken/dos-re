@@ -914,16 +914,17 @@ def draw_cockpit(scene, directory, code, stack_bytes):
     scene.draw_effects()
 
 
-def draw_replay(scene, directory, code, stack_bytes):
+def draw_replay(scene, directory, code, stack_bytes, prepared=False):
     """The scene of the Instant Replay: the camera of the replay (copied from 2E78 to 9540 as 9F9C does) and the cars of its list. The bonnet and the
     dashboard of the view from the car are the caller's."""
     m = scene.m
     scene.replay = True
-    m[0x2E78], m[0x9584] = m[0x9584], 0                          # 9F9C: the camera record to the camera block, then AFBF
-    for k in range(10):
-        m[0x9540 + 2 * k] = m[0x2E78 + 2 * k]
-    from indy500.sim import replay_cars
-    replay_cars.visible(m)
+    if not prepared:                                            # (a state taken after 9F9C has them)
+        m[0x2E78], m[0x9584] = m[0x9584], 0                      # 9F9C: the camera record to the camera block, then AFBF
+        for k in range(10):
+            m[0x9540 + 2 * k] = m[0x2E78 + 2 * k]
+        from indy500.sim import replay_cars
+        replay_cars.visible(m)
     m[0x9568], m.data[0x957C] = 2, 0
     m.data[0x957B] &= ~1
     scene.cache.clear()

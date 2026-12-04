@@ -7,7 +7,7 @@ driver, for the driving program.
 import numpy as np
 
 from indy500.sim import archive, gamefiles, gfx_driver, palette, scene, shapes, status_bar
-from indy500.sim import gauges
+from indy500.sim import gauges, replay_screen
 from indy500.sim import wall_response as w
 from indy500.sim.ega import Ega
 
@@ -95,11 +95,12 @@ class Cockpit:
         status_bar.draw_flag(self.ega, m, self.code, self.flag)
         self.convert()
 
-    def render_replay(self, m, stack=None):
+    def render_replay(self, m, stack=None, prepared=False):
         """Draw a frame of the Instant Replay (the scene with the camera and the cars of the tape)."""
         gfx_driver.initialise_memory(m)
         view = scene.Scene(self.ega, m, stack or self.stack)
-        scene.draw_replay(view, self.directory, self.code, (stack or self.stack).data)
+        scene.draw_replay(view, self.directory, self.code, (stack or self.stack).data, prepared)
+        replay_screen.draw_header(self.ega, m, self.code)
         gfx_driver.blit_picture(self.ega, gfx_driver.TV_BAND_OFFSET)      # entry 55h: the band of the TV view, as the replay shows it from its start (0C87)
         self.convert()
 
