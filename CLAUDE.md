@@ -52,7 +52,7 @@ Goal: understand and rebuild the **game logic** (physics, opponents, race rules,
 data formats). Recovering the original source or matching bytes is not a goal.
 Personal study only: never publish code or data from the game.
 
-- Facts and findings: `docs/indy500/notes.md`.
+- Facts and findings: `docs/indy500/notes.md` (the index; the topics are in the files next to it, `open-points.md` lists what is not done or not checked).
 - Original files in `games/` are read-only. Work in `work/indy500/` (ignored by Git).
 - Never commit game files, memory dumps, listings or generated overrides.
 - Mostly assembly: do not assume C calling conventions; check registers and flags.
