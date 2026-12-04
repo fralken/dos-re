@@ -1,0 +1,231 @@
+"""The full game: the car on the track seen from above, from the cockpit (the 3D scene of the game) and in the Instant Replay.
+
+Usage: python3 -m indy500.frontends.game [SETTINGS_FILE] [--no-sound] [--zoom=N]      (DEFSET.1 to 3 or SETTING.1 to 3)
+
+Only the rebuilt logic runs: no emulator and no original code. The tables are read from the
+user's own copy of the unpacked executable, and the setup of the car from a settings file of
+the game (DEFSET.1 by default), both in work/indy500/run (see CLAUDE.md), so nothing from the
+game is stored here. The simulation advances 15 times a second, as the original does (see
+docs/notes.md).
+
+Keys:  H shows the list of all the keys over the window. Arrows or A/D steer, Up/W/N throttle, Space/B/S brake, Down/X reverse (pedals at
+       rest), C hold speed, T practice from the pit, Q qualifying, R start the session
+       again, P practice standing on the main straight, G damage on/off, PageUp/PageDown
+       zoom, V the view from the cockpit (the scene of the game, 320x200), K the car (red, blue or
+       yellow: its dashboard and its engine), Esc quit.
+Sessions: as in the game. E starts a race with the 32 other cars; L chooses its length: 10,
+       30 (yellow flags), 60 or 200 laps (yellow flags and damage). Practice starts in the
+       pit box with cold tyres and no damage; qualifying starts moving before the line, with
+       damage, and is the average of four laps. Standing in the box opens the pit board (Space and Backspace choose, . and ,
+       change the fuel, Enter refuels or mounts a new tyre).
+Setup: as in the game. F3 to F10 open a panel (the same key or Esc closes it); in it
+       . and , change, Space and Backspace choose, Enter refuels or mounts a new tyre.
+       1 to 9 turbo boost; the two keys right of 0 front anti-roll bar, the two right of P
+       rear bar. Outside practice the panels work only in the pit box. The settings and
+       the best lap are kept when a session starts.
+"""
+import sys
+import time
+import tkinter
+
+from indy500.core.memory import Memory
+from indy500.engine.game import starting_state
+from indy500.frontends.game.cockpit import Cockpit
+from indy500.gameplay import recording
+from indy500.frontends.platform import audio
+from indy500.frontends.topview.car import Car
+from indy500.frontends.topview.help import FOOTER
+from indy500.frontends.topview.view import TopView
+from indy500.replay import play as replay_play
+
+
+ZOOM = 3                                    # the size of the cockpit view: the 320x200 screen times this (--zoom N)
+
+
+class GameView(TopView):
+    """The full game: the view from above with the view from the cockpit (the 3D scene of the game, key V) and the Instant Replay (key I)."""
+
+    EXTRA_HELP = " · V cockpit · I replay"
+    GAME = True
+    VIEW_NAMES = ("IN CAR", "BEHIND", "TRACK", "TV", "SKY", "LEADER")
+    REPLAY_KEYS = {"space": "space", "down": "down", "up": "up", "tab": "tab", "iso_left_tab": "tab", "backspace": "backspace", "p": "p",
+                   "left": "left", "right": "right", "comma": "comma", "period": "period", "escape": "escape", "i": "escape"}
+
+    def __init__(self, car, no_sound=False):
+        super().__init__(car, no_sound)
+        self.cockpit, self.view_cockpit = None, False
+        self.tape = None
+        self.tape_keys, self.tape_down = set(), set()
+        self.wipe = None
+        self.timer_last, self.timer_owed = time.monotonic(), 0.0
+        self.zoom = ZOOM
+
+    def extra_key(self, name):
+        """V the view from the cockpit, I the replay, and while the replay runs its own keys."""
+        if self.tape is not None and self.replay_key(name):
+            return True
+        if name == "i":
+            self.toggle_replay()
+            return True
+        if name == "v":
+            self.view_cockpit = not self.view_cockpit
+            self.canvas.itemconfigure("world", state="hidden" if self.view_cockpit else "normal")
+            self.canvas.delete("cockpit")
+            self.draw()
+            return True
+        return False
+
+    def paused(self):
+        return self.tape is not None
+
+    def idle(self):
+        if self.view_cockpit and self.cockpit is not None:
+            self.advance_timer()
+            self.show_palette()                          # only the colours moved
+
+    def draw(self):
+        if self.tape is not None:
+            return self.draw_replay()
+        if self.view_cockpit:
+            return self.draw_cockpit()
+        return super().draw()
+
+    def toggle_replay(self):
+        """I: the Instant Replay of the last seconds (the tape the car records); I again or Esc leaves it."""
+        if self.tape is not None:
+            self.leave_replay()
+            self.draw()
+            return
+        buffer = self.car.replay
+        if buffer is None or self.car.m[recording.FRAMES] < 3:
+            self.car.say("nothing recorded yet", 2)
+            return self.draw()
+        m = Memory(bytearray(self.car.m.data))
+        stack = Memory(bytearray((getattr(self.car.m, "stack", None) or self.cockpit_stack()).data))
+        self.tape = (m, Memory(bytearray(buffer.data)), stack)
+        self.wipe = None
+        self.driving_sound = (self.car.driver, self.car.layer)
+        if self.car.driver is not None:                          # the sound of the replay: the same sound layer on the memory of the tape
+            self.car.driver, self.car.layer = audio.new_driver_and_layer(m, self.car.driver)
+        replay_play.start(m)
+        self.keys.clear()
+        self.view_cockpit = True
+        self.canvas.itemconfigure("world", state="hidden")
+        self.canvas.delete("cockpit")
+        self.draw()
+
+    def leave_replay(self):
+        self.tape = None
+        if getattr(self, "driving_sound", None) is not None:
+            self.car.driver, self.car.layer = self.driving_sound
+            self.driving_sound = None
+            if self.car.layer is not None:
+                self.car.driver, self.car.layer = audio.new_driver_and_layer(self.car.m, self.car.driver)
+
+    def cockpit_stack(self):
+        if self.cockpit is None:
+            self.cockpit = Cockpit()
+        return self.cockpit.stack
+
+    def replay_key(self, name):
+        """The keys of the replay are the game's (A798, `replay_play.keys`): Space, Down, Tab the next view, Shift-Tab, Backspace, Up the previous,
+        Right/full stop forward fast (a step when paused), Left/comma backward, P pause, Escape (or I) leave. They reach the next frame of the tape."""
+        if name in ("h", "f1"):
+            self.help_open = not self.help_open
+            return True
+        key = self.REPLAY_KEYS.get(name)
+        if key:
+            self.tape_keys.add(key)
+            if name == "iso_left_tab":
+                self.tape_down.add("lshift")
+        return True
+
+    def draw_replay(self):
+        m, buffer, stack = self.tape
+        if self.cockpit is None:
+            self.cockpit = Cockpit()
+        if self.wipe is None:
+            left = replay_play.step(m, buffer, stack, self.tape_keys, self.tape_down)
+            self.tape_keys, self.tape_down = set(), set()
+            if left:
+                self.leave_replay()
+                return self.draw()
+            if m.data[replay_play.OVER]:                 # the end of the tape: the rolling line of the game (entry 64h) brings in the next frame
+                self.cockpit.begin_wipe(m, stack)
+                self.wipe = 0
+            else:
+                self.cockpit.render_replay(m, stack)
+        else:
+            self.cockpit.wipe(self.wipe)
+            self.wipe += 2
+            if self.wipe > 0x7A:
+                self.wipe, m.data[replay_play.OVER] = None, 0
+        self.advance_timer()
+        self.show_cockpit()
+        self.draw_help(replay=True, centred=True)
+        self.canvas.create_text(12, 12, anchor="nw", fill="yellow", font=("sans", 14, "bold"), tags="panel",
+                                text=f"REPLAY · VIEW: {self.VIEW_NAMES[m.data[0x2F4F]]}")
+        self.canvas.create_text(self.canvas.winfo_width() / 2, self.canvas.winfo_height() - 6, anchor="s", fill="white",
+                                font=("sans", 9), tags="panel",
+                                text="Space/Tab view · Left/Right backwards/forward fast · P pause · H all keys · I or Esc leave")
+
+    def advance_timer(self):
+        """The timer of the game ticks 60 times a second: the colours of the tyres turn with the speed of the wheel."""
+        now = time.monotonic()
+        owed = self.timer_owed + (now - self.timer_last) * 60
+        self.timer_last, ticks = now, int(owed)
+        self.timer_owed = owed - ticks
+        if self.cockpit is not None:
+            self.cockpit.advance(self.car.m, min(ticks, 12))
+
+    def draw_cockpit(self):
+        """The view from the car: the scene of the game at 320x200, three times larger."""
+        if self.cockpit is None:
+            self.cockpit = Cockpit()
+        self.advance_timer()
+        self.cockpit.render(self.car.m)
+        self.show_cockpit()
+        self.draw_help(centred=True)
+
+    def show_cockpit(self):
+        """Show the frame just drawn: the picture for the step of the colour cycle now; the pictures of the two
+        other steps are made when the cycle gets there (the palette of the original changes 60 times a second,
+        the pictures are only made when the scene is redrawn, 15 times a second)."""
+        canvas = self.canvas
+        self.cockpit_images = {}
+        width, height = canvas.winfo_width(), canvas.winfo_height()
+        canvas.delete("cockpit", "car", "panel")
+        self.cockpit_item = canvas.create_image(width / 2, height / 2, tags="cockpit")
+        self.cockpit_state = None
+        self.show_palette()
+        text = self.car.error or (self.car.message if self.car.steps < self.car.message_until else "")
+        canvas.create_text(width / 2, 24, text=text, fill="yellow", font=("sans", 16, "bold"), tags="panel")
+        canvas.create_text(width / 2, height - 6, anchor="s", fill="white", font=("sans", 9), tags="panel",
+                           text=FOOTER.format(extra=self.EXTRA_HELP))
+
+    def show_palette(self):
+        """Put on the canvas the picture for the step of the colour cycle (it changes at the speed of the timer)."""
+        state = self.cockpit.show_colours()
+        if state == self.cockpit_state:
+            return
+        image = self.cockpit_images.get(state)
+        if image is None:
+            image = self.cockpit_images[state] = tkinter.PhotoImage(data=self.cockpit.ppm(state)).zoom(self.zoom)
+        self.canvas.itemconfigure(self.cockpit_item, image=image)
+        self.cockpit_state = state
+
+
+def main():
+    arguments = [a for a in sys.argv[1:] if a != "--no-sound" and not a.startswith("--zoom")]
+    if len(arguments) > 1:
+        sys.exit(__doc__)
+    view = GameView(Car(starting_state(arguments[0] if arguments else "DEFSET.1")), no_sound="--no-sound" in sys.argv)
+    for argument in sys.argv:
+        if argument.startswith("--zoom="):
+            view.zoom = max(1, min(int(argument[7:]), 4))
+    view.run()
+
+
+
+if __name__ == "__main__":
+    main()
