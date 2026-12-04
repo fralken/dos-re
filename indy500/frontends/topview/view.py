@@ -123,10 +123,19 @@ class TopView:
     EXTRA_HELP = ""                 # what a program that adds keys says in the help line
     GAME = False                    # the help panel lists the keys of the full game too
 
-    def draw_help(self, replay=False):
-        """The list of the keys over the window, if it is open (key H)."""
+    def window_size(self):
+        """A window that is wide and tall enough for the map with the panels at the sides (and the list of the keys) without covering the track: most of the screen."""
+        screen_width, screen_height = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
+        return (max(1200, min(int(screen_width * 0.9), 3200)), max(820, min(int(screen_height * 0.9), 2000)))
+
+    def draw_help(self, replay=False, centred=False):
+        """The list of the keys, if it is open (key H): at the right of the map, below the tyres, where it does not cover the car in the middle; over the picture when `centred`."""
         if self.help_open:
-            self.box(self.canvas.winfo_width() / 2, self.canvas.winfo_height() / 2, "center", help_text(self.GAME, replay), "#ffd23f")
+            width, height = self.canvas.winfo_width(), self.canvas.winfo_height()
+            if centred:
+                self.box(width / 2, height / 2, "center", help_text(self.GAME, replay), "#ffd23f")
+            else:
+                self.box(width - 16, 290, "ne", help_text(self.GAME, replay), "#ffd23f")
 
     def extra_key(self, name):
         """A key that a program built on this one handles before the others; True if it did."""
@@ -145,8 +154,10 @@ class TopView:
         self.help_open = False
         self.root = tkinter.Tk()
         self.root.title("Rebuilt track")
-        self.canvas = tkinter.Canvas(self.root, width=1200, height=820, background="#2f6b2f",
+        width, height = self.window_size()
+        self.canvas = tkinter.Canvas(self.root, width=width, height=height, background="#2f6b2f",
                                      highlightthickness=0)
+        self.root.geometry("+10+10")
         self.canvas.pack(fill="both", expand=True)
         self.root.bind("<KeyPress>", self.press)
         self.root.bind("<KeyRelease>", self.release)

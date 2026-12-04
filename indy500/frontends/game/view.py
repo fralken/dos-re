@@ -162,7 +162,7 @@ class GameView(TopView):
                 self.wipe, m.data[replay_play.OVER] = None, 0
         self.advance_timer()
         self.show_cockpit()
-        self.draw_help(replay=True)
+        self.draw_help(replay=True, centred=True)
         self.canvas.create_text(12, 12, anchor="nw", fill="yellow", font=("sans", 14, "bold"), tags="panel",
                                 text=f"REPLAY · VIEW: {self.VIEW_NAMES[m.data[0x2F4F]]}")
         self.canvas.create_text(self.canvas.winfo_width() / 2, self.canvas.winfo_height() - 6, anchor="s", fill="white",
@@ -185,7 +185,7 @@ class GameView(TopView):
         self.advance_timer()
         self.cockpit.render(self.car.m)
         self.show_cockpit()
-        self.draw_help()
+        self.draw_help(centred=True)
 
     def show_cockpit(self):
         """Show the frame just drawn: the picture for the step of the colour cycle now; the pictures of the two
