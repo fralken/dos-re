@@ -10,7 +10,7 @@ about a pixel at the edges (measured in tests/frame_compare).
 """
 import struct
 
-from indy500.sim import gamefiles
+from indy500.sim import clip, gamefiles
 from indy500.sim import gfx_driver as g
 from indy500.sim import plane
 from indy500.sim.behaviour import distance
@@ -409,21 +409,17 @@ class Scene:
 
 
     # --- lines -------------------------------------------------------------------------------------------------
+    def record(self, address, translate=True):
+        """The record of a point as 62EF (62C9) makes it: integers, the outcode and the place on the screen (`sim/clip.py`)."""
+        key = (address, translate, "record")
+        if key not in self.cache:
+            s = self.stack
+            self.cache[key] = clip.transform(self.m, s[address + X], s[address + Y], s[address + Z], translate)
+        return self.cache[key]
+
     def segment(self, first, second, translate=True):
-        """6AFF for one pair of points: a line, cut by the five planes, from the first to the second."""
-        a, b = self.point(first, translate), self.point(second, translate)
-        for plane in self.PLANES:
-            pa, pb = plane(a), plane(b)
-            if pa < 0 and pb < 0:
-                return
-            if pa < 0 or pb < 0:
-                t = pa / (pa - pb)
-                cut = Point(a.depth + t * (b.depth - a.depth), a.side + t * (b.side - a.side),
-                            a.up + t * (b.up - a.up))
-                a, b = (cut, b) if pa < 0 else (a, cut)
-        (c0, r0), (c1, r1) = self.project(a), self.project(b)
-        g.move_to(self.m, r0, c0)
-        g.line_to(self.ega, self.m, r1, c1)
+        """6AFF for one pair of points: a line, cut by the planes of the view as the original does (`sim/clip.py`)."""
+        clip.segment(self.m, g, self.ega, self.record(first, translate), self.record(second, translate))
 
     def polylines(self, pointer, count, colour_word=0):
         """6AFF: `count` segments, two point addresses each."""
