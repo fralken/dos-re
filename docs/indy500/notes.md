@@ -1584,3 +1584,12 @@ checked against the game's screens.
   cases (253 drawn), the four planes and the data segment identical but for scratch words.
 - From the cockpit the sparks of the player's own contact start at the camera and are not seen (depth < 5); those of other cars and the debris are.
 
+
+## Instant Replay: state of the port
+
+- Recording (9D16, 9D63, 9CBF): `sim/replay.py`, tested (`test_replay_record`).
+- Cameras (ACBE and its six programs, AE61, B0B1): `sim/replay_camera.py`, identical to the original in 2000 random cases (`test_replay_camera`).
+- Cars of the replay (AA7E, A91A with the quicksort A9B3, AA15, A091, AFBF): `sim/replay_cars.py`, identical in 80 cases with whole races (`test_replay_cars`).
+- The frame step is 0000:A05C: A75E (end of tape), A798 (keys), AFAE, A91A, A623 (tape movement), ACBE, A091, A0DD; 9F9C copies the camera record 2E78 to 9540 and calls AFBF.
+- `scene.draw_replay` draws with the replay camera and the list at A31E (`scene.listed_cars`); NOT yet compared with the original or the live captures.
+- Still to port: A75E, A798, AFAE, A623/A731/A6EE, A0DD, A96A (effects of the tape), 9EAD (init); TV band (item 11, entry 55h); app integration.

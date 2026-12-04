@@ -607,6 +607,15 @@ def visible_cars(m):
     return entries
 
 
+def listed_cars(m):
+    """The cars as a list at A31E that something else made (the replay's AFBF): (distance, car, along, lateral, angle), the farthest first."""
+    count, address, entries = m[0xA31E], 0xA320, []
+    for _ in range(count):
+        entries.append(tuple(m[address + 2 * k] for k in range(5)))
+        address += 10
+    return entries
+
+
 class CarPoint:
     """The record of 64F3: depth, and the offsets of the sprite from the centre of the view."""
     def __init__(self, depth, column, row):
@@ -801,7 +810,7 @@ def draw_sections_and_cars(scene, directory, code, stack_bytes):
     """801F-81CB: the deferred parts of the scene and the cars, in the order the game uses by the
     position along the lap (`954E`) and the lateral position (`9550`)."""
     m = scene.m
-    far, near = sort_cars(m, visible_cars(m))
+    far, near = sort_cars(m, listed_cars(m) if getattr(scene, 'replay', False) else visible_cars(m))
     along, lateral = m[0x954E], signed(m[0x9550])
 
     def cars(name):
@@ -902,4 +911,24 @@ def draw_cockpit(scene, directory, code, stack_bytes):
     g.clear_mirrors(scene.ega)
     draw_sections_and_cars(scene, directory, code, stack_bytes)
     g.show_mirrors(scene.ega)
+    scene.draw_effects()
+
+
+def draw_replay(scene, directory, code, stack_bytes):
+    """The scene of the Instant Replay: the camera of the replay (copied from 2E78 to 9540 as 9F9C does) and the cars of its list. The bonnet and the
+    dashboard of the view from the car are the caller's."""
+    m = scene.m
+    scene.replay = True
+    for k in range(10):
+        m[0x9540 + 2 * k] = m[0x2E78 + 2 * k]
+    m[0x9584] = m[0x2E78]
+    m[0x9568], m.data[0x957C] = 2, 0
+    m.data[0x957B] &= ~1
+    scene.cache.clear()
+    scene.slots.clear()
+    scene.deferred.clear()
+    set_camera(m, m[0x9542], m[0x9544], m[0x9546], m[0x9548], m[0x954A], m[0x954C])
+    for backdrop in (0x6011, 0x5FED):
+        scene.draw_object(backdrop)
+    draw_sections_and_cars(scene, directory, code, stack_bytes)
     scene.draw_effects()
