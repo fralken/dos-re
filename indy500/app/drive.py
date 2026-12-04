@@ -154,6 +154,7 @@ class Car:
         try:
             if self.stack is None:
                 self.stack = w.Memory(bytearray(scene.stack_segment()))
+            m.stack = self.stack                 # for the view of the cockpit
             effects.update(m, self.stack)        # C77C at the start of the step: the effects of the earlier hits move
             calls = world.world_step(m, keys, self.stack) + g.laps_and_pit(m)
             more, hits = field.field_step(m)

@@ -1572,3 +1572,15 @@ checked against the game's screens.
 - `test_effects_update.py`: 7200 steps of 60 random sets of effects, the whole data segment and the points identical to the original at every step (3266+ steps with a bounce
   sound, all the effects end).
 
+## The effects of a crash: drawing (`Scene.draw_effects`, `point_object`, `disc`)
+- C88D (called after the mirrors, in the cockpit branch, and in the other branch of the frame) draws each used slot (C8BE): the 8 particles are objects of 18 bytes at slot + 0Ah, each
+  starting with the address of its processor and drawn as a display-list object: `6D6D` the polygons of the debris, `6912` the lines of the streaks of a crash, `CB85` nothing
+  (a particle without energy), `CDF2` nothing (the empty particles of the sparks: only the first one of a spark effect is a disc), and the new `6F20`.
+- 6F20 draws a disc of the colour (high byte of the first word of the object) and the size index (low byte, the size byte that C7B5 grows from 0 to 3 as the spark ages) at the
+  projection of a point of the stack segment: 63EC projects it (depth > 4, the column and the size by `side * A0h / depth`, the row `3Eh - up * 3Eh / depth`, the size
+  parameter halved if bit 0 of `9922`) and 6FB5 rasterises the circle by midpoint steps (decision 3 - 2r, + 4x + 5 or + 4(x - y) + 10) into the left edge table, makes the right edge
+  the mirror about the column and fills with the pattern word of the table at `220Ch` (FFFFh solid, AA55h, 8822h, 8008h: the disc thins as it ages: smoke-like) through entry 43h,
+  which takes the pattern in AX (low byte on the even rows, high on the odd; entry 40h gives 55AAh). `test_point.py` runs the game code and the driver together: 500
+  cases (253 drawn), the four planes and the data segment identical but for scratch words.
+- From the cockpit the sparks of the player's own contact start at the camera and are not seen (depth < 5); those of other cars and the debris are.
+

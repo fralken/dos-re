@@ -424,9 +424,9 @@ def initialise(ega):
     ega.function, ega.rotate, ega.write_mode, ega.read_mode, ega.read_map = 0, 0, 0, 0, 0
 
 
-def fill_pattern(ega, m):
-    """Entries 40h and 43h (E6E): fill the rows between the edge tables with the current colour on a
-    checkerboard (AAh on the even rows, 55h on the odd): the pixels of the pattern only."""
+def fill_pattern(ega, m, pattern_word=0x55AA):
+    """Entries 40h and 43h (E6E): fill the rows between the edge tables with the current colour on a pattern of bytes:
+    the low byte of AX on the even rows, the high byte on the odd (entry 40h gives 55AAh, a checkerboard): the pixels of the pattern only."""
     rows = (m[LAST_ROW] - m[FIRST_ROW]) & 0xFFFF
     if rows & 0x8000:
         return
@@ -434,8 +434,9 @@ def fill_pattern(ega, m):
     first = m[FIRST_ROW]
     left, right = m[LEFT_TABLE] + 2 * first, m[RIGHT_TABLE] + 2 * first
     base = (first * ROW_BYTES + ORIGIN) & 0xFFFF
-    pattern = 0xAA if not first & 1 else 0x55
-    for _ in range(rows):
+    even, odd = pattern_word & 0xFF, pattern_word >> 8
+    for index in range(rows):
+        pattern = even if not (first + index) & 1 else odd
         a, b = m[left], m[right]
         left, right = left + 2, right + 2
         if a > b:
@@ -459,7 +460,6 @@ def fill_pattern(ega, m):
             _mask_register(ega, right_mask)
             _paint(ega, di & 0xFFFF)
         base = (base + ROW_BYTES) & 0xFFFF
-        pattern ^= 0xFF
 
 
 # --- the dashboard and the hood (entries 52h, 55h and 4Fh) ---------------------------------------------------

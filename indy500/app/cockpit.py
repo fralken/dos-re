@@ -83,8 +83,9 @@ class Cockpit:
         """Draw the frame of the view of the car in the memory `m` into the planes."""
         self.set_colour(min(m[0x348A], 2))               # the car (its gearing, 348Ah, chooses the dashboard)
         gfx_driver.initialise_memory(m)
-        view = scene.Scene(self.ega, m, self.stack)
-        scene.draw_cockpit(view, self.directory, self.code, self.stack.data)
+        stack = getattr(m, "stack", None) or self.stack      # the stack segment of the car: its effects have their points in it
+        view = scene.Scene(self.ega, m, stack)
+        scene.draw_cockpit(view, self.directory, self.code, stack.data)
         self.needles(m)
         gfx_driver.draw_tyres(self.ega, m, self.sprites, self.state, self.colour)
         gfx_driver.draw_hood(self.ega, m)

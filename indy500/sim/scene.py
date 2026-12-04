@@ -269,7 +269,112 @@ class Scene:
             self.slots[m[pointer]] = pointer + 2
         elif processor == DEFER_LIST:
             self.deferred.append(m[pointer])
-        # the points (6F20) are not drawn yet
+        elif processor == POINT:
+            self.point_object(pointer)
+
+    # --- the discs of the effects (6F20) ---------------------------------------------------------------------
+    def projected(self, address, parameter):
+        """63EC: a point of the stack segment as (column, row, size) on the screen, or None if it is behind or too far to the side. The
+        parameter (halved if bit 0 of 9922h) is scaled like the column: the size of the disc."""
+        m = self.m
+        if m[CAMERA_FLAGS] & 1:
+            parameter >>= 1
+        point = self.point(address)
+        depth = point.depth
+        if depth <= 4:
+            return None
+        limit = depth >> 2
+        centre_column, centre_row = m[CENTRE_COLUMN], m[CENTRE_ROW]
+
+        def scaled(value, factor):
+            product = signed(value) * factor
+            high = (product >> 16) >> 1
+            if abs(high) >= limit:
+                return None
+            return divide_toward_zero(product, depth)
+
+        column = scaled(point.side, centre_column)
+        if column is None:
+            return None
+        size = scaled(parameter, centre_column)
+        if size is None:
+            return None
+        up = scaled(point.up, centre_row)
+        if up is None:
+            return None
+        return (column + centre_column) & 0xFFFF, (centre_row - up) & 0xFFFF, size & 0xFFFF
+
+    def point_object(self, pointer):
+        """6F20: a disc of the colour of the first word, of a size and a pattern of dots (the table at 220Ch, solid for the size 0 and
+        sparser after) at the projection of a point: sparks that fade as they age."""
+        m = self.m
+        word, address, parameter = m[pointer], m[pointer + 2], m[pointer + 4]
+        g.set_colour(self.ega, word & 0xFF00)
+        found = self.projected(address, parameter)
+        if found is None:
+            return
+        column, row, radius = found
+        self.disc(m[(0x220C + 2 * (word & 0xFF)) & 0xFFFF], column, row, radius)
+
+    def disc_edge(self, column, row, x, y):
+        """6F49: the left edge of the rows around the centre for the offsets (x, y) of the circle."""
+        m = self.m
+        left_table, last = m[0x28], m[0x1C]
+        for offset_x, offset_y in ((x, y), (y, x)):
+            for sign in (1, -1):
+                index = row + sign * offset_y
+                if 0 <= index <= last:
+                    m[left_table + 2 * index] = (column - offset_x) & 0xFFFF
+
+    def disc(self, pattern, column, row, radius):
+        """6FB5: the circle by the midpoint steps into the edge tables, the right edge the mirror of the left about the column, and the fill with
+        the pattern (entry 43h)."""
+        m = self.m
+        m[0x997A] = pattern
+        radius, row, column = signed(radius), signed(row), signed(column)
+        if radius <= 0:
+            return
+        radius = min(radius, 0xC8)
+        top = max(row - radius, 0)
+        bottom = min(row + radius, signed(m[0x1C]))
+        m[0x24], m[0x26] = top, bottom & 0xFFFF
+        if bottom < top or column + radius < 0 or column - radius > signed(m[0x22]):
+            return
+        m[0x997C], m[0x997E] = column & 0xFFFF, row & 0xFFFF
+        x, y, decision = 0, radius, 3 - 2 * radius
+        while x < y:
+            self.disc_edge(column, row, x, y)
+            if decision < 0:
+                decision += 4 * x + 5
+            else:
+                decision += 4 * (x - y) + 10
+                y -= 1
+            x += 1
+        if x == y:
+            self.disc_edge(column, row, x, y)
+        middle = (column << 1) & 0xFFFF
+        m[0x997C] = middle
+        limit = m[0x22]
+        left_table, right_table = m[0x28], m[0x2A]
+        for index in range(top, bottom + 1):
+            left = signed(m[left_table + 2 * index])
+            stored = 0 if left < 0 else limit if left > signed(limit) else left
+            m[left_table + 2 * index] = stored & 0xFFFF
+            right = (-((left - middle) & 0xFFFF)) & 0xFFFF           # 16 bits: SUB, NEG
+            right = 0 if right & 0x8000 else limit if right > signed(limit) else right
+            m[right_table + 2 * index] = right & 0xFFFF
+        g.fill_pattern(self.ega, m, pattern)
+
+    def draw_effects(self):
+        """C88D (via C8BE): the 8 particles of every used effect are objects at +0Ah, 18 bytes apart."""
+        m = self.m
+        if not m[0xA8A4]:
+            return
+        for index in range(0x12):
+            slot = 0xA8A6 + 0x94 * index
+            if m[slot]:
+                for particle in range(8):
+                    self.draw_object(slot + 0xA + 18 * particle)
 
     def draw_list(self, pointer):
         """1046: [n] then n pointers to objects."""
@@ -797,3 +902,4 @@ def draw_cockpit(scene, directory, code, stack_bytes):
     g.clear_mirrors(scene.ega)
     draw_sections_and_cars(scene, directory, code, stack_bytes)
     g.show_mirrors(scene.ega)
+    scene.draw_effects()
