@@ -11,7 +11,7 @@ with contacts. Ends when the emulator is closed.
 import collections, http.client, json, sys, time
 from urllib.error import URLError
 
-from indy500.sim import crash as k
+from indy500.field import crash as k
 from indy500.core.memory import Memory
 from indy500.live.link import BASE_IMAGE, CS, Written, call, release, set_breakpoints, stopped_at
 

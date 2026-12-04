@@ -6,12 +6,12 @@ the cars take their places: alone in qualifying, with random traffic in practice
 three in the order of the qualifying in a race. Names are interpretations (see
 docs/indy500/notes.md).
 """
-from indy500.sim import cars as c
-from indy500.sim import special as s
-from indy500.sim.behaviour import RANDOM_BASE, RANDOM_FIRST, RANDOM_SECOND, random, stack_word
-from indy500.sim.laps import OTHERS, OTHER_COUNT, PLAYER, RECORD_SIZE
-from indy500.sim.plane import DIRECTION, HEIGHT, X, Y, track_to_plane
-from indy500.sim.settings import PRACTICE, QUALIFYING, SESSION
+from indy500.field import cars as c
+from indy500.field import special as s
+from indy500.field.behaviour import RANDOM_BASE, RANDOM_FIRST, RANDOM_SECOND, random, stack_word
+from indy500.race.laps import OTHERS, OTHER_COUNT, PLAYER, RECORD_SIZE
+from indy500.track.plane import DIRECTION, HEIGHT, X, Y, track_to_plane
+from indy500.race.settings import PRACTICE, QUALIFYING, SESSION
 
 SEED = 0x9865
 LAPS_AT_START = 0xA518

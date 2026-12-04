@@ -7,8 +7,8 @@ provides the sampling loop. Start it when the car is on track. Ends when the emu
 closed.
 """
 from indy500.live import sampler as live
-from indy500.sim import suspension as q
-from indy500.sim import tyre_forces as t
+from indy500.physics import suspension as q
+from indy500.physics import tyre_forces as t
 
 WORDS = [q.BUMP_PHASE, q.ROLL, q.PITCH, q.FRONT_ROLL, q.REAR_ROLL, q.LEFT_PITCH,
          q.RIGHT_PITCH, q.TILT_ROLL, q.TILT_PITCH]

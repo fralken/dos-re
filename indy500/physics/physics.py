@@ -5,14 +5,14 @@ straight stretch of code. It starts from the controls and ends with the new velo
 heading and position. The track coordinates of the car, the limits and the walls are
 handled by code that follows and is not part of the step.
 """
-from indy500.sim.air import air_and_slope
-from indy500.sim.controls import controls
-from indy500.sim.engine import engine
-from indy500.sim.motion import step as motion
-from indy500.sim.suspension import suspension
-from indy500.sim.tyre_forces import tyre_forces
-from indy500.sim.tyres import tyres
-from indy500.sim.wheel_slip import wheel_slip
+from indy500.physics.air import air_and_slope
+from indy500.physics.controls import controls
+from indy500.physics.engine import engine
+from indy500.physics.motion import step as motion
+from indy500.physics.suspension import suspension
+from indy500.physics.tyre_forces import tyre_forces
+from indy500.physics.tyres import tyres
+from indy500.physics.wheel_slip import wheel_slip
 
 
 def physics_step(m, keys):

@@ -6,10 +6,10 @@ engine damage. It works on game variables in the data segment, so it is rebuilt 
 function on a 64 KB data image. Names are interpretations (see docs/indy500/notes.md).
 """
 from indy500.core.fixed_math import signed
-from indy500.sim.motion import MASS
-from indy500.sim.tyre_forces import DEMAND, DRIVE_PEDAL, LIMIT_BASE, LOAD, absolute
-from indy500.sim.wall_response import DAMAGE_FLAGS
-from indy500.sim.wheel_slip import REAR_AVERAGE
+from indy500.physics.motion import MASS
+from indy500.physics.tyre_forces import DEMAND, DRIVE_PEDAL, LIMIT_BASE, LOAD, absolute
+from indy500.physics.wall_response import DAMAGE_FLAGS
+from indy500.physics.wheel_slip import REAR_AVERAGE
 
 # Engine and gearbox
 RPM, GEAR, RATIO, RATIOS = 0x977A, 0x978A, 0x9780, 0x979E     # RATIOS: one word per gear

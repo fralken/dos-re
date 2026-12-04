@@ -9,9 +9,9 @@ docs/indy500/notes.md).
 Wheels are always in the order rear left, rear right, front left, front right.
 """
 from indy500.core.fixed_math import cos_sin, signed
-from indy500.sim.motion import TOTAL_ACROSS, TOTAL_ALONG, divide
-from indy500.sim.tyre_forces import LOAD, ROLLING_RESISTANCE, SLIDE_LIMIT, SURFACE_FLAGS
-from indy500.sim.wall_response import HEADING
+from indy500.physics.motion import TOTAL_ACROSS, TOTAL_ALONG, divide
+from indy500.physics.tyre_forces import LOAD, ROLLING_RESISTANCE, SLIDE_LIMIT, SURFACE_FLAGS
+from indy500.physics.wall_response import HEADING
 
 TRACK_ANGLE, ALONG_LAP, LATERAL = 0x95CA, 0x9592, 0x9594
 WHEEL_ALONG_LAP, WHEEL_LATERAL = 0x9758, 0x9760

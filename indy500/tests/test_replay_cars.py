@@ -14,7 +14,7 @@ from unicorn import UcError
 from unicorn.x86_const import UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SP, UC_X86_REG_SS
 
 from indy500.sim import boot, replay, replay_cars as rc
-from indy500.sim import settings as s
+from indy500.race import settings as s
 from indy500.core.gamefiles import read
 from indy500.core.memory import Memory
 from indy500.tests.generated import generated_states

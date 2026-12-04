@@ -9,8 +9,8 @@ Wheels are always in the order rear left, rear right, front left, front right; t
 hold one word per wheel.
 """
 from indy500.core.fixed_math import length, polar, signed
-from indy500.sim.motion import ACROSS_FORCE, ALONG_FORCE, MASS
-from indy500.sim.wall_response import DAMAGE_FLAGS
+from indy500.physics.motion import ACROSS_FORCE, ALONG_FORCE, MASS
+from indy500.physics.wall_response import DAMAGE_FLAGS
 
 WHEEL_ACROSS, WHEEL_ALONG = 0x9700, 0x96F8    # velocity of each wheel in its axes
 VELOCITY_ANGLE, WHEEL_SPEED = 0x9610, 0x9618

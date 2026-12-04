@@ -21,11 +21,11 @@ for module in (live_tyre_forces, live_controls, live_air, live_tyres, live_suspe
                live_wheel_slip, live_engine):
     WRITTEN |= module.WRITTEN               # the bytes each block of the step writes
 
-from indy500.sim import controls as c
-from indy500.sim import physics
+from indy500.physics import controls as c
+from indy500.physics import physics
 from indy500.core.memory import Memory
-from indy500.sim import wheel_slip as s
-from indy500.sim import suspension as q
+from indy500.physics import wheel_slip as s
+from indy500.physics import suspension as q
 import http.client
 from indy500.live.link import CS, call, set_breakpoints, stopped_at
 

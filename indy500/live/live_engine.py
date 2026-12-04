@@ -6,11 +6,11 @@ Samples one physics step per second between 2452 and 26DC, like live_tyre_forces
 provides the sampling loop. Start it when the car is on track. Ends when the emulator is
 closed. The part that runs once every 15 steps is captured in about one sample in 15.
 """
-from indy500.sim import engine as e
+from indy500.physics import engine as e
 from indy500.live import sampler as live
-from indy500.sim import tyre_forces as t
-from indy500.sim.motion import MASS
-from indy500.sim.wall_response import DAMAGE_FLAGS
+from indy500.physics import tyre_forces as t
+from indy500.physics.motion import MASS
+from indy500.physics.wall_response import DAMAGE_FLAGS
 
 WORDS = [e.RPM, e.GEAR, e.RATIO, e.BOOST_SMOOTHED, e.MIXTURE_TARGET, e.MIXTURE,
          t.DRIVE_PEDAL, e.SHARE_LEFT, e.SHARE_RIGHT, t.DEMAND, t.DEMAND + 2, e.SLOW_COUNTER,

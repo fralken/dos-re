@@ -8,9 +8,9 @@ sound does not jump). The pitch of a car is a Doppler-like value made from its d
 how fast it moves along the line of sight (`2F6A` table by its speed byte), its level from the
 distance. Not studied: the meaning of the constants, only what they compute.
 """
-from indy500.sim import cars as c
-from indy500.sim import engine
-from indy500.sim.laps import PLAYER
+from indy500.field import cars as c
+from indy500.physics import engine
+from indy500.race.laps import PLAYER
 from indy500.core.fixed_math import DATA_SEGMENT, _table
 
 RPM = engine.RPM

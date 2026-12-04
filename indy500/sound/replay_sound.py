@@ -8,7 +8,7 @@ the engine sound steps follow the average of that factor over the last 8 frames 
 """
 from indy500.core.fixed_math import angle_of, signed
 from indy500.sim.replay_cars import distance
-from indy500.sim.suspension import off_track
+from indy500.physics.suspension import off_track
 
 ENTRY_PLACE, ENTRY_LATERAL, ENTRY_RECORD, ENTRY_OFFSET = 8, 0xA, 6, 4
 FRAME, REFERENCE, NEAREST, CAMERA_LAP, TAPE_END = 0x2E8E, 0x2EAC, 0x2EAA, 0x3080, 0x3084

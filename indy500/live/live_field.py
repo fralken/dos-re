@@ -13,8 +13,8 @@ emulator is closed.
 import collections, http.client, json, sys, time
 from urllib.error import URLError
 
-from indy500.sim import field as f
-from indy500.sim import special as s
+from indy500.field import field as f
+from indy500.field import special as s
 from indy500.core.memory import Memory
 from indy500.live.link import BASE_IMAGE, CS, Written, call, release, set_breakpoints, stopped_at
 

@@ -131,7 +131,7 @@ Log: `work/indy500/live2-limits.jsonl` (not committed).
 - Not examined: meaning of `95DA`, effect of 44E0 on speed, damage.
 - Open: the upper branch also ran in `race2`, `solo-clean` and `live1`.
 
-## Rebuilt: lateral limit check (`indy500/sim/track_limits.py`)
+## Rebuilt: lateral limit check (`indy500/track/track_limits.py`)
 - An earlier reading (outer limit = `95D4` + `95D6`) was wrong; the differential test found
   it. With the correct limit, the only `live2` records past a limit are the logged hits.
 - `indy500/tests/test_track_limits.py`: 1,000,000 generated inputs run on the original bytes in
@@ -141,7 +141,7 @@ Log: `work/indy500/live2-limits.jsonl` (not committed).
 - `95DA`: movement along the lap, scaled by depth / lateral movement (sign flipped on the
   inner side). `95D0`, `95D2`: previous along and lateral position.
 
-## Track geometry 0000:2D01-2EAD and 4779-487D (`indy500/sim/track.py`), status `verified`
+## Track geometry 0000:2D01-2EAD and 4779-487D (`indy500/track/track.py`), status `verified`
 Rebuilt and compared with the original bytes in Unicorn (`indy500/tests/test_track.py`): 100000
 plane positions identical, and 4779 for every distance 0-FFFFh with four lateral positions
 (182359 identical; 79785 not compared because the lateral value led outside the tables,
@@ -176,7 +176,7 @@ a 2.5 mile lap, so one unit of `along` would be 1/3 ft.
   earlier: the road also slopes along the track where the banking changes.
 - `95C8` is copied with x and y to `9586`-`958A`, probably the camera position.
 
-## Laps, pit box, qualifying and session start (`indy500/sim/laps.py`, `session.py`), status `verified` except as noted
+## Laps, pit box, qualifying and session start (`indy500/race/laps.py`, `session.py`), status `verified` except as noted
 Times in hundredths of a second, speeds in hundredths of a mile per hour.
 - 312F-31B4, every step: lap time `95A6` gains 10 in two steps of three (capped display at
   2:59.99 = 464Fh), session time `95AC` in tenths, shown digits at `95B0`.
@@ -214,7 +214,7 @@ average, completion and ranking (7AC4), losing an attempt in the box, anything i
 Between samples the game clock advanced 0.23 s per second of real time (this machine, GUI,
 breakpoints active; cause not determined).
 
-## The other cars 0000:8732 (`indy500/sim/cars.py`), movement and order status `verified` within the limits below
+## The other cars 0000:8732 (`indy500/field/cars.py`), movement and order status `verified` within the limits below
 Records of 44h bytes from `9A5A` (the player) for 33 cars. +0/+2 circular list by distance,
 +36/+38 race order (behind/ahead), head `9A50`; +4 laps left; +5..+7 position counting down
 (+6 is the distance to the line); +8 lateral * 16; +0Ah lean and +10h its rate; +0Ch speed;
@@ -246,7 +246,7 @@ a change of behaviour at a lap. Not covered live: the finishing flag and the lap
 counter reaching zero, the player leading, an overtake involving the player, the overtake
 at the line (87AF), qualifying and practice. Status `verified` for what was covered.
 
-## Driving behaviour of the other cars 0000:8A66-8C33, 910E, 9200, 93F4, 6056 (`indy500/sim/behaviour.py`), status `verified` within the limits below
+## Driving behaviour of the other cars 0000:8A66-8C33, 910E, 9200, 93F4, 6056 (`indy500/field/behaviour.py`), status `verified` within the limits below
 Each car follows one of three lanes (lateral tables SS:53B0, 561C, 5888 indexed by the
 distance round the lap in steps of 128; limits SS:5AF4, 5D60). Per call (four cars a step):
 - Every 16 calls (`+35h`) a chance of an incident: a random number (`6056`: a lagged
@@ -285,7 +285,7 @@ when 8C8F is studied. No incident was caught (about 2% of the calls were sampled
 `verified` for the lane choice, traffic and pressure in 8A66; the incident part is
 compared only in Unicorn.
 
-## Special behaviours of the other cars 0000:8C35-9039, 8918, 929A (`indy500/sim/special.py`), status `verified` within the limits below
+## Special behaviours of the other cars 0000:8C35-9039, 8918, 929A (`indy500/field/special.py`), status `verified` within the limits below
 The behaviour pointer `+26h` holds one of 8A66 (lanes), 8C35 (follow a car), 8C8F (the
 route to the pits), 8F0A (the route plus the pit queue), 910C (retired: `pop ax; ret` drops the
 return address, so 89BA ends without steering), 9614 (crash, not rebuilt) or 8918 (the
@@ -327,7 +327,7 @@ their stall, the service timer), retired cars (318, nothing written). Not covere
 the pit queue 8F0A, the failure reasons (8F3A) and the queue routines.
 Status `verified` for what was covered.
 
-## Contacts between cars and the start of a crash 0000:981A-9848, 9A6A-9CBE (`indy500/sim/crash.py`), status `hypothesized`
+## Contacts between cars and the start of a crash 0000:981A-9848, 9A6A-9CBE (`indy500/field/crash.py`), status `hypothesized`
 - 981A: for a crashed car, the cars up to 40 units ahead and behind (distance by 93F4) are
   tested once per step: 9A6A keeps up to 32 pairs already dealt with (`99AE`, `99B0`).
 - 9AA0 and 9AB8: two cars touch when their lateral positions, seen with their lateral speeds,
@@ -465,7 +465,7 @@ Seen without the window: 2250 steps of a simple driver
   their size and use their packed bytes exactly; the AdLib driver (INDY.1 item 2, 3648 bytes)
   equals the copy in the memory of a session except 111 bytes in data areas (variables).
 
-## Settings files and the initial state (`indy500/sim/settings.py`, `boot.py`, `gamefiles.py`)
+## Settings files and the initial state (`indy500/race/settings.py`, `boot.py`, `gamefiles.py`)
 - A settings file (DEFSET.1-3: the three teams' defaults; SETTING.1-3: saved by the player) is 27
   words (54 bytes). BAE6 reads it into 3606; BB39-BB91 copy each word to the variable named by a
   table of 27 addresses in the data segment (`35D0`) and apply the items from 23 down to 1 as
@@ -566,8 +566,8 @@ Seen without the window: 2250 steps of a simple driver
   heard against the real game: the sounds that the program lacks are those of the effects
   (C8D1) and the options of the sound menu.
 - Who sets the sound variables (the rest is not rebuilt): `A876` and `A87F`/`A880`
-  tyre squeal (sim/tyre_forces.py), `A882` (crash, blowout and failure marks, in sim/tyres.py and
-  sim/engine.py), the engine and other cars sound in A4C0-A622 (uses the per-car table at 2F4C and
+  tyre squeal (physics/tyre_forces.py), `A882` (crash, blowout and failure marks, in physics/tyres.py and
+  physics/engine.py), the engine and other cars sound in A4C0-A622 (uses the per-car table at 2F4C and
   the distance to the viewed car), 3380-339A (`A86A`, `A87D`), 2815 (`A880`), the effects in
   C8D1.. (`A882`) and the initial values in A0FE-A11F.
 - The chip: `indy500/hardware/opl2.py` is a software OPL2 written from the published description
@@ -583,7 +583,7 @@ Seen without the window: 2250 steps of a simple driver
   OPL2 itself to make a sound. Only the second can be compared with the original, through the
   writes to the chip.
 
-## Car settings and pit changes 0000:3AA0-4209 (`indy500/sim/settings.py`), status `verified`
+## Car settings and pit changes 0000:3AA0-4209 (`indy500/race/settings.py`), status `verified`
 Keys go through tables in the data segment: `1562` item opened by F1-F10 and by 3B89 with
 45h (item 23, the pit board: the call made when braking in the pit, formerly read as a
 sound), `156D`/`1589` next and previous component, `1436` Enter, `14A6` ".", `14DE` ",",
@@ -709,7 +709,7 @@ is interpolated. `drive.py` draws the line there. Next to it,
 32D1-32F6: standing with lateral below 75 and `along` 6931-7079 is the pit box
 (`9855` = FFh).
 
-## Barriers and collisions 0000:2EAE-2FAF, 4647-4778 (`indy500/sim/barriers.py`), status `verified`
+## Barriers and collisions 0000:2EAE-2FAF, 4647-4778 (`indy500/physics/barriers.py`), status `verified`
 Order after the position (2D01): lateral limits, then the barriers; a contact calls 44E0
 and starts again at 2D01, with no bound on the repetitions.
 - Shape tables are static in the executable. The shape is chosen from the previous position
@@ -825,7 +825,7 @@ divide faults were covered only in Unicorn; one live inner contact in a turn.
 Not part of this status: the code reached afterwards (44E0) and the names given to the
 variables.
 
-## Wall response 0000:44E0-4644 (`indy500/sim/wall_response.py`), status `verified`
+## Wall response 0000:44E0-4644 (`indy500/physics/wall_response.py`), status `verified`
 Only two near calls in the executable reach it: 2F30 (track limits) and 2FA0 (barriers),
 so the car-to-car crash reported in `live7` is handled elsewhere.
 1. The shift along the wall `95DA` is capped to the depth `95D8`.
@@ -939,7 +939,7 @@ tyre seen to burst. This independently supports the damage table reading.
   components within +/-12.
 - `9598` is zeroed by the wall response: it is the steering angle.
 
-## Motion step 0000:2AC0-2CCB (`indy500/sim/motion.py`), status `verified`
+## Motion step 0000:2AC0-2CCB (`indy500/physics/motion.py`), status `verified`
 Rebuilt and compared with the original bytes in Unicorn: 200000 random states, whole data
 segment; 186892 identical, 13108 divide faults in both.
 Comparison in Spice86 (`indy500/live/live_motion.py`, session `live10`, free practice): 371
@@ -955,7 +955,7 @@ Details beyond the overview above:
 - `95E6`, `95E8` = old position minus new position.
 - Every step reduces each velocity component and the yaw rate by one unit toward zero.
 
-## Tyre forces 0000:26DC-2ABF (`indy500/sim/tyre_forces.py`), status `verified`
+## Tyre forces 0000:26DC-2ABF (`indy500/physics/tyre_forces.py`), status `verified`
 Rebuilt and compared with the original bytes in Unicorn: 60000 random states, whole data
 segment, all identical; eleven planted errors were all detected.
 Comparison in Spice86 (`indy500/live/live_tyre_forces.py`, session `live11`): 695 steps, all
@@ -987,7 +987,7 @@ Behaviour of the code:
 - Damaged wheel: both forces become a drag opposite to the wheel velocity, mass * speed / 4
   / 256 limited to 500.
 
-## Wheel slip and brakes 0000:2142-2451 (`indy500/sim/wheel_slip.py`), status `verified`
+## Wheel slip and brakes 0000:2142-2451 (`indy500/physics/wheel_slip.py`), status `verified`
 Rebuilt and compared with the original bytes in Unicorn: 60000 random states, whole data
 segment; 56958 identical, 3042 divide faults in both. Planted errors were detected, except
 two that cannot change the result.
@@ -1019,7 +1019,7 @@ Behaviour of the code:
 - Brakes: rolling resistance is limited to the stopping force; the rest times the brake
   pedal `9847` gives the brake force (rear wheels use 3/4 of the pedal, `9774`).
 
-## Engine, gearbox and fuel 0000:2452-26DB (`indy500/sim/engine.py`), status `verified`
+## Engine, gearbox and fuel 0000:2452-26DB (`indy500/physics/engine.py`), status `verified`
 Rebuilt and compared with the original bytes in Unicorn: 60000 random states, whole data
 segment and events, all identical. Planted errors were detected except one that needs
 extreme values to change the result.
@@ -1049,7 +1049,7 @@ Behaviour of the code:
 - A broken engine (bit 10h) or an empty tank sets bit 20h (no drive); empty tank sends
   event 1Ch.
 
-## Road surface and suspension 0000:1D1E-2141 (`indy500/sim/suspension.py`), status `verified`
+## Road surface and suspension 0000:1D1E-2141 (`indy500/physics/suspension.py`), status `verified`
 Rebuilt and compared with the original bytes in Unicorn: 30000 random states, whole data
 segment (29508 identical, 492 divide faults in both), plus 851968 direct calls of the
 surface routine 420A covering every distance along the track. Planted errors were detected
@@ -1079,7 +1079,7 @@ Behaviour of the code:
 - `97E3`+2n: a value per wheel from base load, spring divisor and tilt, plus a fixed base:
   perhaps the wheel angle (camber).
 
-## Whole physics step 0000:1297-2CCB (`indy500/sim/physics.py`), status `verified`
+## Whole physics step 0000:1297-2CCB (`indy500/physics/physics.py`), status `verified`
 The blocks below form one contiguous stretch; the rebuild calls them in order.
 Compared with the original bytes in Unicorn (`indy500/tests/test_physics.py`), starting from
 states recorded in play and continuing each run from its own result: 100 runs of 200 steps
@@ -1100,7 +1100,7 @@ Four other pairs are excluded: two follow a wall contact (the wall response chan
 velocity, heading, position and steering between steps); in two the tyre and engine
 counters show one step that was not captured, cause not confirmed.
 
-## Controls 0000:1297-14C8 (`indy500/sim/controls.py`), status `verified`
+## Controls 0000:1297-14C8 (`indy500/physics/controls.py`), status `verified`
 Rebuilt and compared with the original bytes in Unicorn: 60000 random states and key
 combinations, whole data segment and the calls to 4F52 and 3B89 (both replaced by `ret`),
 all identical. Planted errors (27) were all detected.
@@ -1138,7 +1138,7 @@ Behaviour of the code:
 A released key clears only through its release code, so a release lost while the emulator
 is paused leaves the key held (compare the stuck keys of `live15`).
 
-## Weight, slope and air 0000:14C9-1645 (`indy500/sim/air.py`), status `verified`
+## Weight, slope and air 0000:14C9-1645 (`indy500/physics/air.py`), status `verified`
 Rebuilt and compared with the original bytes in Unicorn: 60000 random states, whole data
 segment (59312 identical, 688 divide faults in both). Planted errors (21) were all
 detected.
@@ -1164,7 +1164,7 @@ Seen in the `live15` samples: `95CE` is 0 on most samples and 1664 (9.14 degrees
 close to the 9 degree banking of the real Indianapolis turns; factors `962A` 23410, `962E`
 13034, `982B` 120. A few samples have a non-zero `95CC`, not explained yet.
 
-## Tyres 0000:1646-1D1D (`indy500/sim/tyres.py`), status `verified`
+## Tyres 0000:1646-1D1D (`indy500/physics/tyres.py`), status `verified`
 Rebuilt and compared with the original bytes in Unicorn: 60000 random states, whole data
 segment and 4F52 events (53955 identical, 6045 divide faults in both). Planted errors (27)
 were all detected.
@@ -1542,7 +1542,7 @@ checked against the game's screens.
   box); the gear, the bars and two lamps (24x28 and 24x13). Unlike the needles, the numbers do not update the old value, so they are redrawn every frame.
   All identical to the original in 500 random cases for the three cars (`test_gauges.py`).
 
-## The car: setup file, engine and dashboard (`sim/car_choice.py`)
+## The car: setup file, engine and dashboard (`race/car_choice.py`)
 - The garage menu (BE26) loads the default setup of the car, stores the car in `348Ah` and calls 379E. BAE6 takes `car + 3` as the index in the table of file
   names at 358Bh: DEFSET.2 for the car 0 (the red dashboard), DEFSET.1 for 1 (blue), DEFSET.3 for 2 (yellow); the table starts with SETTING.1-3.
 - 379E sets the constants of the engine, two sets: the red car (`348Ah` = 0) `97A6..97B2` = 470h, 109Ah, 76Ch, 7C2h, 3F60h, 122Ah, 48h and the flags 91h of the

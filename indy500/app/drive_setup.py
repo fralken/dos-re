@@ -3,9 +3,9 @@
 The changes themselves are the rebuilt ones (settings.py). The units shown are readings of
 the values (see docs/indy500/notes.md); positions without a known unit are counted from 0.
 """
-from indy500.sim import engine as e
-from indy500.sim import settings as s
-from indy500.sim import tyres as y
+from indy500.physics import engine as e
+from indy500.race import settings as s
+from indy500.physics import tyres as y
 from indy500.core.fixed_math import signed
 
 PANELS = {"f3": ("FUEL", (s.FUEL_ITEM,)), "f4": ("WINGS", (s.FRONT_WING, s.REAR_WING)),

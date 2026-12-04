@@ -12,8 +12,8 @@ from unicorn import UC_HOOK_CODE, UcError
 from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_BX, UC_X86_REG_CS, UC_X86_REG_DS,
                                UC_X86_REG_SP, UC_X86_REG_SS)
 
-from indy500.sim import laps as g
-from indy500.sim import start as st
+from indy500.race import laps as g
+from indy500.field import start as st
 from indy500.core.memory import Memory
 from indy500.tests.machine import DATA, DATA_IMAGE, STACK, machine
 

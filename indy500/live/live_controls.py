@@ -8,9 +8,9 @@ segment, so it is read too and stored after the data blocks. Sampling is sparse 
 releases may be lost while the emulator is paused. Start it when the car is on track. Ends
 when the emulator is closed.
 """
-from indy500.sim import controls as c
+from indy500.physics import controls as c
 from indy500.live import sampler as live
-from indy500.sim import wall_response as w
+from indy500.physics import wall_response as w
 
 KEY_BYTES = 128
 read_data = live.read

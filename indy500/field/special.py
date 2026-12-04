@@ -8,13 +8,11 @@ Names are interpretations (see docs/indy500/notes.md).
 
 Left out: the crash behaviour 9614 and its start 9C68.
 """
-from indy500.sim.behaviour import (LANE, WANTED_LANE, abs16, distance, distance_between, drive,
-                       follow_lanes, random)
-from indy500.sim.cars import (ACCELERATION, ALONG, BEHAVIOUR, CHANGING, COUNTDOWN, FLAGS, LATERAL,
-                  LATERAL_SPEED, NEXT, PREVIOUS, SPEED, TARGET, _ROLL_DRAG, steer)
+from indy500.field.behaviour import LANE, WANTED_LANE, abs16, distance, distance_between, drive, follow_lanes, random
+from indy500.field.cars import ACCELERATION, ALONG, BEHAVIOUR, CHANGING, COUNTDOWN, FLAGS, LATERAL, LATERAL_SPEED, NEXT, PREVIOUS, SPEED, TARGET, _ROLL_DRAG, steer
 from indy500.core.fixed_math import signed
-from indy500.sim.settings import SESSION, PRACTICE
-from indy500.sim.track_limits import LAP_LENGTH
+from indy500.race.settings import SESSION, PRACTICE
+from indy500.track.track_limits import LAP_LENGTH
 
 QUEUE = 0x2A                    # the car this one follows in the pit queue
 LAPS_DONE = 0x2C                # byte

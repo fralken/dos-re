@@ -6,12 +6,12 @@ crashed cars are tested, then the behaviour and steering of four cars run (the w
 eight steps, the player's record every eight steps). Left out: the replay buffer and the
 camera (9D63), and the graphical effects (their arguments are returned).
 """
-from indy500.sim import cars as c
-from indy500.sim import crash
-from indy500.sim import player
-from indy500.sim import special
-from indy500.sim.behaviour import Incident
-from indy500.sim.laps import PLAYER
+from indy500.field import cars as c
+from indy500.field import crash
+from indy500.race import player
+from indy500.field import special
+from indy500.field.behaviour import Incident
+from indy500.race.laps import PLAYER
 
 ROTATION = 0x9A30               # the next car whose behaviour runs
 END_OF_RECORDS = 0xA31E

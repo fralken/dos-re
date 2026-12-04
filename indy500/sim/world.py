@@ -5,12 +5,12 @@ collisions, and the direction of the road for the next step. It leaves out what 
 does between a contact and the direction of the road (the call of 0000:C8D1, not studied)
 and the branch taken when byte 0272 is 1.
 """
-from indy500.sim.barriers import PREVIOUS_ALONG, PREVIOUS_LATERAL, collisions
-from indy500.sim.controls import HOLD_SPEED, PIT_FLAGS
-from indy500.sim.physics import physics_step
-from indy500.sim.suspension import ALONG_LAP, LATERAL
-from indy500.sim.track import track_direction
-from indy500.sim.wall_response import DAMAGE_FLAGS, IMPACT, SPEED
+from indy500.physics.barriers import PREVIOUS_ALONG, PREVIOUS_LATERAL, collisions
+from indy500.physics.controls import HOLD_SPEED, PIT_FLAGS
+from indy500.physics.physics import physics_step
+from indy500.physics.suspension import ALONG_LAP, LATERAL
+from indy500.track.track import track_direction
+from indy500.physics.wall_response import DAMAGE_FLAGS, IMPACT, SPEED
 
 STALL_SPEED = 0x64
 STALL_EVENT = 0x28

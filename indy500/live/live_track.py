@@ -11,7 +11,7 @@ track. Ends when the emulator is closed.
 import collections, http.client, json, sys, time
 from urllib.error import URLError
 
-from indy500.sim import track as k
+from indy500.track import track as k
 from indy500.core.memory import Memory
 from indy500.live.link import CS, call, set_breakpoints, stopped_at
 

@@ -7,10 +7,10 @@ code segment and are passed as a set of scancodes. Names are interpretations (se
 docs/indy500/notes.md).
 """
 from indy500.core.fixed_math import signed
-from indy500.sim.tyre_forces import BRAKE, REVERSE, absolute, apply_sign
-from indy500.sim.engine import THROTTLE
-from indy500.sim.wall_response import DAMAGE_FLAGS, SPEED, STEERING
-from indy500.sim.wheel_slip import STEERING_CENTRING, STEERING_STEP
+from indy500.physics.tyre_forces import BRAKE, REVERSE, absolute, apply_sign
+from indy500.physics.engine import THROTTLE
+from indy500.physics.wall_response import DAMAGE_FLAGS, SPEED, STEERING
+from indy500.physics.wheel_slip import STEERING_CENTRING, STEERING_STEP
 
 # Keys, by scancode. The game keeps one byte per scancode at CS:4C89; bit 0 means held.
 KEY_TABLE = 0x4C89

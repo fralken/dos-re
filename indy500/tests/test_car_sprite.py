@@ -18,7 +18,8 @@ from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_BP, UC_X86_REG_BX, UC_X
                                UC_X86_REG_SS)
 
 from indy500.core import archive, gamefiles, shapes
-from indy500.sim import plane, scene
+from indy500.track import plane
+from indy500.sim import scene
 from indy500.core.memory import Memory
 from indy500.hardware.ega import Ega
 from indy500.tests.machine import DATA, DATA_IMAGE, STACK, STOP, finished, machine, patch_code

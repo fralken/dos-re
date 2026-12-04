@@ -8,8 +8,8 @@ closed.
 """
 
 from indy500.live import sampler as live
-from indy500.sim import tyre_forces as t
-from indy500.sim import wheel_slip as s
+from indy500.physics import tyre_forces as t
+from indy500.physics import wheel_slip as s
 
 WORDS = [t.SOUND_SOURCE, s.STOP_FACTOR, s.WHEEL_LIMIT, s.ALONG, s.ACROSS, s.REAR_AVERAGE,
          s.FRONT_SPEED, s.STEERING_CENTRING, s.STEERING_STEP, t.REAR_BRAKE, t.DEMAND + 4, t.DEMAND + 6]

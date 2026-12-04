@@ -11,8 +11,8 @@ the car is on track. Ends when the emulator is closed.
 import collections, http.client, json, sys, time
 from urllib.error import URLError
 
-from indy500.sim import barriers as b
-from indy500.sim import wall_response as w
+from indy500.physics import barriers as b
+from indy500.physics import wall_response as w
 from indy500.core.memory import Memory
 from indy500.sim import world
 from indy500.core.fixed_math import DATA_SEGMENT, _table

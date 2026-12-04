@@ -9,12 +9,11 @@ docs/indy500/notes.md).
 The player's record is a car like the others here; what the game does to the player's own car
 after a contact (985E and 9949) is not part of this module.
 """
-from indy500.sim.behaviour import abs16, distance, stack_word
-from indy500.sim.cars import (ANGLE, ANGLE_RATE, ALONG, DRAG, LATERAL, LATERAL_ACCELERATION, LATERAL_SPEED,
-                  NEXT, PREVIOUS, SPEED, TARGET, _BANKED, _BANK_PULL, _ROLL_DRAG)
+from indy500.field.behaviour import abs16, distance, stack_word
+from indy500.field.cars import ANGLE, ANGLE_RATE, ALONG, DRAG, LATERAL, LATERAL_ACCELERATION, LATERAL_SPEED, NEXT, PREVIOUS, SPEED, TARGET, _BANKED, _BANK_PULL, _ROLL_DRAG
 from indy500.core.fixed_math import polar, signed
-from indy500.sim.laps import PLAYER
-from indy500.sim.special import CRASH, ON_ROUTE, REASON, leave_queue
+from indy500.race.laps import PLAYER
+from indy500.field.special import CRASH, ON_ROUTE, REASON, leave_queue
 
 PAIR_COUNT, PAIRS, PAIR_LIMIT = 0x99AE, 0x99B0, 0x20
 CLOSING_SPEED = 0x99AA          # of the two cars, from their relative speeds

@@ -8,9 +8,9 @@ sampler.py, which provides the sampling loop. The slow parts run only every 10 a
 track. Ends when the emulator is closed.
 """
 from indy500.live import sampler as live
-from indy500.sim import tyre_forces as t
-from indy500.sim import tyres as y
-from indy500.sim import wall_response as w
+from indy500.physics import tyre_forces as t
+from indy500.physics import tyres as y
+from indy500.physics import wall_response as w
 
 WORDS = [y.HEAT, y.CAMBER_HEAT, y.PRESSURE_HEAT]
 WORDS += [array + 2 * wheel for wheel in range(4)

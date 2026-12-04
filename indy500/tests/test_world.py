@@ -14,16 +14,16 @@ from unicorn import UC_HOOK_CODE, UcError
 from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_BX, UC_X86_REG_CS,
                                UC_X86_REG_DS, UC_X86_REG_SP, UC_X86_REG_SS)
 
-from indy500.sim import barriers as b
-from indy500.sim import controls as c
-from indy500.sim import engine as e
-from indy500.sim import wall_response as w
+from indy500.physics import barriers as b
+from indy500.physics import controls as c
+from indy500.physics import engine as e
+from indy500.physics import wall_response as w
 from indy500.core.memory import Memory
 from indy500.sim import world
-from indy500.sim.suspension import ALONG_LAP, LATERAL
+from indy500.physics.suspension import ALONG_LAP, LATERAL
 from indy500.tests.generated import SOUND, generated_states, note_sound
 from indy500.tests.machine import DATA, STACK, events, machine
-from indy500.sim.track import track_direction, track_position
+from indy500.track.track import track_direction, track_position
 
 STATES = 300                                # states generated, then reused by the runs
 START, COLLIDED, DIRECTION, RETURN = 0x1297, 0x2FB0, 0x4779, 0xFFF2

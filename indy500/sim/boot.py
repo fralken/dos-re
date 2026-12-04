@@ -4,14 +4,15 @@ The executable holds the initial values of the data segment, and a settings file
 SETTING.n) the setup of the car. Everything else is made by the rebuilt routines when a
 session starts. No recording of a game in progress is needed.
 """
-from indy500.sim import barriers, laps, session
-from indy500.sim import settings as s
-from indy500.sim import start as grid
-from indy500.sim import track
-from indy500.sim import wall_response as w
+from indy500.physics import barriers
+from indy500.race import laps, session
+from indy500.race import settings as s
+from indy500.field import start as grid
+from indy500.track import track
+from indy500.physics import wall_response as w
 from indy500.core.memory import Memory
 from indy500.core.fixed_math import DATA_SEGMENT, _table
-from indy500.sim.suspension import ALONG_LAP, LATERAL
+from indy500.physics.suspension import ALONG_LAP, LATERAL
 
 REPLAY_FLAG = 0x0272            # 1 when the cars are driven from their records
 

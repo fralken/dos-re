@@ -8,8 +8,8 @@ breakpoints are removed between samples, so that the game stays playable.
 Start it when the car is on track. Ends when the emulator is closed.
 """
 from indy500.live import sampler as live
-from indy500.sim import tyre_forces as t
-from indy500.sim.motion import ACROSS_FORCE, ALONG_FORCE
+from indy500.physics import tyre_forces as t
+from indy500.physics.motion import ACROSS_FORCE, ALONG_FORCE
 
 WORDS = [t.SOUND_COPY, t.DEMAND, t.DEMAND + 2, t.SIGN_ALONG, t.SIGN_ACROSS, t.SHARE_ACROSS,
          t.SHARE_ALONG, t.TILT_A, t.TILT_B]

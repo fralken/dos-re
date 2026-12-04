@@ -10,7 +10,7 @@ The sound level of the crash (`A882`) rises with the energy and falls with the d
 The original also logs the call in the replay buffer (9D16); here only the two pointers of the buffer are kept.
 """
 from indy500.core import fixed_math as f
-from indy500.sim import plane
+from indy500.track import plane
 from indy500.core.fixed_math import signed
 
 POOL, COUNT, SLOT_BYTES, SLOTS = 0xA8A6, 0xA8A4, 0x94, 0x12

@@ -7,11 +7,10 @@ position until there is no contact. The shapes are read from the data segment im
 data is stored here. Names are interpretations (see docs/indy500/notes.md).
 """
 from indy500.core.fixed_math import angle_of, length, polar, signed
-from indy500.sim.suspension import ALONG_LAP, LATERAL, TRACK_ANGLE
-from indy500.sim.track import LIMIT_INNER, LIMIT_OUTER, track_position
-from indy500.sim.track_limits import State, check_limits
-from indy500.sim.wall_response import (ALONG_SHIFT, DEPTH, MOVE_X, MOVE_Y, VELOCITY_ANGLE, WALL_NORMAL,
-                           X, Y, respond_to_wall)
+from indy500.physics.suspension import ALONG_LAP, LATERAL, TRACK_ANGLE
+from indy500.track.track import LIMIT_INNER, LIMIT_OUTER, track_position
+from indy500.track.track_limits import State, check_limits
+from indy500.physics.wall_response import ALONG_SHIFT, DEPTH, MOVE_X, MOVE_Y, VELOCITY_ANGLE, WALL_NORMAL, X, Y, respond_to_wall
 
 PREVIOUS_ALONG, PREVIOUS_LATERAL = 0x95D0, 0x95D2
 SEGMENT_X, SEGMENT_Y = 0x95EA, 0x95EC       # start of the barrier segment being tested

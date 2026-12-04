@@ -13,10 +13,10 @@ from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_BX, UC_X86_REG_CS,
                                UC_X86_REG_DS, UC_X86_REG_EFLAGS, UC_X86_REG_SP,
                                UC_X86_REG_SS)
 
-from indy500.sim import motion as p
-from indy500.sim import suspension as q
-from indy500.sim import tyre_forces as t
-from indy500.sim import wall_response as w
+from indy500.physics import motion as p
+from indy500.physics import suspension as q
+from indy500.physics import tyre_forces as t
+from indy500.physics import wall_response as w
 from indy500.core.memory import Memory
 from indy500.tests.machine import DATA, DATA_IMAGE, STACK, STOP, machine
 

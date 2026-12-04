@@ -7,7 +7,7 @@ direction of the road. It is used to place the cars at the start of a session. T
 are left in the game variables 9996 (x), 9998 (y), 999A (height) and 999C (direction).
 Names are interpretations (see docs/indy500/notes.md).
 """
-from indy500.sim.behaviour import stack_word
+from indy500.field.behaviour import stack_word
 from indy500.core.fixed_math import signed
 
 X, Y, HEIGHT, DIRECTION = 0x9996, 0x9998, 0x999A, 0x999C

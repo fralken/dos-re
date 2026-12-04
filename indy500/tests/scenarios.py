@@ -5,16 +5,16 @@ cars, behaviours, queues, crashed cars) from a random generator, so that the sam
 the same scenario to the original and to the rebuild.
 """
 
-from indy500.sim import behaviour as b
-from indy500.sim import cars as c
-from indy500.sim import crash as k
-from indy500.sim import field as f
-from indy500.sim import special as s
+from indy500.field import behaviour as b
+from indy500.field import cars as c
+from indy500.field import crash as k
+from indy500.field import field as f
+from indy500.field import special as s
 from indy500.core.memory import Memory
-from indy500.sim.laps import OTHER_COUNT, OTHERS, PLAYER, RECORD_SIZE, SESSION_TIME
-from indy500.sim.player import REPLAY_FLAG
-from indy500.sim.settings import SELECTED, SESSION
-from indy500.sim.track_limits import LAP_LENGTH
+from indy500.race.laps import OTHER_COUNT, OTHERS, PLAYER, RECORD_SIZE, SESSION_TIME
+from indy500.race.player import REPLAY_FLAG
+from indy500.race.settings import SELECTED, SESSION
+from indy500.track.track_limits import LAP_LENGTH
 from indy500.tests.machine import DATA_IMAGE
 
 CARS = [PLAYER + RECORD_SIZE * number for number in range(OTHER_COUNT + 1)]

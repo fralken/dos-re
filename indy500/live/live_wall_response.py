@@ -10,7 +10,7 @@ import collections, http.client, json, sys, time
 from urllib.error import URLError
 
 from indy500.live.link import CS, call, set_breakpoints, stopped_at
-from indy500.sim import wall_response as w
+from indy500.physics import wall_response as w
 from indy500.core.memory import Memory
 
 ENTRY, RETURN = 0x44E0, 0x4644

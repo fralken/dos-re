@@ -7,9 +7,11 @@ from does not matter, only that the two agree on them.
 """
 import random
 
-from indy500.sim import boot, car_choice, laps, special
-from indy500.sim import settings as s
-from indy500.sim.field import field_step
+from indy500.sim import boot
+from indy500.race import car_choice, laps
+from indy500.field import special
+from indy500.race import settings as s
+from indy500.field.field import field_step
 from indy500.core.gamefiles import read
 from indy500.sim.world import world_step
 from indy500.tests.machine import events

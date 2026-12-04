@@ -9,10 +9,10 @@ and their rates of change. Names are interpretations (see docs/indy500/notes.md)
 Left out: 92DB, called before, and everything 8732 calls after the ordering.
 """
 from indy500.core.fixed_math import STACK_SEGMENT, _table, signed
-from indy500.sim.laps import PLAYER, SESSION_TIME
-from indy500.sim.settings import RACE, SELECTED, SESSION
-from indy500.sim.track_limits import LAP_LENGTH
-from indy500.sim.controls import REDRAW_MARK
+from indy500.race.laps import PLAYER, SESSION_TIME
+from indy500.race.settings import RACE, SELECTED, SESSION
+from indy500.track.track_limits import LAP_LENGTH
+from indy500.physics.controls import REDRAW_MARK
 
 # Fields of a car record
 NEXT, PREVIOUS = 0x00, 0x02         # list round the lap

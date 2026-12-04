@@ -12,7 +12,7 @@ Not rebuilt: the loader of the drivers (C1ED), the release of the memory (C310) 
 of the sound options (C32D-C39F, which waits with the event routine 4F52).
 """
 from indy500.core.memory import Memory
-from indy500.sim import behaviour
+from indy500.field import behaviour
 
 MUSIC_SEGMENT, DISPATCH = 0xA820, 0xA822
 POSITION = (0xA864, 0xA866, 0xA868)           # three word values the frequencies come from

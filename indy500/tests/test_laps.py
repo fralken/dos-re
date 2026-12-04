@@ -14,12 +14,12 @@ from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_BX, UC_X86_REG_CS,
                                UC_X86_REG_DS, UC_X86_REG_SI, UC_X86_REG_SP,
                                UC_X86_REG_SS)
 
-from indy500.sim import laps as g
-from indy500.sim import session
-from indy500.sim import settings as s
-from indy500.sim import wall_response as w
+from indy500.race import laps as g
+from indy500.race import session
+from indy500.race import settings as s
+from indy500.physics import wall_response as w
 from indy500.core.memory import Memory
-from indy500.sim.suspension import ALONG_LAP, LATERAL
+from indy500.physics.suspension import ALONG_LAP, LATERAL
 from indy500.tests.machine import DATA, DATA_IMAGE, STACK, machine
 
 STEP, STEP_END, RESULT, START, START_END = 0x312F, 0x3353, 0x7AC4, 0x38A1, 0x3A5A

@@ -12,8 +12,8 @@ is on track or in the pit. Ends when the emulator is closed.
 import collections, http.client, json, sys, time
 from urllib.error import URLError
 
-from indy500.sim import laps as g
-from indy500.sim import session
+from indy500.race import laps as g
+from indy500.race import session
 from indy500.core.memory import Memory
 from indy500.live.link import BASE_IMAGE, CS, Written, call, set_breakpoints, stopped_at
 

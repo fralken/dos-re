@@ -13,7 +13,7 @@ import sys
 from unicorn import UC_HOOK_CODE, UcError
 from unicorn.x86_const import UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SP, UC_X86_REG_SS
 
-from indy500.sim import wall_response as w
+from indy500.physics import wall_response as w
 from indy500.core.memory import Memory
 from indy500.sim import world
 from indy500.tests.machine import DATA, DATA_IMAGE, PRISTINE, STACK, machine

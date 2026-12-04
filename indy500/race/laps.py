@@ -9,12 +9,12 @@ docs/indy500/notes.md).
 
 Times are in hundredths of a second, speeds in hundredths of a mile per hour.
 """
-from indy500.sim.controls import PIT_BOARD, PIT_FLAGS, REDRAW_MARK
+from indy500.physics.controls import PIT_BOARD, PIT_FLAGS, REDRAW_MARK
 from indy500.core.fixed_math import signed
-from indy500.sim.settings import QUALIFYING, SELECTED, SESSION
-from indy500.sim.suspension import ALONG_LAP, LATERAL
-from indy500.sim.tyres import idiv
-from indy500.sim.wall_response import SPEED
+from indy500.race.settings import QUALIFYING, SELECTED, SESSION
+from indy500.physics.suspension import ALONG_LAP, LATERAL
+from indy500.physics.tyres import idiv
+from indy500.physics.wall_response import SPEED
 
 PREVIOUS_ALONG = 0x95D0
 FINISH_LINE = 0x1B13

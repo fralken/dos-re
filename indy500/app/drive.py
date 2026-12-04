@@ -29,18 +29,19 @@ import time
 import tkinter
 from math import cos, pi, sin
 
-from indy500.sim import car_choice, effects, replay, replay_play, scene
+from indy500.race import car_choice
+from indy500.sim import effects, replay, replay_play, scene
 from indy500.drivers import palette
-from indy500.sim import barriers as b
-from indy500.sim.cars import RACE_PLACE
-from indy500.sim import controls as c
-from indy500.sim import engine as e
-from indy500.sim import cars
-from indy500.sim import field
-from indy500.sim import laps as g
-from indy500.sim import plane
-from indy500.sim import rules
-from indy500.sim import special
+from indy500.physics import barriers as b
+from indy500.field.cars import RACE_PLACE
+from indy500.physics import controls as c
+from indy500.physics import engine as e
+from indy500.field import cars
+from indy500.field import field
+from indy500.race import laps as g
+from indy500.track import plane
+from indy500.race import rules
+from indy500.field import special
 from indy500.sim import boot
 from indy500.sound import car_sound
 from indy500.core import gamefiles
@@ -48,15 +49,15 @@ from indy500.app import audio
 from indy500.app.cockpit import Cockpit
 from indy500.drivers.adlib import AdlibDriver
 from random import Random
-from indy500.sim import track as k
-from indy500.sim import wall_response as w
+from indy500.track import track as k
+from indy500.physics import wall_response as w
 from indy500.core.memory import Memory
 from indy500.sim import world
-from indy500.sim import settings as s
+from indy500.race import settings as s
 from indy500.app.drive_setup import Setup, bar_position, boost_level, tyre_lines
 from indy500.core.fixed_math import cos_sin, signed
-from indy500.sim.suspension import ALONG_LAP, LATERAL, off_track
-from indy500.sim.track_limits import LAP_LENGTH
+from indy500.physics.suspension import ALONG_LAP, LATERAL, off_track
+from indy500.track.track_limits import LAP_LENGTH
 
 BLOCK = 0x9580
 STEPS_PER_SECOND = 15

@@ -12,10 +12,10 @@ from unicorn import UC_HOOK_CODE, UcError
 from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SI,
                                UC_X86_REG_SP, UC_X86_REG_SS)
 
-from indy500.sim import behaviour as b
-from indy500.sim import cars as c
-from indy500.sim import special as s
-from indy500.sim.settings import SESSION
+from indy500.field import behaviour as b
+from indy500.field import cars as c
+from indy500.field import special as s
+from indy500.race.settings import SESSION
 from indy500.tests.machine import DATA, STACK, machine
 from indy500.tests.scenarios import lane_situation, listed_cars
 

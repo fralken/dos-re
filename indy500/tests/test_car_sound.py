@@ -14,9 +14,9 @@ from unicorn import UC_HOOK_CODE, UcError
 from unicorn.x86_const import UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SP, UC_X86_REG_SS
 
 from indy500.sound import car_sound as cs
-from indy500.sim import cars as c
-from indy500.sim import wall_response as w
-from indy500.sim.laps import PLAYER
+from indy500.field import cars as c
+from indy500.physics import wall_response as w
+from indy500.race.laps import PLAYER
 from indy500.tests.machine import DATA, STACK, machine, patch_code
 from indy500.tests.scenarios import random_cars
 

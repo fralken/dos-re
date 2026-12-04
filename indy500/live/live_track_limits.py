@@ -13,7 +13,7 @@ from dataclasses import asdict
 from urllib.error import URLError
 
 from indy500.live.link import CS, call, set_breakpoints, stopped_at, words
-from indy500.sim.track_limits import INNER, State, check_limits
+from indy500.track.track_limits import INNER, State, check_limits
 
 CONTACT, HIT_EXIT = 0x2ED6, 0x2F30
 INPUTS = {"track_angle": 0x95CA, "along": 0x9592, "lateral": 0x9594, "prev_along": 0x95D0,

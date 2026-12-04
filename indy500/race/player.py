@@ -6,15 +6,13 @@ speeds of the player's record become the velocity of the real car, the steering 
 get a random jolt, and a hard hit may damage the car. Names are interpretations (see
 docs/indy500/notes.md).
 """
-from indy500.sim.behaviour import distance, random
-from indy500.sim.crash import (CLOSING_SPEED, DIRECTION_ALONG, DIRECTION_SIDE, SEARCH, collide,
-                   collide_near, pair_known)
+from indy500.field.behaviour import distance, random
+from indy500.field.crash import CLOSING_SPEED, DIRECTION_ALONG, DIRECTION_SIDE, SEARCH, collide, collide_near, pair_known
 from indy500.core.fixed_math import angle_of, length, polar, signed
-from indy500.sim.laps import PLAYER
-from indy500.sim.suspension import TRACK_ANGLE
-from indy500.sim.wall_response import (DAMAGE_FLAGS, HEADING, OPTIONS, SPEED, STEERING, VELOCITY_ANGLE,
-                           VELOCITY_X, VELOCITY_Y, YAW_RATE)
-from indy500.sim.cars import AHEAD, ANGLE_RATE, LATERAL_SPEED, NEXT, PREVIOUS, SPEED as RECORD_SPEED
+from indy500.race.laps import PLAYER
+from indy500.physics.suspension import TRACK_ANGLE
+from indy500.physics.wall_response import DAMAGE_FLAGS, HEADING, OPTIONS, SPEED, STEERING, VELOCITY_ANGLE, VELOCITY_X, VELOCITY_Y, YAW_RATE
+from indy500.field.cars import AHEAD, ANGLE_RATE, LATERAL_SPEED, NEXT, PREVIOUS, SPEED as RECORD_SPEED
 
 RECORD_SPEED_ALONG = 0x99A0     # the speed of the record, set with the record (92DB)
 DAMAGE_ENABLED = 2
@@ -167,9 +165,8 @@ ORIGIN = 0x1B12
 
 def sync_record(m):
     """92DB-93F3: the player's record takes the position and speeds of the real car."""
-    from indy500.sim.cars import (ALONG, BEHIND, FIRST_CAR, FLAGS, LAPS_LEFT, LATERAL, LEADER, RACE_PLACE,
-                      _swap)
-    from indy500.sim.special import LAPS_DONE
+    from indy500.field.cars import ALONG, BEHIND, FIRST_CAR, FLAGS, LAPS_LEFT, LATERAL, LEADER, RACE_PLACE, _swap
+    from indy500.field.special import LAPS_DONE
     if m.data[REPLAY_FLAG] == 1:
         return
     car = PLAYER
