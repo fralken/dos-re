@@ -12,9 +12,9 @@ import shutil
 import subprocess
 import time
 
-from indy500.app.adlib import AdlibDriver
+from indy500.drivers.adlib import AdlibDriver
 from indy500.hardware.opl2 import OPL2, SAMPLE_RATE
-from indy500.app import sound
+from indy500.sound import layer as sound
 
 TICKS_PER_SECOND = 60
 BACKLOG = 6                                    # ticks the renderer may be behind before it skips

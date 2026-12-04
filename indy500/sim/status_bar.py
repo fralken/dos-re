@@ -5,7 +5,7 @@ information (511D: three branches by the session, `9560`).
 The original paints it only when something changes (5A8E and the flag 95C5) and copies the rows from one page to
 the other; this paints all of it every time, which gives the same picture.
 """
-from indy500.sim.text import Text
+from indy500.drivers.text import Text
 
 SESSION, VIEW = 0x9560, 0x9578
 PLAYER = 0x9A5A

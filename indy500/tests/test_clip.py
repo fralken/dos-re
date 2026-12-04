@@ -15,8 +15,8 @@ from unicorn import UC_ARCH_X86, UC_HOOK_CODE, UC_MODE_16, Uc, UcError
 from unicorn.x86_const import UC_X86_REG_AX, UC_X86_REG_CS, UC_X86_REG_CX, UC_X86_REG_DS, UC_X86_REG_SI, UC_X86_REG_SP, UC_X86_REG_SS
 
 from indy500.sim import clip, scene
-from indy500.core import palette
-from indy500.sim import gfx_driver as g
+from indy500.drivers import palette
+from indy500.drivers import gfx as g
 from indy500.core.memory import Memory
 from indy500.hardware.ega import Ega
 from indy500.core.fixed_math import STACK_SEGMENT, signed

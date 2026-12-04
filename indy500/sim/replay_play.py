@@ -4,7 +4,8 @@ State (data segment): `2E8E` the frame being shown (offset in the ring of the bu
 state of the tape (bit 0 pause, 1 one step, 2 forward fast, 3 backward), `2F4D` toggled by a step, `2F4E` a key was held, `3084` the tape reached an end,
 `3085` the replay is over (the rolling line), `2F48` the next log entry and `2F4A` how many were played.
 """
-from indy500.sim import effects, replay, replay_cars as cars, replay_sound
+from indy500.sim import effects, replay, replay_cars as cars
+from indy500.sound import replay_sound
 
 FRAME, OLDEST, NEWEST = 0x2E8E, 0x2E90, 0x2E92
 STATE, TOGGLE, HELD, AT_END, OVER = 0x2F4C, 0x2F4D, 0x2F4E, 0x3084, 0x3085

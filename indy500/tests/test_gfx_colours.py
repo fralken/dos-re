@@ -9,7 +9,7 @@ import collections
 import random
 import sys
 
-from indy500.sim import gfx_driver as g
+from indy500.drivers import gfx as g
 from indy500.core.memory import Memory
 from indy500.tests.gfx import Driver
 

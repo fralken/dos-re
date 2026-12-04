@@ -5,7 +5,7 @@ Usage: uv run --python 3.13 --with unicorn==2.1.4 python -m indy500.tests.test_g
 The original start-up code of the driver (entry 88h) runs in Unicorn; the routines of the game that it
 calls to select and read the items of INDY.2 are replaced by Python (the same files, unpacked
 by sim/archive.py). Where the raw pictures land in the four planes must be what
-`gfx_driver.load_resources` writes.
+`gfx.load_resources` writes.
 """
 import struct
 import sys
@@ -13,8 +13,9 @@ import sys
 from unicorn import UC_HOOK_CODE, UC_HOOK_INTR, UC_ARCH_X86, UC_MODE_16, Uc, UcError
 from unicorn import x86_const as x
 
-from indy500.core import archive, gamefiles, palette
-from indy500.sim import gfx_driver as g
+from indy500.core import archive, gamefiles
+from indy500.drivers import palette
+from indy500.drivers import gfx as g
 from indy500.hardware.ega import Ega
 from indy500.tests import ega_unicorn
 from indy500.tests.machine import DATA, DATA_IMAGE

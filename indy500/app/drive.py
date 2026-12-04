@@ -30,7 +30,7 @@ import tkinter
 from math import cos, pi, sin
 
 from indy500.sim import car_choice, effects, replay, replay_play, scene
-from indy500.core import palette
+from indy500.drivers import palette
 from indy500.sim import barriers as b
 from indy500.sim.cars import RACE_PLACE
 from indy500.sim import controls as c
@@ -41,11 +41,12 @@ from indy500.sim import laps as g
 from indy500.sim import plane
 from indy500.sim import rules
 from indy500.sim import special
-from indy500.sim import boot, car_sound
+from indy500.sim import boot
+from indy500.sound import car_sound
 from indy500.core import gamefiles
 from indy500.app import audio
 from indy500.app.cockpit import Cockpit
-from indy500.app.adlib import AdlibDriver
+from indy500.drivers.adlib import AdlibDriver
 from random import Random
 from indy500.sim import track as k
 from indy500.sim import wall_response as w

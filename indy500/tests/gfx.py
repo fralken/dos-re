@@ -1,5 +1,5 @@
 """The graphics driver of the game (second code segment of the executable) in Unicorn, with the
-planar video model, for the tests of sim/gfx_driver.py.
+planar video model, for the tests of drivers/gfx/.
 
 The code is placed at GFX_BASE with its own offsets (the driver reads its tables with `cs:`), the
 data segment of the game at DATA and a stack at STACK. `call(entry, **registers)` runs a far
@@ -10,7 +10,7 @@ import struct
 from unicorn import UC_ARCH_X86, UC_HOOK_CODE, UC_MODE_16, Uc, UcError
 from unicorn import x86_const as x
 
-from indy500.core import palette
+from indy500.drivers import palette
 from indy500.hardware.ega import Ega
 from indy500.tests import ega_unicorn
 from indy500.core.fixed_math import STACK_SEGMENT

@@ -12,8 +12,9 @@ import random
 import struct
 import sys
 
-from indy500.core import archive, gamefiles, palette, shapes
-from indy500.sim import gfx_driver as g
+from indy500.core import archive, gamefiles, shapes
+from indy500.drivers import palette
+from indy500.drivers import gfx as g
 from indy500.core.fixed_math import STACK_SEGMENT
 from indy500.tests.gfx import SPRITES, Driver
 from indy500.tests.machine import DATA_IMAGE, segment_image

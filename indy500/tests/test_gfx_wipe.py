@@ -6,8 +6,8 @@ import random
 import struct
 import sys
 
-from indy500.sim import gfx_driver as g
-from indy500.core import palette
+from indy500.drivers import gfx as g
+from indy500.drivers import palette
 from indy500.tests.gfx import Driver
 
 ENTRY = 0x64

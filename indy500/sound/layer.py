@@ -5,7 +5,7 @@ The timer interrupt calls `timer` (C3A3), which runs whatever the dispatch word 
 with the routines below as it moves between the menus (music) and the track (car sounds). The
 sound variables are in the data segment of the game, so this works on the same `Memory` as
 the rest of the rebuild (sim/Memory); the calls to the driver go to `driver`, an
-object with the methods of indy500.app.adlib.AdlibDriver (start_music needs the music data:
+object with the methods of indy500.drivers.adlib.AdlibDriver (start_music needs the music data:
 `music`).
 
 Not rebuilt: the loader of the drivers (C1ED), the release of the memory (C310) and the toggling

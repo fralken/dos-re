@@ -12,7 +12,7 @@ import sys
 
 from unicorn import x86_const
 
-from indy500.app.adlib import AdlibDriver
+from indy500.drivers.adlib import AdlibDriver
 from indy500.tests.adlib_oracle import AdlibDriver as Original
 
 EFFECTS = ("crash", "effect 7", "effect 8", "effect 9")

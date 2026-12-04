@@ -8,7 +8,8 @@ the decoder on a small made-up item. This test does not need Unicorn.
 """
 import struct
 
-from indy500.core import archive, bitmap, gamefiles, palette
+from indy500.core import archive, bitmap, gamefiles
+from indy500.drivers import palette
 
 EXPECTED = {"INDY.1": (27, 6), "INDY.2": (148, 12)}
 

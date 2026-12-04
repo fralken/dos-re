@@ -11,8 +11,9 @@ import random
 import struct
 import sys
 
-from indy500.core import archive, gamefiles, palette
-from indy500.sim import gfx_driver as g
+from indy500.core import archive, gamefiles
+from indy500.drivers import palette
+from indy500.drivers import gfx as g
 from indy500.core.memory import Memory
 from indy500.sim import gauges
 from indy500.hardware.ega import Ega

@@ -13,7 +13,7 @@ import wave
 
 import numpy as np
 
-from indy500.app.adlib import ADDRESS, DATA, AdlibDriver
+from indy500.drivers.adlib import ADDRESS, DATA, AdlibDriver
 from indy500.hardware.opl2 import OPL2, SAMPLE_RATE
 from indy500.core import archive, gamefiles
 

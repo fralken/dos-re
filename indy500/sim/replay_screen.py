@@ -1,6 +1,6 @@
 """The header of the Instant Replay screen (original 0000:9FF0): "CAMERA REPLAY  VIEW: IN CAR / BEHIND / TRACK / TV / SKY / LEADER (or CRASH)", the view
 being shown in white, the others in grey. The texts are command lists in the data segment that `Text.run` (5FDE) draws."""
-from indy500.sim.text import Text
+from indy500.drivers.text import Text
 
 VIEW_LIST, HEADER, GREY, WHITE, VIEW_TABLE, LAST_VIEW = 0x30AC, 0x308A, 0x30EA, 0x30ED, 0x3000, 0x300A
 LEADER_TEXT, CRASH_TEXT, LEADER_FLAG, VIEW = 0x30D7, 0x30E1, 0x30AB, 0x2F4F

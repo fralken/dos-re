@@ -507,7 +507,7 @@ Seen without the window: 2250 steps of a simple driver
   reset writes 181 registers, the start of the music 165, 1200 ticks of the title music 3429, an
   update of the engine sounds 12 (the frequencies A0-A3 and B0-B3 of four channels and the
   levels 43h and 44h), a one-shot effect 3.
-- Rebuilt in `indy500/app/adlib.py` (the driver keeps its tables and variables in its own code
+- Rebuilt in `indy500/drivers/adlib.py` (the driver keeps its tables and variables in its own code
   segment, so the rebuild works on a copy of the same 3648 bytes at the same addresses):
   reset (21h), stop (06h), start and stop of the engine sounds (09h, 0Ch), update (0Fh) and the
   four one-shot effects (12h-1Bh). The engine sounds are channels 0-3 of the chip: four
@@ -535,7 +535,7 @@ Seen without the window: 2250 steps of a simple driver
   musics with random instruments, writes and block identical after every tick; 19 of 20
   planted errors detected (the one that survives is equivalent: the state it depends on never
   occurs).
-- The game's layer over the driver (C2E7-C640) is rebuilt in `indy500/app/sound.py` and compared
+- The game's layer over the driver (C2E7-C640) is rebuilt in `indy500/sound/layer.py` and compared
   with the original code in Unicorn (`indy500/tests/test_sound_layer.py`: 3000 random cases,
   calls to the driver and the whole data segment identical; 21 of 21 planted errors detected).
   The flags `A886` (bit 0 engine level muted, 1 option, 2 music running, 3 music wanted),
@@ -550,7 +550,7 @@ Seen without the window: 2250 steps of a simple driver
   1C00h-2400h, the levels `A87D` (0 when `A886` bit 0), `A87C`, `A87E`, `A87F`; then the one-shot
   effects `A882` (crash), `A884`, `A883`, `A885` are passed to the driver and cleared.
 - The engine of the player and the two nearest cars (3360-362F, every frame, rebuilt in
-  `indy500/sim/car_sound.py`, compared with the original in Unicorn on 3000 random fields with
+  `indy500/sound/car_sound.py`, compared with the original in Unicorn on 3000 random fields with
   the cars at the limits of the hearing range: whole data segment identical; 22 of 24 planted
   errors detected, the other two are equivalent). The engine: `A86A` is a quarter of the gap
   between `3 * rpm` (three quarters of it with the first gearing) and the smoothed `A864`; the
@@ -1218,7 +1218,7 @@ checked against the game's screens.
   `width / 2` plus a constant, so they are probably a different packing, for instance 2 bits
   per pixel for the CGA versions). INDY.1 items 0-5 and INDY.2 items 0-4, 8-13 are code, music
   or other data.
-- Palettes (`indy500/core/palette.py`): the EGA/VGA driver is the second code segment of the
+- Palettes (`indy500/drivers/palette.py`): the EGA/VGA driver is the second code segment of the
   executable (0CDF, file offset 0CDF0 of the unpacked file), not an item of the archives (INDY.1
   item 5 is the driver of the CGA and Tandy cards, which set modes 4, 6 and 8 and the Tandy palette
   ports). It sets mode 0Dh (320x200, 16 colours, four planes) and programs a palette of 89 bytes
@@ -1310,7 +1310,7 @@ checked against the game's screens.
   the MCP server of Spice86 and froze the game; use routines called once a frame (6AFF) and
   release the emulator at once afterwards.
 
-## The EGA driver rebuilt so far (`indy500/sim/gfx_driver.py`, `indy500/hardware/ega.py`), status `verified` against the original driver in Unicorn
+## The EGA driver rebuilt so far (`indy500/drivers/gfx/`, `indy500/hardware/ega.py`), status `verified` against the original driver in Unicorn
 - The driver (second code segment of the executable) keeps its state in the game's data segment:
   12h the page segment, 24h/26h first and last row of a polygon, 28h/2Ah the offsets of the tables of
   left and right edges (a word per row, filled by the main code), 21Ch-222h the pen (column, row,
@@ -1497,7 +1497,7 @@ checked against the game's screens.
 - Tests: `test_mirror_sprite.py` (the choice, 184 cases against the original in Unicorn) and `test_gfx_mirror.py` (6Dh, 4Ch and 70h,
   identical planes). The frame has not been compared with a frame of the original with cars behind.
 
-## The status bar (`sim/text.py`, `sim/status_bar.py`)
+## The status bar (`drivers/text.py`, `sim/status_bar.py`)
 - The 24 rows at the top of the screen are text of 8x8 characters: driver 1Fh sets the colour, 2Bh puts the cursor at the cell (row, column)
   (the offset is `column + 320 * row`) and 31h draws a glyph (the font is at 6220h of the driver, from character 1Fh) with the bit mask
   equal to the glyph over the latches of a black byte: opaque cells. 0Dh is a new line, 80h and above a column. `test_gfx_text.py`: identical.
@@ -1633,5 +1633,5 @@ checked against the game's screens.
 - The polylines are exact (`clip.polyline`, in `test_clip` with 6912 and 69E7: 1500 mixed cases identical): the pen goes on from point to point and is only moved when an end was out of view (a point out of view is cut toward the one before it; a point in view after one out of view is reached from the cut point of the one before; two out of view: both cut if the line crosses the view). The lines of the road (6ABC dashes, the lines from 604D) are drawn with them, which the first version did one segment at a time, reversed. In the live comparison of the Track view the frames that the game showed now differ in 0 of 47360 pixels (they were 38).
 - The scene of a high camera (the TV view, Sky...): after the sky 0DC4 sets `[957C]` to 0 and, if the camera is higher than C8h (`[9546]`), jumps to E86: the routine of the backward view (0EA0-0F4E) with the lists 44D2h and 4504h in `[955C]`/`[955E]` (4174h and 41A6h for a car that looks the other way); `draw_backward` takes them as a parameter now. The cars of such a camera are drawn by 8391 (slot 0, the deferred lists, slot 2, the cars of A31E in their order, slot 4) with 8553 (`scene.far_sprite`, `test_far_sprite`: 306 drawn cases identical, the camera looking down included): the far set of 11 sizes of 32 headings, and the heading is corrected as `(3FFFh - clamp(-pitch)) * correction >> 14` (not just `correction`, which the cars of the cockpit view use). With them the TV frames that the game displayed are identical to the rebuild in all 47360 pixels but where the crowd texture was drawn with a different base: the timer interrupt changes the base `[230]` while the game draws a frame, so the upper stands of a frame can be one step behind the lower ones.
 - Live pixel check of the replay views (Spice86, `capture_replay.py` + `compare_pixels2.py`, the best of the 64 texture bases and of the next two screens): In Car, Behind (0, 1 and 3 pixels), Track (0) and TV (0) agree with the game in the frames it displayed; the Leader view (a race) too: the two displayed frames that were paired with a captured state differ in 0 of 47360 pixels. What differs is only what depends on time: the crowd texture, whose base the timer changes while a frame is drawn, and frames that the capture could not pair with a displayed screen. The Sky view (4) does not agree yet: 515-2952 pixels per frame; two dark dashes (colour 8) on the road that the rebuild does not draw. Excluded: the camera matrix (identical to the game's after 607C in 6 frames), the colour of the dashes 806F/827B, and the polyline 7FFF (the game never processes it: a conditional breakpoint on its first point 8900 did not fire in 60 s).
-- The sound of the replay is rebuilt (`sim/replay_sound.py` = A0DD, `test_replay_sound`: 1000 whole races identical in the data segment, a mutation of a shift is found). After the camera of each step (A086-A08D) it works out the engine sounds of three cars from the places on the tape (the entry's place is of the frame that was drawn, `[2E8E]` is the next one: the difference is the car's speed): the car the camera follows (reference entry `2EAC`: ring `A854`, step `A86A`, volume `A87D`, and `A876`/`3089`/`A880` for the sound of the wind and the crowd by how much it turns) and the first moving car ahead of the camera on the list and the one behind it (two slots at `A87A`: owner `A870`, pan `A866`, step `A86C`, volume `A87C`, a ring of the last 8 factors at the pointer in `A82C`). A car that already has a slot keeps it, one that comes new takes the current slot (ahead) or the other one (behind). The factor is taken from the table `2F6A` by the speed (at most 4Ah) and the pan from the division of (lateral movement x lateral place + along movement x distance) by the distance. These are the variables `A864`-`A880` that the sound layer (`SoundLayer.car_sound`, C3B9) reads, so in the app (key I) the replay runs the same layer on the memory of the tape: the chip gets writes (checked without the player); the sound itself is not heard in the checks.
+- The sound of the replay is rebuilt (`sound/replay_sound.py` = A0DD, `test_replay_sound`: 1000 whole races identical in the data segment, a mutation of a shift is found). After the camera of each step (A086-A08D) it works out the engine sounds of three cars from the places on the tape (the entry's place is of the frame that was drawn, `[2E8E]` is the next one: the difference is the car's speed): the car the camera follows (reference entry `2EAC`: ring `A854`, step `A86A`, volume `A87D`, and `A876`/`3089`/`A880` for the sound of the wind and the crowd by how much it turns) and the first moving car ahead of the camera on the list and the one behind it (two slots at `A87A`: owner `A870`, pan `A866`, step `A86C`, volume `A87C`, a ring of the last 8 factors at the pointer in `A82C`). A car that already has a slot keeps it, one that comes new takes the current slot (ahead) or the other one (behind). The factor is taken from the table `2F6A` by the speed (at most 4Ah) and the pan from the division of (lateral movement x lateral place + along movement x distance) by the distance. These are the variables `A864`-`A880` that the sound layer (`SoundLayer.car_sound`, C3B9) reads, so in the app (key I) the replay runs the same layer on the memory of the tape: the chip gets writes (checked without the player); the sound itself is not heard in the checks.
 - The livery word of a car: the low byte replaces the template's colour 0Ch (the smaller parts of the sprites: wings), the high byte 09h (most of the pixels of the cars: the body; in the near sprites 40 pixels of 09h against 5 of 0Ch). The top view of the driving program draws each car with its own livery in the game's palette (`drive.livery_colours`); the player's livery word is `[9A73]`, left alone by the car initialisation (7D57) and measured as 0909h for the blue car.

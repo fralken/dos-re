@@ -16,7 +16,7 @@ from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_BP, UC_X86_REG_BX, UC_X
                                UC_X86_REG_CX, UC_X86_REG_DI, UC_X86_REG_DS, UC_X86_REG_DX,
                                UC_X86_REG_SI, UC_X86_REG_SP, UC_X86_REG_SS)
 
-from indy500.app import sound
+from indy500.sound import layer as sound
 from indy500.core.memory import Memory
 from indy500.tests.generated import generated_states
 from indy500.tests.machine import DATA, STACK, STOP, finished, machine, patch_code

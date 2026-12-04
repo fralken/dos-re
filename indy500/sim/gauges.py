@@ -12,7 +12,7 @@ A gauge whose value changed is first erased (34B6: the box is copied from the pi
 latch copies) and drawn again; a needle is a thin parallelogram of two lines (3531) from the centre to a point of a table
 (the driver's code segment) that the value chooses, and its box is kept for the erasing (3615).
 """
-from indy500.sim import gfx_driver as g
+from indy500.drivers import gfx as g
 
 RECORD, SECTION_BYTES, GAUGES = 0x3980, 12, 11
 BLINKS = 0x3A8C

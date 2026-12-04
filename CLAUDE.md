@@ -63,6 +63,9 @@ Personal study only: never publish code or data from the game.
 - `indy500/core/`: the basics, with no knowledge of the game logic: `memory.py` (the `Memory` class: the data segment of the game with word access, the argument `m` of the
   rebuilt routines), `fixed_math`, `gamefiles`, `archive`, `bitmap`, `palette`, `shapes` (the files and pictures of the game).
 - `indy500/hardware/`: emulators of the hardware, with no knowledge of the game: `ega.py` (planar video), `opl2.py` (the sound chip).
+- `indy500/drivers/`: the drivers of the game rebuilt, which drive the hardware: `gfx/` (the EGA graphics driver, one module for each kind of entry: lines, fills, cars,
+  cockpit, timer, sky, wipe; `gfx/__init__` gathers them), `adlib.py` (the AdLib driver), `text.py`, `palette.py`.
+- `indy500/sound/`: the game's own sound routines: `layer.py` (the layer over the driver, C2E7-C640), `car_sound.py` (the engine sounds while driving), `replay_sound.py`.
 - The reorganisation of `sim/` into more packages (drivers, track, physics, field, race, engine, sound, render3d, replay, frontends) is in progress: see the notes.
 - `indy500/sim/`: the rebuilt game logic, one module per group of routines. It imports
   nothing from `live` or `tests`, and nothing that needs Unicorn or a window. (Being split into packages.)

@@ -11,7 +11,8 @@ import sys
 
 from unicorn import UcError
 
-from indy500.sim import boot, replay, replay_cars as rc, replay_sound as rs, settings as s
+from indy500.sim import boot, replay, replay_cars as rc, settings as s
+from indy500.sound import replay_sound as rs
 from indy500.sim import wall_response as w
 from indy500.core.gamefiles import read
 from indy500.tests.test_replay_cars import SEGMENT, run

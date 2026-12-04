@@ -6,8 +6,10 @@ driver, for the driving program.
 """
 import numpy as np
 
-from indy500.core import archive, gamefiles, palette, shapes
-from indy500.sim import gfx_driver, scene, status_bar
+from indy500.core import archive, gamefiles, shapes
+from indy500.drivers import palette
+from indy500.drivers import gfx
+from indy500.sim import scene, status_bar
 from indy500.sim import gauges, replay_screen
 from indy500.core.memory import Memory
 from indy500.hardware.ega import Ega
@@ -18,14 +20,14 @@ WIDTH, HEIGHT = 320, 200
 class Cockpit:
     def __init__(self):
         self.ega = Ega()
-        gfx_driver.initialise(self.ega)
+        gfx.initialise(self.ega)
         data = gamefiles.read("INDY.2")
         self.items = {number: archive.item(data, number) for number in (4, 8, 9, 10, 11)}
         self.colour = None
         self.needles_for = None
         self.flag = None
         self.set_colour(1)
-        self.sprites = gfx_driver.load_sprites(data)
+        self.sprites = gfx.load_sprites(data)
         gauges.load_pieces(self.ega, data)
         self.state = {}
         self.directory = shapes.near_directory()
@@ -42,8 +44,8 @@ class Cockpit:
         if colour == self.colour:
             return
         self.colour = colour
-        gfx_driver.load_resources(self.ega, {4: self.items[4], 9: self.items[8 + colour], 11: self.items[11]})
-        gfx_driver.blit_picture(self.ega, gfx_driver.DASHBOARD_OFFSET)
+        gfx.load_resources(self.ega, {4: self.items[4], 9: self.items[8 + colour], 11: self.items[11]})
+        gfx.blit_picture(self.ega, gfx.DASHBOARD_OFFSET)
 
     def needles(self, m):
         """The needles of the dashboard (C693 and entry 58h): what changed since the last frame is erased and drawn again, so the
@@ -53,15 +55,15 @@ class Cockpit:
             gauges.initialise(m)
             self.needles_for = m
         gauges.update(m)
-        gfx_driver.set_colour(self.ega, 0x0F00)
+        gfx.set_colour(self.ega, 0x0F00)
         gauges.draw(self.ega, m, self.code)
 
     def advance(self, m, ticks):
         """The timer interrupt of the game, `ticks` times (60 a second): the colours 1-3 (the tread of the tyres) and the
         texture of the crowd turn with the speed of the wheel. The steps of the colour cycle are counted for `show_colours`."""
-        gfx_driver.initialise_memory(m)
+        gfx.initialise_memory(m)
         for _ in range(ticks):
-            calls = gfx_driver.timer_tick(m)
+            calls = gfx.timer_tick(m)
             self.pending += calls
             self.backwards = calls == 2 or (self.backwards and calls == 0)
 
@@ -84,13 +86,13 @@ class Cockpit:
     def render(self, m):
         """Draw the frame of the view of the car in the memory `m` into the planes."""
         self.set_colour(min(m[0x348A], 2))               # the car (its gearing, 348Ah, chooses the dashboard)
-        gfx_driver.initialise_memory(m)
+        gfx.initialise_memory(m)
         stack = getattr(m, "stack", None) or self.stack      # the stack segment of the car: its effects have their points in it
         view = scene.Scene(self.ega, m, stack)
         scene.draw_cockpit(view, self.directory, self.code, stack.data)
         self.needles(m)
-        gfx_driver.draw_tyres(self.ega, m, self.sprites, self.state, self.colour)
-        gfx_driver.draw_hood(self.ega, m)
+        gfx.draw_tyres(self.ega, m, self.sprites, self.state, self.colour)
+        gfx.draw_hood(self.ega, m)
         status_bar.clear(self.ega)
         status_bar.draw(self.ega, m, self.code)
         self.flag = status_bar.flag_state(m, self.flag)
@@ -99,11 +101,11 @@ class Cockpit:
 
     def render_replay(self, m, stack=None, prepared=False):
         """Draw a frame of the Instant Replay (the scene with the camera and the cars of the tape)."""
-        gfx_driver.initialise_memory(m)
+        gfx.initialise_memory(m)
         view = scene.Scene(self.ega, m, stack or self.stack)
         scene.draw_replay(view, self.directory, self.code, (stack or self.stack).data, prepared, self.far)
         replay_screen.draw_header(self.ega, m, self.code)
-        gfx_driver.blit_picture(self.ega, gfx_driver.TV_BAND_OFFSET)      # entry 55h: the band of the TV view, as the replay shows it from its start (0C87)
+        gfx.blit_picture(self.ega, gfx.TV_BAND_OFFSET)      # entry 55h: the band of the TV view, as the replay shows it from its start (0C87)
         self.convert()
 
     def begin_wipe(self, m, stack=None):
@@ -111,13 +113,13 @@ class Cockpit:
         old = [bytes(plane[:0x2000]) for plane in self.ega.planes]
         self.render_replay(m, stack)
         for plane, kept in zip(self.ega.planes, old):
-            plane[gfx_driver.HIDDEN_PAGE:gfx_driver.HIDDEN_PAGE + 0x1F40] = plane[:0x1F40]
+            plane[gfx.HIDDEN_PAGE:gfx.HIDDEN_PAGE + 0x1F40] = plane[:0x1F40]
             plane[:0x2000] = kept
         self.convert()
 
     def wipe(self, row):
         """One step of the rolling line: two scan lines from the hidden page, two lines of colour 15 below."""
-        gfx_driver.wipe_line(self.ega, row, self.code)
+        gfx.wipe_line(self.ega, row, self.code)
         self.convert()
 
     def convert(self):
@@ -131,7 +133,7 @@ class Cockpit:
         """The colour of each of the 16 pixel values; the palette registers 1-3 turn with the wheels (the original
         sets them at every tick of the timer, a step of the cycle `state`, the value of 226h)."""
         dac = self.dac
-        registers = [0, *gfx_driver.CYCLES[state or self.state226], *range(4, 16)]
+        registers = [0, *gfx.CYCLES[state or self.state226], *range(4, 16)]
         return [dac[r] if r < 8 else dac[r + 8] for r in registers]
 
     def ppm(self, state=None):
