@@ -29,7 +29,7 @@ import time
 import tkinter
 from math import cos, pi, sin
 
-from indy500.sim import car_choice, effects, scene
+from indy500.sim import car_choice, effects, replay, scene
 from indy500.sim import barriers as b
 from indy500.sim.cars import RACE_PLACE
 from indy500.sim import controls as c
@@ -99,7 +99,7 @@ class Car:
     def __init__(self, image):
         self.start = image
         self.m, self.setup, self.session = None, Setup(), s.PRACTICE
-        self.stack = None
+        self.stack = self.replay = None
         self.model = None                           # the car, 348Ah; the one of the settings until K chooses
         self.random, self.laps = Random(), 10
         self.driver = self.layer = None            # the sound, once the program wants it
@@ -140,6 +140,7 @@ class Car:
             self.driver, self.layer = audio.new_driver_and_layer(m, self.driver)
         self.steps, self.flags = 0, 0
         self.stack = None                           # the stack segment of the game: the points of the effects
+        self.replay = None                          # the recording of the last 20 seconds
         self.error = self.result = None
         self.message, self.message_until = "", 0
 
@@ -155,12 +156,18 @@ class Car:
             if self.stack is None:
                 self.stack = w.Memory(bytearray(scene.stack_segment()))
             m.stack = self.stack                 # for the view of the cockpit
+            if self.replay is None:
+                self.replay = replay.new_buffer()
+                m[0x2C20] = 0x8000               # the segment of the recording (kept here)
+                replay.start(m, self.replay)
+            m.replay = self.replay
             effects.update(m, self.stack)        # C77C at the start of the step: the effects of the earlier hits move
             calls = world.world_step(m, keys, self.stack) + g.laps_and_pit(m)
             more, hits = field.field_step(m)
             calls += more
             for hit in hits:                     # sparks, debris and crashes: the effect of each hit (C8D1)
                 effects.effect(m, self.stack, *hit)
+            replay.record_frame(m, self.replay)  # 88E1: the cars of this frame in the recording of the replay
             effects.clear_flags(m)               # the drawing of the frame (C88D) marks the effects as seen
             car_sound.engine_and_nearby(m)
             if m[s.SESSION] == s.RACE:

@@ -159,7 +159,12 @@ def raise_level(m, level):
 
 def effect(m, stack, along, lateral, closing, other, colours, energy):
     """C8D1: the effect of a hit of that energy at that place."""
-    log_replay(m)
+    buffer = getattr(m, "replay", None)                  # the recording of the replay of a car that has one
+    if buffer is None:
+        log_replay(m)
+    else:
+        from indy500.sim import replay
+        replay.log_effect(m, buffer, along, lateral, closing, other, colours, energy)
     if energy < 0x96:
         sparks(m, stack, along, lateral)
         level = (energy >> 3) + 0x3C
