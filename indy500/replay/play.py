@@ -5,7 +5,8 @@ state of the tape (bit 0 pause, 1 one step, 2 forward fast, 3 backward), `2F4D` 
 `3085` the replay is over (the rolling line), `2F48` the next log entry and `2F4A` how many were played.
 """
 from indy500.gameplay import effects, recording
-from indy500.sim import replay_cars as cars
+from indy500.field.behaviour import distance_between
+from indy500.replay import cars as cars
 from indy500.sound import replay_sound
 
 FRAME, OLDEST, NEWEST = 0x2E8E, 0x2E90, 0x2E92
@@ -158,7 +159,7 @@ def play_effects(m, buffer, stack):
 
 def speed(m):
     """AFAE: the wheel word from the movement of the reference car along the lap since the last frame."""
-    value = cars.distance(m[PREVIOUS_ALONG], m[REFERENCE_ALONG])
+    value = distance_between(m[PREVIOUS_ALONG], m[REFERENCE_ALONG])
     m[WHEEL] = ((value & 0xFF) << 8 | (value & 0xFF)) & 0xFFFF
 
 
@@ -210,7 +211,7 @@ def keys(m, pressed, down=()):
 
 def step(m, buffer, stack, pressed=(), down=()):
     """A05C (the keys, A798, are the caller's: they set `2F4C`, `2F4E` and the view `2F4F`): the end of the tape, the frame, the cameras."""
-    from indy500.sim import replay_camera
+    from indy500.replay import camera as replay_camera
     if m.data[OVER]:
         return
     end_of_tape(m, stack)

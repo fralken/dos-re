@@ -15,7 +15,7 @@ from unicorn.x86_const import UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SP, UC_X8
 
 from indy500.engine import boot
 from indy500.gameplay import recording
-from indy500.sim import replay_cars as rc
+from indy500.replay import cars as rc
 from indy500.race import settings as s
 from indy500.core.gamefiles import read
 from indy500.core.memory import Memory

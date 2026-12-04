@@ -11,7 +11,7 @@ import sys
 from unicorn import UcError
 
 from indy500.gameplay import recording
-from indy500.sim import replay_cars as cars, replay_play as rp
+from indy500.replay import cars as cars, play as rp
 from indy500.core.memory import Memory
 from indy500.tests.machine import DATA_IMAGE, PRISTINE, machine
 from indy500.tests.test_replay_cars import SEGMENT, run

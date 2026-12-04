@@ -12,7 +12,7 @@ import sys
 from unicorn import UC_HOOK_CODE, UcError
 from unicorn.x86_const import UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SP, UC_X86_REG_SS
 
-from indy500.sim import scene
+from indy500.render3d import camera
 from indy500.core.memory import Memory
 from indy500.tests.machine import DATA, DATA_IMAGE, STACK, machine, patch_code
 
@@ -49,7 +49,7 @@ def main():
             sys.exit(f"case {case}: the original did not return")
         expected = bytes(machine.mem_read(DATA + 0x958C, 6))
         m[0x95F9], m[0x95FC], m[0x95C8], m[0x9592], m[0x9594] = 0, 0, 0xF, 0, 0
-        scene.camera_record(m)
+        camera.camera_record(m)
         got = bytes(m.data[0x958C:0x9592])
         if got != expected:
             sys.exit(f"case {case}: original {expected.hex()} rebuild {got.hex()}")

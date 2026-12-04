@@ -71,11 +71,12 @@ Personal study only: never publish code or data from the game.
   `indy500/race/`: the session (`settings`, `laps`, `session`, `car_choice`). `indy500/gameplay/`: the rules of the race (`rules`: the race director), `world` (the player's step), `effects` (sparks, debris and crashes), `recording` (the tape of the replay).
   `indy500/engine/`: the game without a screen or a sound: `game.py` (`Game`: the state of a session and `step`, the order of the original's loop) and `boot.py` (the state before the first session).
   `core/car_state.py` holds the addresses of the variables of the player's car that every part uses; `track/tables.py` the tables of the track.
-- Dependencies between the packages go one way (core, hardware, drivers; track, physics, race, field, gameplay; then what is still in `sim/`; then `app/`); `scripts/check_layers.py` checks it
+- Dependencies between the packages go one way (core, hardware, drivers; track, physics, race, field, gameplay; engine; render3d; replay; then `app/`); `scripts/check_layers.py` checks it
   (and `scripts/test_indy500.sh` runs it first). `scripts/test_indy500.sh [--quick]` runs all the comparison tests.
-- The reorganisation of `sim/` into more packages (drivers, track, physics, field, race, engine, sound, render3d, replay, frontends) is in progress: see the notes.
-- `indy500/sim/`: the rebuilt game logic, one module per group of routines. It imports
-  nothing from `live` or `tests`, and nothing that needs Unicorn or a window. (Being split into packages.)
+- `indy500/render3d/`: the 3D scene: `scene` (display lists and their object processors), `clip` and `edges` (the cutting of lines and polygons as the original does it), `camera`,
+  `car_sprites`, `views` (cockpit, high camera, sky), `common`, and the instruments of the cockpit (`gauges`, `status_bar`). `indy500/replay/`: the Instant Replay: `camera`, `cars`, `play`,
+  `screen`, `draw`. Nothing in these packages needs Unicorn or a window.
+- The packages above are the rebuilt game logic (the old `sim/` is gone); they import nothing from `live`, `tests` or `app`. Still to do: the programs `topview` and `game` (now both in `app/`).
 - `indy500/live/`: comparisons with the original running in Spice86 (MCP port 8081). They run
   with the system `python3` (no Unicorn): `python3 -m indy500.live.live_laps LOG.jsonl`.
   They never import from `tests`. `link.py` is the connection to Spice86 (and the images that

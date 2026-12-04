@@ -11,7 +11,9 @@ import random
 import struct
 import sys
 
-from indy500.sim import scene
+from indy500.render3d import common
+from indy500.render3d import camera
+from indy500.render3d import scene
 from indy500.core.memory import Memory
 from indy500.hardware.ega import Ega
 from indy500.tests.machine import DATA, DATA_IMAGE, STACK, STOP, finished, machine, patch_code
@@ -29,14 +31,14 @@ def main():
     seen = collections.Counter()
     for case in range(cases):
         state = Memory(bytearray(DATA_IMAGE))
-        state.data[scene.VIDEO_MODE] = 0x0D
+        state.data[camera.VIDEO_MODE] = 0x0D
         angle = lambda: rng.choice((rng.randrange(0x10000), rng.randrange(-5000, 5000) & 0xFFFF, 0))
-        scene.set_camera(state, rng.randrange(0x10000), rng.randrange(0x10000), rng.randrange(0x10000),
+        camera.set_camera(state, rng.randrange(0x10000), rng.randrange(0x10000), rng.randrange(0x10000),
                          angle(), angle(), angle())
         state[0xB330] = 0xB332
         address = rng.randrange(0x7000, 0xC000) & ~7
         coordinates = [rng.choice((rng.randrange(0x10000), (state[a] + rng.randrange(-3000, 3000)) & 0xFFFF))
-                       for a in scene.CAMERA]
+                       for a in common.CAMERA]
         for offset, value in zip((2, 4, 6), coordinates):
             stack[address + offset] = value
         stack[address] = 0                                                   # not in the cache yet

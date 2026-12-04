@@ -14,7 +14,10 @@ import sys
 from unicorn import UC_ARCH_X86, UC_HOOK_CODE, UC_MODE_16, Uc, UcError
 from unicorn.x86_const import UC_X86_REG_AX, UC_X86_REG_CS, UC_X86_REG_CX, UC_X86_REG_DS, UC_X86_REG_SI, UC_X86_REG_SP, UC_X86_REG_SS
 
-from indy500.sim import clip, scene
+from indy500.render3d import common
+from indy500.render3d.camera import set_camera
+from indy500.render3d import clip
+from indy500.render3d import scene
 from indy500.drivers import palette
 from indy500.drivers import gfx as g
 from indy500.core.memory import Memory
@@ -55,10 +58,10 @@ def main():
         g.initialise_memory(state)
         state[g.PAGE] = 0xA000
         angle = lambda: rng.choice((rng.randrange(0x10000), rng.randrange(-3000, 3000) & 0xFFFF, 0))
-        scene.set_camera(state, rng.randrange(0x10000), rng.randrange(0x10000), rng.randrange(0x10000), angle(), angle(), angle())
+        set_camera(state, rng.randrange(0x10000), rng.randrange(0x10000), rng.randrange(0x10000), angle(), angle(), angle())
         state[0xB330] = 0xB332
-        camera = [state[a] for a in scene.CAMERA]
-        rows = [[signed(state[a]) / 0x4000 for a in names] for names in (scene.MATRIX["depth"], scene.MATRIX["side"], scene.MATRIX["up"])]
+        camera = [state[a] for a in common.CAMERA]
+        rows = [[signed(state[a]) / 0x4000 for a in names] for names in (common.MATRIX["depth"], common.MATRIX["side"], common.MATRIX["up"])]
         for address in POINTS:
             kind = rng.random()
             if kind < 0.75:

@@ -7,7 +7,7 @@ which the polygon went out of the view on that side, fills the rows between with
 two tables of columns `[28]` and `[2A]`) and walks the part of the edge that is in view (78C9, a Bresenham line that writes one column a row).
 `[24]` and `[26]` are the first and the last row that was written.
 """
-from indy500.sim import clip
+from indy500.render3d import clip
 from indy500.core.fixed_math import signed
 
 LEFT_TABLE, RIGHT_TABLE, FIRST_ROW, LAST_ROW = 0x28, 0x2A, 0x24, 0x26

@@ -17,9 +17,10 @@ from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_BP, UC_X86_REG_BX, UC_X
                                UC_X86_REG_DS, UC_X86_REG_DX, UC_X86_REG_ES, UC_X86_REG_SI, UC_X86_REG_SP,
                                UC_X86_REG_SS)
 
+from indy500.render3d import car_sprites
+from indy500.render3d import camera
 from indy500.core import archive, gamefiles, shapes
 from indy500.track import plane
-from indy500.sim import scene
 from indy500.core.memory import Memory
 from indy500.hardware.ega import Ega
 from indy500.tests.machine import DATA, DATA_IMAGE, STACK, STOP, finished, machine, patch_code
@@ -60,7 +61,7 @@ def main():
     seen = collections.Counter()
     for case in range(cases):
         m = Memory(bytearray(DATA_IMAGE))
-        m.data[scene.VIDEO_MODE] = 0x0D
+        m.data[camera.VIDEO_MODE] = 0x0D
         m.data[0x957B] = 1
         m.data[0xA51E] = 0
         m[0x9990] = BLOB >> 4
@@ -69,7 +70,7 @@ def main():
         plane.track_to_plane(m, along, lateral)
         direction = m[plane.DIRECTION]
         heading = (direction + 0x8000 + rng.choice((0, rng.randrange(0x10000), rng.randrange(-0x600, 0x600)))) & 0xFFFF
-        scene.set_camera(m, m[plane.X], m[plane.Y], 0x1E, heading, rng.randrange(-60, 60) & 0xFFFF,
+        camera.set_camera(m, m[plane.X], m[plane.Y], 0x1E, heading, rng.randrange(-60, 60) & 0xFFFF,
                          rng.randrange(-60, 60) & 0xFFFF)
         m[0x9548] = heading
         car_along = (along + rng.randrange(-0x180, 0x180)) & 0xFFFF
@@ -98,8 +99,8 @@ def main():
         if not finished:
             sys.exit(f"case {case}: the original did not return")
         view = Memory(bytearray(m.data))
-        sprite = scene.car_sprite(view, near, (0, car, car_along, car_lateral, car_angle), mirrors=True)
-        if sprite is not None and not isinstance(sprite, scene.MirrorSprite):
+        sprite = car_sprites.car_sprite(view, near, (0, car, car_along, car_lateral, car_angle), mirrors=True)
+        if sprite is not None and not isinstance(sprite, car_sprites.MirrorSprite):
             seen['front car, not compared'] += 1
             continue
         if len(calls) == 0 and sprite is None:

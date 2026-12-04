@@ -6,12 +6,16 @@ driver, for the driving program.
 """
 import numpy as np
 
+from indy500.replay import draw
+from indy500.render3d import views
 from indy500.core import fixed_math
 from indy500.core import archive, gamefiles, shapes
 from indy500.drivers import palette
 from indy500.drivers import gfx
-from indy500.sim import scene, status_bar
-from indy500.sim import gauges, replay_screen
+from indy500.render3d import scene
+from indy500.render3d import status_bar
+from indy500.render3d import gauges
+from indy500.replay import screen as replay_screen
 from indy500.core.memory import Memory
 from indy500.hardware.ega import Ega
 
@@ -90,7 +94,7 @@ class Cockpit:
         gfx.initialise_memory(m)
         stack = getattr(m, "stack", None) or self.stack      # the stack segment of the car: its effects have their points in it
         view = scene.Scene(self.ega, m, stack)
-        scene.draw_cockpit(view, self.directory, self.code, stack.data)
+        views.draw_cockpit(view, self.directory, self.code, stack.data)
         self.needles(m)
         gfx.draw_tyres(self.ega, m, self.sprites, self.state, self.colour)
         gfx.draw_hood(self.ega, m)
@@ -104,7 +108,7 @@ class Cockpit:
         """Draw a frame of the Instant Replay (the scene with the camera and the cars of the tape)."""
         gfx.initialise_memory(m)
         view = scene.Scene(self.ega, m, stack or self.stack)
-        scene.draw_replay(view, self.directory, self.code, (stack or self.stack).data, prepared, self.far)
+        draw.draw_replay(view, self.directory, self.code, (stack or self.stack).data, prepared, self.far)
         replay_screen.draw_header(self.ega, m, self.code)
         gfx.blit_picture(self.ega, gfx.TV_BAND_OFFSET)      # entry 55h: the band of the TV view, as the replay shows it from its start (0C87)
         self.convert()

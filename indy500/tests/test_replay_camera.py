@@ -13,7 +13,7 @@ import sys
 from unicorn import UcError
 from unicorn.x86_const import UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SP, UC_X86_REG_SS
 
-from indy500.sim import replay_camera as rc
+from indy500.replay import camera as rc
 from indy500.core.memory import Memory
 from indy500.tests.machine import DATA, DATA_IMAGE, PRISTINE, STACK, STOP, finished, machine
 

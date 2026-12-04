@@ -31,7 +31,7 @@ from math import cos, pi, sin
 
 from indy500.core import car_state
 from indy500.race import car_choice
-from indy500.sim import replay_play
+from indy500.replay import play as replay_play
 from indy500.drivers import palette
 from indy500.physics import barriers as b
 from indy500.field.cars import RACE_PLACE

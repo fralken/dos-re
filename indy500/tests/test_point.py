@@ -14,9 +14,11 @@ import sys
 from unicorn import UC_ARCH_X86, UC_HOOK_CODE, UC_MODE_16, Uc, UcError
 from unicorn.x86_const import UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SI, UC_X86_REG_SP, UC_X86_REG_SS
 
+from indy500.render3d import common
+from indy500.render3d.camera import set_camera
 from indy500.drivers import gfx as g
 from indy500.drivers import palette
-from indy500.sim import scene
+from indy500.render3d import scene
 from indy500.core.memory import Memory
 from indy500.hardware.ega import Ega
 from indy500.core.fixed_math import signed
@@ -56,16 +58,16 @@ def main():
         g.initialise_memory(state)
         state[g.PAGE] = 0xA000
         angle = lambda: rng.choice((rng.randrange(0x10000), rng.randrange(-3000, 3000) & 0xFFFF, 0))
-        scene.set_camera(state, rng.randrange(0x10000), rng.randrange(0x10000), rng.randrange(0x10000), angle(), angle(), angle())
+        set_camera(state, rng.randrange(0x10000), rng.randrange(0x10000), rng.randrange(0x10000), angle(), angle(), angle())
         state[0xB330] = 0xB332
         address = rng.randrange(0x7000, 0xC000) & ~7
-        camera = [state[a] for a in scene.CAMERA]
+        camera = [state[a] for a in common.CAMERA]
         spread = rng.choice((100, 600, 3000))
         if rng.random() < 0.8:                           # a point in front of the camera: along the rows of the matrix
             depth = rng.randrange(8, 4000)
             across, above = rng.randrange(-depth, depth), rng.randrange(-depth // 2, depth // 2)
             rows = [[signed(state[a]) / 0x4000 for a in names] for names in
-                    (scene.MATRIX["depth"], scene.MATRIX["side"], scene.MATRIX["up"])]
+                    (common.MATRIX["depth"], common.MATRIX["side"], common.MATRIX["up"])]
             point = [camera[k] + depth * rows[0][k] + across * rows[1][k] + above * rows[2][k] / 2 for k in range(3)]
             for offset, value in zip((2, 4, 6), point):
                 stack[address + offset] = int(value) & 0xFFFF
@@ -75,7 +77,7 @@ def main():
         stack[address] = 0
         colour, size = rng.randrange(1, 16), rng.choice((0, 1, 2, 3, 0, 1, rng.randrange(0, 8)))
         parameter = rng.choice((rng.randrange(1, 40), rng.randrange(0x10000), 10))
-        for number, value in enumerate((scene.POINT, colour << 8 | size, address, parameter)):
+        for number, value in enumerate((common.POINT, colour << 8 | size, address, parameter)):
             state[OBJECT + 2 * number] = value
         planes = [rng.randbytes(0x10000) for _ in range(4)]
         for target in (ega, mine):
@@ -90,7 +92,7 @@ def main():
         machine.mem_write(STACK + 0xF000, struct.pack("<H", STOP))
         stopped.clear()
         try:
-            machine.emu_start(scene.POINT, 0, count=400000)
+            machine.emu_start(common.POINT, 0, count=400000)
         except UcError as error:
             sys.exit(f"case {case}: {error}")
         if not stopped:

@@ -15,7 +15,7 @@ from indy500.core import archive, gamefiles
 from indy500.drivers import palette
 from indy500.drivers import gfx as g
 from indy500.core.memory import Memory
-from indy500.sim import gauges
+from indy500.render3d import gauges
 from indy500.hardware.ega import Ega
 from indy500.tests.gfx import GFX_BASE, Driver
 from indy500.tests.machine import DATA

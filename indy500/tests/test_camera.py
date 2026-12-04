@@ -14,7 +14,7 @@ import sys
 from unicorn import UcError
 from unicorn.x86_const import UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SP, UC_X86_REG_SS
 
-from indy500.sim import scene
+from indy500.render3d import camera
 from indy500.core.memory import Memory
 from indy500.tests.machine import DATA, DATA_IMAGE, STACK, STOP, finished, machine, patch_code
 
@@ -31,7 +31,7 @@ def main():
         angles = [rng.choice((rng.randrange(0x10000), rng.randrange(-4000, 4000) & 0xFFFF, 0)) for _ in range(3)]
         mode = rng.choice((0x0D, 0x0D, 0x04))
         state = bytearray(DATA_IMAGE)
-        state[scene.VIDEO_MODE] = mode
+        state[camera.VIDEO_MODE] = mode
         state[0xB330:0xB332] = struct.pack("<H", 0xB332)             # the cache of points is empty
         machine.mem_write(DATA, bytes(state))
         # pushed in the order of 0D5E: x, y, z, heading, pitch, roll; then the return address
@@ -50,7 +50,7 @@ def main():
             sys.exit(f"case {case}: the original did not return")
         expected = bytes(machine.mem_read(DATA + 0x9922, 0x32))
         m = Memory(bytearray(state))
-        scene.set_camera(m, *arguments)
+        camera.set_camera(m, *arguments)
         got = bytes(m.data[0x9922:0x9922 + 0x32])
         if got != expected:
             words = lambda b: [struct.unpack_from("<h", b, i)[0] for i in range(0, len(b), 2)]

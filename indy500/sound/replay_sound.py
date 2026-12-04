@@ -7,7 +7,7 @@ camera (`2E88`), the pan that this gives (a division of what the car's motion ad
 the engine sound steps follow the average of that factor over the last 8 frames (a ring of 8 words).
 """
 from indy500.core.fixed_math import angle_of, signed
-from indy500.sim.replay_cars import distance
+from indy500.field.behaviour import distance_between as distance
 from indy500.physics.suspension import off_track
 
 ENTRY_PLACE, ENTRY_LATERAL, ENTRY_RECORD, ENTRY_OFFSET = 8, 0xA, 6, 4

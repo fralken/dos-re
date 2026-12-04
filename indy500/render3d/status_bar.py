@@ -200,7 +200,7 @@ def flag_state(m, shown):
 
 
 def draw_flag(ega, m, code, shown, page=0):
-    from indy500.sim import gauges
+    from indy500.render3d import gauges
     if shown == "blank":
         Text(ega, m, code, page).run(BLANK_FLAG)
     elif shown is not None:

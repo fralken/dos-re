@@ -13,7 +13,7 @@ from unicorn import UcError
 
 from indy500.engine import boot
 from indy500.gameplay import recording
-from indy500.sim import replay_cars as rc
+from indy500.replay import cars as rc
 from indy500.race import settings as s
 from indy500.sound import replay_sound as rs
 from indy500.core.gamefiles import read

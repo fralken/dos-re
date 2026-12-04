@@ -5,7 +5,7 @@ in a frame of the recording, +6 the car's record, +8 the place along, +0Ah the l
 of the recording, sorts the entries by them (A9B3, a quicksort: the order of equal places is what the algorithm gives) and links them in that order; A091
 finds the entry that the camera passes and AFBF makes, for the drawing, the list at `A31E` of the cars near it, as `visible_cars` of the scene does.
 """
-from indy500.core.fixed_math import signed
+from indy500.field.behaviour import distance_between as distance
 
 ENTRIES, ENTRY_BYTES, COUNT = 0x2CA6, 0x0E, 0x2E94
 SCRATCH = 0x2C22
@@ -30,18 +30,6 @@ def start(m):
         if car == PLAYER:
             break
     m[COUNT] = count
-
-
-def distance(a, b):
-    """B097: the signed distance between two places on the lap, halved, the short way round, doubled again as a 16-bit number."""
-    a, b = (a & 0xFFFF) >> 1, (b & 0xFFFF) >> 1
-    difference = (a - b) & 0xFFFF
-    sign = 0xFFFF if difference & 0x8000 else 0
-    value = ((difference ^ sign) - sign) & 0xFFFF
-    if signed(value) >= 0x26AC:
-        value = (value - 0x4D58) & 0xFFFF
-    value = ((value ^ sign) - sign) & 0xFFFF
-    return (value << 1) & 0xFFFF
 
 
 def sort(m, first, last, start):

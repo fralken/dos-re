@@ -7,9 +7,9 @@ and direction of the road, which 9F9C copies to `9540` for the scene.
 
 The reference car is the first entry of the cars of the replay (`2CA6`: along `2CAE`, lateral `2CB0`, direction `2CB2`).
 """
+from indy500.render3d.camera import product
 from indy500.core import fixed_math as f
 from indy500.track import plane, track
-from indy500.sim import scene
 from indy500.core.fixed_math import signed
 
 REFERENCE, TARGET_ALONG, TARGET_LATERAL, TARGET_DIRECTION = 0x2CAE, 0x2E9A, 0x2E9C, 0x2E9E
@@ -73,8 +73,8 @@ def finish(m):
         cosine, sine = f.cos_sin((m[TARGET_DIRECTION] - m[0x95CA]) & 0xFFFF)
         sine = (-sine) & 0xFFFF
         across, slope = m[0x95CE], m[0x95CC]
-        m[0x2E84] = (scene.product(across, cosine) + scene.product((-signed(slope)) & 0xFFFF, sine)) & 0xFFFF
-        m[0x2E82] = (scene.product(slope, cosine) + scene.product(across, sine)) & 0xFFFF
+        m[0x2E84] = (product(across, cosine) + product((-signed(slope)) & 0xFFFF, sine)) & 0xFFFF
+        m[0x2E82] = (product(slope, cosine) + product(across, sine)) & 0xFFFF
     m[0x2E80] = m[TARGET_DIRECTION]
     m[0x2E84] = (m[0x2E84] + m[OFFSET_PITCH]) & 0xFFFF
     m[0x2E82] = (m[0x2E82] + m[OFFSET_ROLL]) & 0xFFFF
