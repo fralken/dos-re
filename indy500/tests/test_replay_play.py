@@ -36,16 +36,23 @@ def main():
             buffer[entry] = rng.choice(frames + [0xFFFF])
         m[rp.PREVIOUS_ALONG], m[rp.REFERENCE_ALONG] = rng.randrange(0x10000), rng.randrange(0x10000)
         m[0xA8A4] = 0
-        for routine, label in ((0xA623, "move"), (0xA75E, "end"), (0xAFAE, "speed")):
+        pressed = {k for k in rp.KEYS if k not in ("p", "s", "ctrl", "lshift", "rshift") and rng.random() < 0.25}
+        down = {k for k in ("ctrl", "lshift", "rshift") if rng.random() < 0.4}
+        m.data[0x30AC] = rng.choice((5, 6))
+        m.data[0x2F4F] = rng.randrange(m.data[0x30AC])
+        for key, address in rp.KEYS.items():                  # the keyboard table in the code segment: 0xFF a key just pressed, 1 one that is down
+            machine.mem_write(address, bytes([0xFF if key in pressed else 1 if key in down else 0]))
+        for routine, label in ((0xA623, "move"), (0xA75E, "end"), (0xAFAE, "speed"), (0xA798, "keys")):
             try:
                 expected = run(routine, m, buffer)
             except (UcError, RuntimeError) as error:
                 sys.exit(f"case {case} {label}: {error}")
             got = w.Memory(bytearray(m.data))
-            {"move": lambda: rp.move(got, buffer), "end": lambda: rp.end_of_tape(got), "speed": lambda: rp.speed(got)}[label]()
+            {"move": lambda: rp.move(got, buffer), "end": lambda: rp.end_of_tape(got), "speed": lambda: rp.speed(got),
+             "keys": lambda: rp.keys(got, pressed, down)}[label]()
             if bytes(got.data) != expected:
                 where = [f"{i:04X}: {expected[i]:02X} != {got.data[i]:02X}" for i in range(0x10000) if expected[i] != got.data[i]]
-                sys.exit(f"case {case} {label} (state {m.data[rp.STATE]}): {where[:10]}")
+                sys.exit(f"case {case} {label} (state {m.data[rp.STATE]}, keys {sorted(pressed)} {sorted(down)}): {where[:10]}")
             seen[label] += 1
     print(f"{count} cases identical: {dict(seen)}")
 

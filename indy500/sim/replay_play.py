@@ -160,12 +160,61 @@ def speed(m):
     m[WHEEL] = ((value & 0xFF) << 8 | (value & 0xFF)) & 0xFFFF
 
 
-def step(m, buffer, stack):
+# The keys of A798 are bytes of the keyboard table of the code segment (cs:4C89 + the scan code): bit 7 is a new press (cleared when read), bit 0 a key that is down.
+KEYS = {"escape": 0x4C8A, "backspace": 0x4C97, "tab": 0x4C98, "p": 0x4CA2, "ctrl": 0x4CA6, "s": 0x4CA8, "lshift": 0x4CB3, "c": 0x4CB7,
+        "comma": 0x4CBC, "period": 0x4CBD, "rshift": 0x4CBF, "space": 0x4CC2, "up": 0x4CD1, "left": 0x4CD4, "right": 0x4CD6, "down": 0x4CD9}
+
+
+def change_view(m, step):
+    views = m.data[VIEWS]
+    m.data[0x2F4F] = (m.data[0x2F4F] + step) % views
+    m.data[0x9854] = 1
+
+
+def keys(m, pressed, down=()):
+    """A798: what the keys do. `pressed` are the keys pressed (or repeated) since the last frame, `down` the ones held (Ctrl, the Shifts). Space, Down, Tab: the next
+    view (Shift Tab, Backspace, Up: the previous one); Right or full stop: forward (a step if the tape is paused, else fast), Left or comma: backward; P: pause;
+    Escape or Ctrl-C: leave (`986F` bit 0 and the wheel word cleared). Ctrl-S (the tape saved to disk) is not rebuilt. Returns True if the replay is left."""
+    m.data[HELD] = 0
+    state = m.data[STATE]
+    shifted = bool({"lshift", "rshift"} & set(down))
+
+    def leave():
+        m.data[0x986F] |= 1
+        m[WHEEL] = 0
+        return True
+
+    if "p" in pressed:
+        m.data[STATE] = (state & ~1) | ((state & 1) ^ 1)                      # (and the message of 4F52/3811, the screen of the game)
+    elif "c" in pressed and "ctrl" in down:
+        return leave()
+    elif "s" in pressed and "ctrl" in down:
+        pass
+    elif "space" in pressed or "down" in pressed or ("tab" in pressed and not shifted):
+        change_view(m, 1)
+    elif "tab" in pressed:
+        change_view(m, -1)
+    elif "period" in pressed or "right" in pressed:
+        m.data[HELD] = 1
+        m.data[STATE] |= 2 if state & 1 else 4
+    elif "comma" in pressed or "left" in pressed:
+        m.data[STATE] |= 8 | (2 if state & 1 else 4)
+    elif "escape" in pressed:
+        return leave()
+    elif "backspace" in pressed or "up" in pressed:
+        change_view(m, -1)
+    return False
+
+
+def step(m, buffer, stack, pressed=(), down=()):
     """A05C (the keys, A798, are the caller's: they set `2F4C`, `2F4E` and the view `2F4F`): the end of the tape, the frame, the cameras."""
     from indy500.sim import replay_camera
     if m.data[OVER]:
         return
     end_of_tape(m, stack)
+    m.data[STATE] &= 1
+    if keys(m, pressed, down):
+        return True
     speed(m)
     m[PREVIOUS_ALONG] = m[REFERENCE_ALONG]
     cars.build(m, buffer)

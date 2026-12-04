@@ -304,6 +304,7 @@ class View:
         self.audio = audio.AudioOutput(car)
         self.cockpit, self.view_cockpit = None, False
         self.tape = None
+        self.tape_keys, self.tape_down = set(), set()
         self.timer_last, self.timer_owed = time.monotonic(), 0.0
         self.zoom = ZOOM
         if self.audio.available and not no_sound:
@@ -503,33 +504,26 @@ class View:
             self.cockpit = Cockpit()
         return self.cockpit.stack
 
+    REPLAY_KEYS = {"space": "space", "down": "down", "up": "up", "tab": "tab", "iso_left_tab": "tab", "backspace": "backspace", "p": "p",
+                   "left": "left", "right": "right", "comma": "comma", "period": "period", "escape": "escape", "i": "escape"}
+
     def replay_key(self, name):
-        """The keys of the replay: Space the view, Left/Right slow backwards/forward fast, P pause, Escape/I leave. True if used."""
-        m = self.tape[0]
-        views = m.data[replay_play.VIEWS]
-        if name == "space":
-            m.data[0x2F4F] = (m.data[0x2F4F] + 1) % views
-        elif name == "backspace":
-            m.data[0x2F4F] = (m.data[0x2F4F] - 1) % views
-        elif name == "p":
-            m.data[replay_play.STATE] ^= 1
-        elif name == "right":
-            m.data[replay_play.STATE] = (m.data[replay_play.STATE] & ~8) ^ 4
-        elif name == "left":
-            m.data[replay_play.STATE] = (m.data[replay_play.STATE] & ~4) ^ 8
-        elif name in ("escape", "i"):
-            self.tape = None
-        else:
-            return True
-        self.draw()
+        """The keys of the replay are the game's (A798, `replay_play.keys`): Space, Down, Tab the next view, Shift-Tab, Backspace, Up the previous,
+        Right/full stop forward fast (a step when paused), Left/comma backward, P pause, Escape (or I) leave. They reach the next frame of the tape."""
+        key = self.REPLAY_KEYS.get(name)
+        if key:
+            self.tape_keys.add(key)
+            if name == "iso_left_tab":
+                self.tape_down.add("lshift")
         return True
 
     def draw_replay(self):
         m, buffer, stack = self.tape
         if self.cockpit is None:
             self.cockpit = Cockpit()
-        replay_play.step(m, buffer, stack)
-        if m.data[replay_play.OVER]:
+        left = replay_play.step(m, buffer, stack, self.tape_keys, self.tape_down)
+        self.tape_keys, self.tape_down = set(), set()
+        if left or m.data[replay_play.OVER]:
             self.tape = None
             return self.draw()
         self.advance_timer()
@@ -539,7 +533,7 @@ class View:
                                 text=f"REPLAY · VIEW: {self.VIEW_NAMES[m.data[0x2F4F]]}")
         self.canvas.create_text(self.canvas.winfo_width() / 2, self.canvas.winfo_height() - 6, anchor="s", fill="white",
                                 font=("sans", 9), tags="panel",
-                                text="Space/Backspace view · Left/Right backwards/forward fast · P pause · I or Esc leave")
+                                text="Space/Tab view · Left/Right backwards/forward fast · P pause · I or Esc leave")
 
     def advance_timer(self):
         """The timer of the game ticks 60 times a second: the colours of the tyres turn with the speed of the wheel."""
