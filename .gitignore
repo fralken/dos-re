@@ -1,22 +1,14 @@
-# Downloaded tools
+# Downloaded or built tools
 /tools/
-# Games and copyrighted data: never commit
+# The original files of the programs under study: never commit
 /games/
-# Generated files
+# Working folders (scratch files, dumps, logs, captures, the benchmark): not part of the repository
+/work/
+/bench/
 /logs/
-/work/dumps/
-/work/ghidra/
-/work/logs/
-/work/run/
-/work/fuzz/
+# Local configuration of the assistant
+/.claude/
+# Python and compiler output
 __pycache__/
 *.o
 *.obj
-.claude/settings.local.json
-# Copies of game files and everything derived from them
-/work/indy500/
-
-
-# Working folders: scratch files, captures, dumps and the benchmark (nothing in them is part of the repository)
-/work/
-/bench/
