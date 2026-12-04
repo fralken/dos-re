@@ -29,8 +29,9 @@ Housekeeping: see the end of this file.
 
 ## Housekeeping
 Done: the sources are in packages by context (`core`, `hardware`, `drivers`, `track`, `physics`, `race`, `field`, `gameplay`, `engine`, `sound`, `render3d`, `replay`, `frontends`) and
-`scripts/check_layers.py` keeps their dependencies one way; `scripts/test_indy500.sh` runs all the tests; the notes are split by topic; the programs list their keys (key H).
+`scripts/check_layers.py` keeps their dependencies one way; `scripts/test_indy500.sh` runs all the tests; the notes are split by topic; the programs list their keys (key H); the comparison tools
+for the replay frames and the end of the tape are in `indy500/live/` (`replay_frames.py`, `replay_wipe.py`); `indy500/README.md` describes the packages; the build output of `bench/rebuild/` is ignored.
 
-To do: the tools that compare with the running game and are still in `work/indy500/` (the captures of the replay, of the end of the tape, the pixel comparison, the oracle that runs the
-original scene code in Unicorn) could move to `indy500/live/` once they do not depend on the files of one session; a short README in `indy500/`; the two files of `bench/rebuild/`
-(`rebuilt.exe`, `rebuilt.map`) are not tracked: decide whether to ignore them.
+To do: the other captures that are still in `work/indy500/` (the objects drawn in a frame, the calls of the driver, the oracle that runs the original scene code in Unicorn) are throw-away scripts of
+single investigations; move the ones that are needed again to `indy500/live/`. The `capture` commands of the two new tools were not run again after they moved (Spice86 was not running): the
+`state`, `pixels` and `check` commands were.

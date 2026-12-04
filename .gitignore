@@ -15,3 +15,7 @@ __pycache__/
 .claude/settings.local.json
 # Copies of game files and everything derived from them
 /work/indy500/
+
+# Build output of the benchmark rebuild
+/bench/rebuild/rebuilt.exe
+/bench/rebuild/rebuilt.map
