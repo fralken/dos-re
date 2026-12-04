@@ -29,7 +29,7 @@ import time
 import tkinter
 from math import cos, pi, sin
 
-from indy500.sim import car_choice, effects, replay, scene
+from indy500.sim import car_choice, effects, replay, replay_play, scene
 from indy500.sim import barriers as b
 from indy500.sim.cars import RACE_PLACE
 from indy500.sim import controls as c
@@ -303,6 +303,7 @@ class View:
         self.root.bind("<FocusOut>", lambda event: self.keys.clear())
         self.audio = audio.AudioOutput(car)
         self.cockpit, self.view_cockpit = None, False
+        self.tape = None
         self.timer_last, self.timer_owed = time.monotonic(), 0.0
         self.zoom = ZOOM
         if self.audio.available and not no_sound:
@@ -324,6 +325,8 @@ class View:
             self.root.after_cancel(self.releases.pop(name))
         if name in self.keys:                   # still held, even if a panel has opened
             return
+        if self.tape is not None and self.replay_key(name):
+            return
         if self.car.result and name in ("escape", "return", "kp_enter"):
             self.car.result = None
             self.draw()
@@ -334,6 +337,8 @@ class View:
             self.keys[name] = SCANCODES[name]
         elif name == "escape":
             self.quit()
+        elif name == "i":
+            self.toggle_replay()
         elif name == "v":
             self.view_cockpit = not self.view_cockpit
             self.canvas.itemconfigure("world", state="hidden" if self.view_cockpit else "normal")
@@ -471,6 +476,71 @@ class View:
                                              fill="#1b1b1b", outline="", tags="panel")
         self.canvas.tag_lower(shade, shown)
 
+    VIEW_NAMES = ("IN CAR", "BEHIND", "TRACK", "TV", "SKY", "LEADER")
+
+    def toggle_replay(self):
+        """I: the Instant Replay of the last seconds (the tape the car records); I again or Esc leaves it."""
+        if self.tape is not None:
+            self.tape = None
+            self.draw()
+            return
+        recording = self.car.replay
+        if recording is None or self.car.m[replay.FRAMES] < 3:
+            self.car.say("nothing recorded yet", 2)
+            return self.draw()
+        m = w.Memory(bytearray(self.car.m.data))
+        stack = w.Memory(bytearray((getattr(self.car.m, "stack", None) or self.cockpit_stack()).data))
+        self.tape = (m, w.Memory(bytearray(recording.data)), stack)
+        replay_play.start(m)
+        self.keys.clear()
+        self.view_cockpit = True
+        self.canvas.itemconfigure("world", state="hidden")
+        self.canvas.delete("cockpit")
+        self.draw()
+
+    def cockpit_stack(self):
+        if self.cockpit is None:
+            self.cockpit = Cockpit()
+        return self.cockpit.stack
+
+    def replay_key(self, name):
+        """The keys of the replay: Space the view, Left/Right slow backwards/forward fast, P pause, Escape/I leave. True if used."""
+        m = self.tape[0]
+        views = m.data[replay_play.VIEWS]
+        if name == "space":
+            m.data[0x2F4F] = (m.data[0x2F4F] + 1) % views
+        elif name == "backspace":
+            m.data[0x2F4F] = (m.data[0x2F4F] - 1) % views
+        elif name == "p":
+            m.data[replay_play.STATE] ^= 1
+        elif name == "right":
+            m.data[replay_play.STATE] = (m.data[replay_play.STATE] & ~8) ^ 4
+        elif name == "left":
+            m.data[replay_play.STATE] = (m.data[replay_play.STATE] & ~4) ^ 8
+        elif name in ("escape", "i"):
+            self.tape = None
+        else:
+            return True
+        self.draw()
+        return True
+
+    def draw_replay(self):
+        m, buffer, stack = self.tape
+        if self.cockpit is None:
+            self.cockpit = Cockpit()
+        replay_play.step(m, buffer, stack)
+        if m.data[replay_play.OVER]:
+            self.tape = None
+            return self.draw()
+        self.advance_timer()
+        self.cockpit.render_replay(m, stack)
+        self.show_cockpit()
+        self.canvas.create_text(12, 12, anchor="nw", fill="yellow", font=("sans", 14, "bold"), tags="panel",
+                                text=f"REPLAY · VIEW: {self.VIEW_NAMES[m.data[0x2F4F]]}")
+        self.canvas.create_text(self.canvas.winfo_width() / 2, self.canvas.winfo_height() - 6, anchor="s", fill="white",
+                                font=("sans", 9), tags="panel",
+                                text="Space/Backspace view · Left/Right backwards/forward fast · P pause · I or Esc leave")
+
     def advance_timer(self):
         """The timer of the game ticks 60 times a second: the colours of the tyres turn with the speed of the wheel."""
         now = time.monotonic()
@@ -516,6 +586,8 @@ class View:
         self.cockpit_state = state
 
     def draw(self):
+        if self.tape is not None:
+            return self.draw_replay()
         if self.view_cockpit:
             return self.draw_cockpit()
         canvas, m = self.canvas, self.car.m
@@ -565,7 +637,8 @@ class View:
             self.next_step = now
         stepped = False
         while now >= self.next_step:
-            self.car.step(set(self.keys.values()))
+            if self.tape is None:
+                self.car.step(set(self.keys.values()))
             self.next_step += 1 / STEPS_PER_SECOND
             stepped = True
         self.audio.pump(now)

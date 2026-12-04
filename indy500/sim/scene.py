@@ -919,9 +919,11 @@ def draw_replay(scene, directory, code, stack_bytes):
     dashboard of the view from the car are the caller's."""
     m = scene.m
     scene.replay = True
+    m[0x2E78], m[0x9584] = m[0x9584], 0                          # 9F9C: the camera record to the camera block, then AFBF
     for k in range(10):
         m[0x9540 + 2 * k] = m[0x2E78 + 2 * k]
-    m[0x9584] = m[0x2E78]
+    from indy500.sim import replay_cars
+    replay_cars.visible(m)
     m[0x9568], m.data[0x957C] = 2, 0
     m.data[0x957B] &= ~1
     scene.cache.clear()
@@ -930,5 +932,6 @@ def draw_replay(scene, directory, code, stack_bytes):
     set_camera(m, m[0x9542], m[0x9544], m[0x9546], m[0x9548], m[0x954A], m[0x954C])
     for backdrop in (0x6011, 0x5FED):
         scene.draw_object(backdrop)
+    draw_in_car(scene)
     draw_sections_and_cars(scene, directory, code, stack_bytes)
     scene.draw_effects()

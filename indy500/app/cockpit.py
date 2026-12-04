@@ -12,6 +12,7 @@ from indy500.sim import wall_response as w
 from indy500.sim.ega import Ega
 
 WIDTH, HEIGHT = 320, 200
+REPLAY_BAND = 148
 
 
 class Cockpit:
@@ -93,6 +94,18 @@ class Cockpit:
         status_bar.draw(self.ega, m, self.code)
         self.flag = status_bar.flag_state(m, self.flag)
         status_bar.draw_flag(self.ega, m, self.code, self.flag)
+        self.convert()
+
+    def render_replay(self, m, stack=None):
+        """Draw a frame of the Instant Replay (the scene with the camera and the cars of the tape)."""
+        gfx_driver.initialise_memory(m)
+        view = scene.Scene(self.ega, m, stack or self.stack)
+        scene.draw_replay(view, self.directory, self.code, (stack or self.stack).data)
+        for plane in self.ega.planes:                    # the dashboard is not part of the replay screen (its own layout, entry 55h, is still to do)
+            plane[REPLAY_BAND * 40:HEIGHT * 40] = bytes((HEIGHT - REPLAY_BAND) * 40)
+        self.convert()
+
+    def convert(self):
         rows = np.arange(HEIGHT)[:, None] * 40 + np.arange(WIDTH // 8)[None, :]
         self.index = np.zeros((HEIGHT, WIDTH), dtype=np.uint8)
         for number, plane in enumerate(self.ega.planes):
