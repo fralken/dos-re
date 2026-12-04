@@ -23,6 +23,14 @@ def _table(segment, offset, count, code):
     return struct.unpack_from(f"<{count}{code}", image, start)
 
 
+def stack_segment():
+    """The stack segment of the game (the points of the scene live there), from the executable."""
+    image = read("INDYU.EXE")
+    header = struct.unpack_from("<H", image, 8)[0] * 16
+    start = header + (STACK_SEGMENT - LOAD_SEGMENT) * 16
+    return image[start:start + 0x10000].ljust(0x10000, b"\0")
+
+
 COSINE = _table(DATA_SEGMENT, 0x0BE6, 1024, "h")        # amplitude 0x4000
 ARCTANGENT = _table(STACK_SEGMENT, 0x0400, 2049, "H")   # ratio 0..1 in 1/2048 steps
 

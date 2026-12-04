@@ -31,28 +31,22 @@ from math import cos, pi, sin
 
 from indy500.core import car_state
 from indy500.race import car_choice
-from indy500.sim import effects, replay, replay_play, scene
+from indy500.sim import replay_play
 from indy500.drivers import palette
 from indy500.physics import barriers as b
 from indy500.field.cars import RACE_PLACE
 from indy500.physics import controls as c
 from indy500.physics import engine as e
 from indy500.field import cars
-from indy500.field import field
 from indy500.race import laps as g
 from indy500.track import plane
-from indy500.gameplay import rules
 from indy500.field import special
-from indy500.sim import boot
-from indy500.sound import car_sound
-from indy500.core import gamefiles
+from indy500.engine.game import STEPS_PER_SECOND, Game, starting_state  # noqa: F401  (starting_state: used by the other programs)
 from indy500.app import audio
 from indy500.app.cockpit import Cockpit
 from indy500.drivers.adlib import AdlibDriver
-from random import Random
 from indy500.track import track as k
 from indy500.core.memory import Memory
-from indy500.sim import world
 from indy500.race import settings as s
 from indy500.app.drive_setup import Setup, bar_position, boost_level, tyre_lines
 from indy500.core.fixed_math import cos_sin, signed
@@ -61,7 +55,6 @@ from indy500.core.car_state import ALONG_LAP, LATERAL
 from indy500.track.track_limits import LAP_LENGTH
 
 BLOCK = 0x9580
-STEPS_PER_SECOND = 15
 MPH = 15 * 3600 / (128 * 6 * 5280)          # speed units to miles per hour
 EVENTS = {0x04: "speed hold off", 0x08: "speed hold on", 0x1C: "out of fuel",
           0x20: "engine failure", 0x24: "damage", 0x28: "the damaged car has stopped"}
@@ -78,13 +71,6 @@ CAR_NAMES = ("red", "blue", "yellow")      # the value of 348Ah: the dashboard a
 RACE_LENGTHS = (10, 30, 60, 200)            # laps, as in the game
 
 
-def starting_state(settings="DEFSET.1"):
-    """A data segment image with the car set up as a settings file of the game says, the car of that file and its engine."""
-    m = boot.initial_memory(gamefiles.read(settings))
-    car_choice.choose(m, car_choice.car_of_file(settings))
-    return bytes(m.data)
-
-
 def c_next():
     return cars.NEXT
 
@@ -99,56 +85,24 @@ def lap_time(m, text):
     return f"{digits[0]}:{digits[1:3]}.{digits[3:]}"
 
 
-class Car:
-    """The state of the car, and the messages and results to show."""
+class Car(Game):
+    """The game and what the program shows of it: the setup panel, the messages and results, the sound."""
 
     def __init__(self, image):
-        self.start = image
-        self.m, self.setup, self.session = None, Setup(), s.PRACTICE
-        self.stack = self.replay = None
-        self.model = None                           # the car, 348Ah; the one of the settings until K chooses
-        self.random, self.laps = Random(), 10
+        self.setup = Setup()
         self.driver = self.layer = None            # the sound, once the program wants it
-        self.reset()
+        self.message, self.message_until, self.result, self.flags = "", 0, None, 0
+        super().__init__(image, s.PRACTICE, 10)
 
-    def choose(self, model):
-        """The car of the garage: its default setup and engine (`sim/car_choice.py`), and the session starts again."""
-        self.start = starting_state(car_choice.CAR_FILES[model])
-        self.model = model
-        self.reset(fresh=True)
+    def carry_settings(self, old, new):
+        self.setup.carry(old, new)
 
-    def reset(self, on_straight=False, fresh=False):
-        """Start the current session again; on_straight starts a practice on the straight."""
-        if on_straight:
-            self.session = s.PRACTICE
-        old, self.m = (None if fresh else self.m), Memory(self.start)
-        m = self.m
-        if self.model is None:
-            self.model = min(m[0x348A], 2)
-        m.data[0x348A] = self.model
-        m[car_choice.PLAYER_LIVERY] = car_choice.LIVERY[self.model]            # the colour of the car in the views from outside (the replay)
-        if old is None:
-            m[g.BEST_SPEED] = 0
-            m.data[g.BEST_TEXT:g.BEST_TEXT + 5] = b"00000"
-        else:                                   # the game keeps these between sessions
-            self.setup.carry(old, m)
-            m[g.BEST_SPEED] = old[g.BEST_SPEED]
-            m.data[g.BEST_TEXT:g.BEST_TEXT + 5] = old.data[g.BEST_TEXT:g.BEST_TEXT + 5]
-        x, y = boot.start_session(m, self.session, self.laps, self.random.randrange(0x10000))
-        if on_straight:
-            x, y = -4000, 6722 + 450
-            m[car_state.HEADING] = m[car_state.VELOCITY_ANGLE] = 0
-            m[g.CROSSING] = 0                   # the first crossing only starts the timing
-            m[g.LAP_TIME] = 0
-            m.data[g.CURRENT_TEXT:g.CURRENT_TEXT + 5] = b"00000"
-        boot.place_car(m, x, y)
+    def session_started(self):
         self.setup.close_pit()
         if self.driver is not None:
-            self.driver, self.layer = audio.new_driver_and_layer(m, self.driver)
-        self.steps, self.flags = 0, 0
-        self.stack = None                           # the stack segment of the game: the points of the effects
-        self.replay = None                          # the recording of the last 20 seconds
-        self.error = self.result = None
+            self.driver, self.layer = audio.new_driver_and_layer(self.m, self.driver)
+        self.flags = 0
+        self.result = None
         self.message, self.message_until = "", 0
 
     def say(self, text, seconds=2):
@@ -156,33 +110,12 @@ class Car:
         self.message_until = self.steps + seconds * STEPS_PER_SECOND
 
     def step(self, keys):
-        if self.error:
-            return
+        calls = super().step(keys)
         m = self.m
-        try:
-            if self.stack is None:
-                self.stack = Memory(bytearray(scene.stack_segment()))
-            m.stack = self.stack                 # for the view of the cockpit
-            if self.replay is None:
-                self.replay = replay.new_buffer()
-                m[0x2C20] = 0x8000               # the segment of the recording (kept here)
-                replay.start(m, self.replay)
-            m.replay = self.replay
-            effects.update(m, self.stack)        # C77C at the start of the step: the effects of the earlier hits move
-            calls = world.world_step(m, keys, self.stack) + g.laps_and_pit(m)
-            more, hits = field.field_step(m)
-            calls += more
-            for hit in hits:                     # sparks, debris and crashes: the effect of each hit (C8D1)
-                effects.effect(m, self.stack, *hit)
-            replay.record_frame(m, self.replay)  # 88E1: the cars of this frame in the recording of the replay
-            effects.clear_flags(m)               # the drawing of the frame (C88D) marks the effects as seen
-            car_sound.engine_and_nearby(m)
-            if m[s.SESSION] == s.RACE:
-                calls += rules.director(m)
-        except (ZeroDivisionError, OverflowError, RuntimeError, special_error()) as problem:
-            self.error = f"the rebuild stopped ({problem}): press R"
+        if calls is None:
+            if self.error and not self.error.endswith("press R"):
+                self.error += ": press R"
             return
-        self.steps += 1
         for kind, number in calls:
             if kind == "event" and number in EVENTS:
                 self.say(EVENTS[number])
@@ -212,6 +145,7 @@ class Car:
                 self.say("YELLOW FLAG", 4)
             elif flags & 0x04:
                 self.say("LAST LAP", 4)
+
 
     def report(self):
         m = self.m
@@ -507,7 +441,7 @@ class View:
             self.draw()
             return
         recording = self.car.replay
-        if recording is None or self.car.m[replay.FRAMES] < 3:
+        if recording is None or self.car.m[recording.FRAMES] < 3:
             self.car.say("nothing recorded yet", 2)
             return self.draw()
         m = Memory(bytearray(self.car.m.data))

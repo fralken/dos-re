@@ -19,7 +19,7 @@ from indy500.physics import barriers as b
 from indy500.physics import controls as c
 from indy500.physics import engine as e
 from indy500.core.memory import Memory
-from indy500.sim import world
+from indy500.gameplay import world
 from indy500.core.car_state import ALONG_LAP, LATERAL
 from indy500.tests.generated import SOUND, generated_states, note_sound
 from indy500.tests.machine import DATA, STACK, events, machine

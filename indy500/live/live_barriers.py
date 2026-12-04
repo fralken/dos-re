@@ -15,7 +15,7 @@ from indy500.core import car_state
 from indy500.physics import barriers as b
 from indy500.physics import wall_response as w
 from indy500.core.memory import Memory
-from indy500.sim import world
+from indy500.gameplay import world
 from indy500.core.fixed_math import DATA_SEGMENT, _table
 from indy500.live.link import CS, call, set_breakpoints, stopped_at
 

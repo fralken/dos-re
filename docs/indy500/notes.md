@@ -721,7 +721,7 @@ and starts again at 2D01, with no bound on the repetitions.
   Only movement toward one side counts (velocity angle - segment direction in 0..7FFFh).
   On a contact: wall normal = segment direction - 4000h; the part of the movement past the
   contact point gives depth (plus 2) and shift along the wall.
-- `indy500/sim/world.py` joins the physics step, 2CCC-2D00 (event 28h for a damaged car below
+- `indy500/gameplay/world.py` joins the physics step, 2CCC-2D00 (event 28h for a damaged car below
   speed 100, previous position, impact cleared), the collisions, 2FB0 (a contact switches
   off the speed hold) and 4779: one whole step that feeds itself. Left out: C8D1 after a
   contact and the branch taken when byte 0272 is 1.
@@ -1566,7 +1566,7 @@ checked against the game's screens.
   for each picture it puts on the canvas (two for a wheel that goes backwards); the pictures of the three states are made when the scene is drawn and swapped at the
   rate of the timer. `test_gfx_colours.py`: 34h identical to the original in 300 cases. Confirmed by the user to look consistent with the speed.
 
-## The effects of a crash: creation (`sim/effects.py`)
+## The effects of a crash: creation (`gameplay/effects.py`)
 - C8D1 makes an effect for a hit from six words pushed by the caller: along the track, lateral place, two words of the closing velocity, the colours of the two
   cars (the livery bytes `[si+19h]`) and the energy. The callers: 2FB0-300E for the player's contact (`world.impact_effect`, the energy is `95F6`), and 978C, 97E5,
   9B3D (the wall and the contacts of the other cars: `field.field_step` already returned their arguments). 9D16 first logs the call in the replay buffer
@@ -1613,7 +1613,7 @@ checked against the game's screens.
 
 ## Instant Replay: state of the port
 
-- Recording (9D16, 9D63, 9CBF): `sim/replay.py`, tested (`test_replay_record`).
+- Recording (9D16, 9D63, 9CBF): `gameplay/recording.py`, tested (`test_replay_record`).
 - Cameras (ACBE and its six programs, AE61, B0B1): `sim/replay_camera.py`, identical to the original in 2000 random cases (`test_replay_camera`).
 - Cars of the replay (AA7E, A91A with the quicksort A9B3, AA15, A091, AFBF): `sim/replay_cars.py`, identical in 80 cases with whole races (`test_replay_cars`).
 - The frame step is 0000:A05C: A75E (end of tape), A798 (keys), AFAE, A91A, A623 (tape movement), ACBE, A091, A0DD; 9F9C copies the camera record 2E78 to 9540 and calls AFBF.

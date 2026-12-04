@@ -15,8 +15,9 @@ ALLOWED = {
     "field": ["core", "track", "physics", "race"],
     "gameplay": ["core", "track", "physics", "race", "field"],
     "sound": ["core", "drivers", "track", "physics", "race", "field", "gameplay", "sim"],
-    "sim": ["core", "hardware", "drivers", "sound", "track", "physics", "race", "field", "gameplay"],     # not yet split: engine, render3d, replay come out of it
-    "app": ["core", "hardware", "drivers", "sound", "track", "physics", "race", "field", "gameplay", "sim"],
+    "engine": ["core", "track", "physics", "race", "field", "gameplay", "sound"],
+    "sim": ["core", "hardware", "drivers", "sound", "track", "physics", "race", "field", "gameplay", "engine"],     # not yet split: engine, render3d, replay come out of it
+    "app": ["core", "hardware", "drivers", "sound", "track", "physics", "race", "field", "gameplay", "engine", "sim"],
     "tests": None, "live": None,                                                                  # may import everything
 }
 # (importing module, imported package): known violations to remove later, with the reason

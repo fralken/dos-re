@@ -163,8 +163,8 @@ def effect(m, stack, along, lateral, closing, other, colours, energy):
     if buffer is None:
         log_replay(m)
     else:
-        from indy500.sim import replay
-        replay.log_effect(m, buffer, along, lateral, closing, other, colours, energy)
+        from indy500.gameplay import recording
+        recording.log_effect(m, buffer, along, lateral, closing, other, colours, energy)
     perform(m, stack, along, lateral, closing, other, colours, energy)
 
 

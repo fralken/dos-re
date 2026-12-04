@@ -68,7 +68,8 @@ Personal study only: never publish code or data from the game.
 - `indy500/sound/`: the game's own sound routines: `layer.py` (the layer over the driver, C2E7-C640), `car_sound.py` (the engine sounds while driving), `replay_sound.py`.
 - `indy500/track/`: the geometry of the oval (`track`, `plane`, `track_limits`). `indy500/physics/`: the player's car (`physics` one step, `air`, `controls`, `engine`, `motion`,
   `suspension`, `tyre_forces`, `tyres`, `wheel_slip`, `wall_response`, `barriers`). `indy500/field/`: the other cars (`cars`, `behaviour`, `special`, `crash`, `field`, `start`, `player`: what a contact with a car does to the player's).
-  `indy500/race/`: the session (`settings`, `laps`, `session`, `car_choice`). `indy500/gameplay/`: the rules of the race (`rules`: the race director).
+  `indy500/race/`: the session (`settings`, `laps`, `session`, `car_choice`). `indy500/gameplay/`: the rules of the race (`rules`: the race director), `world` (the player's step), `effects` (sparks, debris and crashes), `recording` (the tape of the replay).
+  `indy500/engine/`: the game without a screen or a sound: `game.py` (`Game`: the state of a session and `step`, the order of the original's loop) and `boot.py` (the state before the first session).
   `core/car_state.py` holds the addresses of the variables of the player's car that every part uses; `track/tables.py` the tables of the track.
 - Dependencies between the packages go one way (core, hardware, drivers; track, physics, race, field, gameplay; then what is still in `sim/`; then `app/`); `scripts/check_layers.py` checks it
   (and `scripts/test_indy500.sh` runs it first). `scripts/test_indy500.sh [--quick]` runs all the comparison tests.

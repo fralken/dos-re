@@ -13,7 +13,7 @@ import sys
 from unicorn import UcError
 from unicorn.x86_const import UC_X86_REG_BP, UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SP, UC_X86_REG_SS
 
-from indy500.sim import replay
+from indy500.gameplay import recording
 from indy500.core.memory import Memory
 from indy500.tests.machine import DATA, DATA_IMAGE, PRISTINE, STACK, STOP, finished, machine
 
@@ -41,21 +41,21 @@ def main():
     seen = collections.Counter()
     for case in range(cases):
         m = Memory(bytearray(DATA_IMAGE))
-        buffer = replay.new_buffer()
+        buffer = recording.new_buffer()
         m[0x2C20] = SEGMENT
-        for car in range(replay.CARS):
+        for car in range(recording.CARS):
             for field in (6, 8, 10):
-                m[replay.FIRST_RECORD - 6 + 0x44 * car + field] = rng.randrange(0x10000)
-        m[replay.WRITE] = rng.choice((0, rng.randrange(0, replay.RING_END, 6), replay.RING_END - 4, replay.RING_END))
-        m[replay.FRAMES] = rng.choice((0, rng.randrange(0, 300), 299, 300))
-        m[replay.LOG_START] = rng.choice((replay.LOG_FIRST, rng.randrange(replay.LOG_FIRST, replay.LOG_LAST, 2)))
-        m[replay.LOG_WRITE] = rng.choice((replay.LOG_FIRST, rng.randrange(replay.LOG_FIRST, replay.LOG_LAST, 2), replay.LOG_LAST - 6))
-        for entry in range(replay.LOG_FIRST, replay.LOG_LAST, 14):             # log entries, some stamped with the next write place
-            buffer[entry] = rng.choice((0xFFFF, m[replay.WRITE], rng.randrange(0x10000), (m[replay.WRITE] + 198) & 0xFFFF))
-        m.data[replay.SESSION] = rng.choice((0, 1, 2, 2))
-        m[replay.LEADER] = rng.randrange(0x10000)
+                m[recording.FIRST_RECORD - 6 + 0x44 * car + field] = rng.randrange(0x10000)
+        m[recording.WRITE] = rng.choice((0, rng.randrange(0, recording.RING_END, 6), recording.RING_END - 4, recording.RING_END))
+        m[recording.FRAMES] = rng.choice((0, rng.randrange(0, 300), 299, 300))
+        m[recording.LOG_START] = rng.choice((recording.LOG_FIRST, rng.randrange(recording.LOG_FIRST, recording.LOG_LAST, 2)))
+        m[recording.LOG_WRITE] = rng.choice((recording.LOG_FIRST, rng.randrange(recording.LOG_FIRST, recording.LOG_LAST, 2), recording.LOG_LAST - 6))
+        for entry in range(recording.LOG_FIRST, recording.LOG_LAST, 14):             # log entries, some stamped with the next write place
+            buffer[entry] = rng.choice((0xFFFF, m[recording.WRITE], rng.randrange(0x10000), (m[recording.WRITE] + 198) & 0xFFFF))
+        m.data[recording.SESSION] = rng.choice((0, 1, 2, 2))
+        m[recording.LEADER] = rng.randrange(0x10000)
         pairs = rng.randrange(0, 5)
-        m[replay.FOLLOW] = 0x2F00
+        m[recording.FOLLOW] = 0x2F00
         for number in range(pairs):
             m[0x2F00 + 4 * number], m[0x2F02 + 4 * number] = rng.choice((1, 1, 2, 5)), rng.randrange(0x10000)
         m[0x2F00 + 4 * pairs] = 0
@@ -74,12 +74,12 @@ def main():
                 sys.exit(f"case {case}: the original did not return (log)")
         except UcError as error:
             sys.exit(f"case {case}: {error}")
-        replay.record_frame(m, buffer)
+        recording.record_frame(m, buffer)
         if bytes(m.data) != data1 or bytes(buffer.data) != segment1:
             where = [i for i in range(0x10000) if m.data[i] != data1[i]]
             where_buffer = [i for i in range(0x10000) if buffer.data[i] != segment1[i]]
             sys.exit(f"case {case}: record differs in the data at {[hex(i) for i in where[:6]]}, in the buffer at {[hex(i) for i in where_buffer[:6]]}")
-        replay.log_effect(m, buffer, args[0], args[1], args[2], args[3], args[4], args[5])
+        recording.log_effect(m, buffer, args[0], args[1], args[2], args[3], args[4], args[5])
         if bytes(m.data) != data2 or bytes(buffer.data) != segment2:
             where = [i for i in range(0x10000) if m.data[i] != data2[i]]
             where_buffer = [i for i in range(0x10000) if buffer.data[i] != segment2[i]]
@@ -87,15 +87,15 @@ def main():
         done, data3, segment3 = run(START, Memory(bytearray(data2)), Memory(bytearray(segment2)))
         if not done:
             sys.exit(f"case {case}: the original did not return (start)")
-        if m.data[replay.SESSION] == 2:                # the original clears the list through ES = 1483h, which here is not the data segment
-            data3 = data3[:replay.FOLLOW_AREA] + bytes(2 * replay.FOLLOW_WORDS) + data3[replay.FOLLOW_AREA + 2 * replay.FOLLOW_WORDS:]
-        replay.start(m, buffer)
+        if m.data[recording.SESSION] == 2:                # the original clears the list through ES = 1483h, which here is not the data segment
+            data3 = data3[:recording.FOLLOW_AREA] + bytes(2 * recording.FOLLOW_WORDS) + data3[recording.FOLLOW_AREA + 2 * recording.FOLLOW_WORDS:]
+        recording.start(m, buffer)
         if bytes(m.data) != data3 or bytes(buffer.data) != segment3:
             where = [i for i in range(0x10000) if m.data[i] != data3[i]]
             where_buffer = [i for i in range(0x10000) if buffer.data[i] != segment3[i]]
             sys.exit(f"case {case}: start differs in the data at {[hex(i) for i in where[:6]]}, in the buffer at {[hex(i) for i in where_buffer[:6]]}")
         seen["identical"] += 1
-        seen[f"session {m.data[replay.SESSION]}"] += 1
+        seen[f"session {m.data[recording.SESSION]}"] += 1
     print(f"{cases} cases: {dict(seen)}")
 
 

@@ -66,7 +66,7 @@ def world_step(m, keys, stack=None):
     hit = impact_effect(m)
     after_collisions(m)
     if stack is not None and hit is not None:
-        from indy500.sim import effects
+        from indy500.gameplay import effects
         effects.effect(m, stack, *hit)
     track_direction(m, m[ALONG_LAP], m[LATERAL])
     return calls + [("event", number) for number in events]

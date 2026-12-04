@@ -15,7 +15,7 @@ from unicorn.x86_const import UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SP, UC_X8
 
 from indy500.core import car_state
 from indy500.core.memory import Memory
-from indy500.sim import world
+from indy500.gameplay import world
 from indy500.tests.machine import DATA, DATA_IMAGE, PRISTINE, STACK, machine
 
 ENTRY, CALL, DONE = 0x2FB0, 0xC8D1, 0x3011

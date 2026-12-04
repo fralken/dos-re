@@ -4,16 +4,17 @@ State (data segment): `2E8E` the frame being shown (offset in the ring of the bu
 state of the tape (bit 0 pause, 1 one step, 2 forward fast, 3 backward), `2F4D` toggled by a step, `2F4E` a key was held, `3084` the tape reached an end,
 `3085` the replay is over (the rolling line), `2F48` the next log entry and `2F4A` how many were played.
 """
-from indy500.sim import effects, replay, replay_cars as cars
+from indy500.gameplay import effects, recording
+from indy500.sim import replay_cars as cars
 from indy500.sound import replay_sound
 
 FRAME, OLDEST, NEWEST = 0x2E8E, 0x2E90, 0x2E92
 STATE, TOGGLE, HELD, AT_END, OVER = 0x2F4C, 0x2F4D, 0x2F4E, 0x3084, 0x3085
 LOG_NEXT, LOG_PLAYED = 0x2F48, 0x2F4A
 SPEED, REFERENCE_ALONG, PREVIOUS_ALONG, WHEEL = None, 0x2CAE, 0x2EB6, 0x96FE
-STEP = replay.RECORD_BYTES
-LAST_FRAME = replay.RING_END
-LOG_FIRST, LOG_LAST, LOG_BYTES = replay.LOG_FIRST, replay.LOG_LAST, replay.LOG_BYTES
+STEP = recording.RECORD_BYTES
+LAST_FRAME = recording.RING_END
+LOG_FIRST, LOG_LAST, LOG_BYTES = recording.LOG_FIRST, recording.LOG_LAST, recording.LOG_BYTES
 VIEWS = 0x30AC
 
 
@@ -22,21 +23,21 @@ def start(m):
     m[0x9584] = 0
     m[0x2E8C] = m[0x95CA]
     m.data[0x9854] = 1
-    newest = (m[replay.WRITE] - STEP) & 0xFFFF
+    newest = (m[recording.WRITE] - STEP) & 0xFFFF
     if newest > LAST_FRAME:
         newest = LAST_FRAME
     m[NEWEST] = newest
-    m[OLDEST] = m[replay.WRITE] if m[replay.FRAMES] >= 0x12C else 0
+    m[OLDEST] = m[recording.WRITE] if m[recording.FRAMES] >= 0x12C else 0
     m[FRAME] = m[OLDEST]
-    m[LOG_NEXT] = m[replay.LOG_START]
+    m[LOG_NEXT] = m[recording.LOG_START]
     if m.data[0x356F] != 1:
         cars.start(m)
     views = 5
-    if m[replay.SESSION] == 2:
+    if m[recording.SESSION] == 2:
         views = 6
         for index in range(m[cars.COUNT]):
             entry = cars.ENTRIES + cars.ENTRY_BYTES * index
-            if m[entry + 6] == m[replay.CAMERA_CAR]:
+            if m[entry + 6] == m[recording.CAMERA_CAR]:
                 m[cars.LEADER_ENTRY] = entry
     m.data[VIEWS], m.data[OVER], m.data[0x3087] = views, 0, 1
     m.data[STATE] = 1 if m.data[0x986D] & 1 else 0
@@ -136,7 +137,7 @@ def end_of_tape(m, stack=None):
     if m.data[STATE] & 1 or m.data[STATE] & 8:
         return
     m.data[OVER] = 1
-    m[LOG_NEXT] = m[replay.LOG_START]
+    m[LOG_NEXT] = m[recording.LOG_START]
     m[LOG_PLAYED] = 0
     effects.reset(m)
 

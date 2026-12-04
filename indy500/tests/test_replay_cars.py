@@ -13,7 +13,9 @@ import sys
 from unicorn import UcError
 from unicorn.x86_const import UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SP, UC_X86_REG_SS
 
-from indy500.sim import boot, replay, replay_cars as rc
+from indy500.engine import boot
+from indy500.gameplay import recording
+from indy500.sim import replay_cars as rc
 from indy500.race import settings as s
 from indy500.core.gamefiles import read
 from indy500.core.memory import Memory
@@ -54,26 +56,26 @@ def main():
         else:                                                # a whole race: 33 cars in the list
             m = boot.initial_memory(read("DEFSET.1"))
             boot.start_session(m, s.RACE, 10, rng.randrange(0x10000))
-        buffer = replay.new_buffer()
+        buffer = recording.new_buffer()
         m[0x2C20] = SEGMENT
         try:
             compare("start", case, (rc.start(m), m)[1], run(0xAA7E, m, buffer))
-            frame = rng.randrange(0, replay.RING_END, replay.RECORD_BYTES)
+            frame = rng.randrange(0, recording.RING_END, recording.RECORD_BYTES)
             m[rc.FRAME] = frame
-            places = [rng.randrange(0x10000) for _ in range(replay.CARS)]                # (the entries use the first `count`)
+            places = [rng.randrange(0x10000) for _ in range(recording.CARS)]                # (the entries use the first `count`)
             if rng.random() < 0.4:
-                places = [rng.choice((0x1000, 0x1000, 0x2000, 0x5000)) for _ in range(replay.CARS)]
+                places = [rng.choice((0x1000, 0x1000, 0x2000, 0x5000)) for _ in range(recording.CARS)]
             if rng.random() < 0.3:
-                places = [rng.randrange(0x10) for _ in range(replay.CARS)]
+                places = [rng.randrange(0x10) for _ in range(recording.CARS)]
             near = rng.randrange(0x10000)                                 # the camera's place on the lap: the cars of most cases are around it
             if rng.random() < 0.7:
-                places = [(near + rng.randrange(-0x1800, 0x1800)) & 0xFFFF for _ in range(replay.CARS)]
+                places = [(near + rng.randrange(-0x1800, 0x1800)) & 0xFFFF for _ in range(recording.CARS)]
             for car in range(m[rc.COUNT]):
                 for field, value in enumerate((places[car], rng.randrange(0x10000), rng.randrange(0x10000))):
                     buffer[frame + 6 * car + 2 * field] = value
-            for entry in range(replay.LOG_FIRST, replay.LOG_LAST, 14):
+            for entry in range(recording.LOG_FIRST, recording.LOG_LAST, 14):
                 buffer[entry] = 0xFFFF
-            m[replay.LOG_START], m[replay.LOG_WRITE], m[0x2F48] = replay.LOG_FIRST, replay.LOG_FIRST, replay.LOG_FIRST
+            m[recording.LOG_START], m[recording.LOG_WRITE], m[0x2F48] = recording.LOG_FIRST, recording.LOG_FIRST, recording.LOG_FIRST
             expected = run(0xA91A, m, buffer)
             rc.build(m, buffer)
             compare("build", case, m, expected)

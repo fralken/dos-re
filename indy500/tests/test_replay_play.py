@@ -10,7 +10,8 @@ import sys
 
 from unicorn import UcError
 
-from indy500.sim import replay, replay_cars as cars, replay_play as rp
+from indy500.gameplay import recording
+from indy500.sim import replay_cars as cars, replay_play as rp
 from indy500.core.memory import Memory
 from indy500.tests.machine import DATA_IMAGE, PRISTINE, machine
 from indy500.tests.test_replay_cars import SEGMENT, run
@@ -23,7 +24,7 @@ def main():
     seen = collections.Counter()
     for case in range(count):
         m = Memory(bytearray(DATA_IMAGE))
-        buffer = replay.new_buffer()
+        buffer = recording.new_buffer()
         m[0x2C20] = SEGMENT
         frames = [rng.randrange(0, rp.LAST_FRAME + 1, rp.STEP) for _ in range(4)]
         oldest, newest = rng.choice(frames), rng.choice(frames)
@@ -31,8 +32,8 @@ def main():
         m.data[rp.STATE] = rng.choice((0, 0, 1, 2, 4, 8, 3, 5, 9, 12))
         m.data[rp.TOGGLE], m.data[rp.HELD] = rng.randrange(2), rng.randrange(2)
         m.data[0x3087] = rng.randrange(2)
-        m[rp.LOG_NEXT] = m[replay.LOG_START] = rng.randrange(replay.LOG_FIRST, replay.LOG_LAST - 14, 14)
-        for entry in range(replay.LOG_FIRST, replay.LOG_LAST, replay.LOG_BYTES):
+        m[rp.LOG_NEXT] = m[recording.LOG_START] = rng.randrange(recording.LOG_FIRST, recording.LOG_LAST - 14, 14)
+        for entry in range(recording.LOG_FIRST, recording.LOG_LAST, recording.LOG_BYTES):
             buffer[entry] = rng.choice(frames + [0xFFFF])
         m[rp.PREVIOUS_ALONG], m[rp.REFERENCE_ALONG] = rng.randrange(0x10000), rng.randrange(0x10000)
         m[0xA8A4] = 0

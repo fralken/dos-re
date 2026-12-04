@@ -11,7 +11,9 @@ import sys
 
 from unicorn import UcError
 
-from indy500.sim import boot, replay, replay_cars as rc
+from indy500.engine import boot
+from indy500.gameplay import recording
+from indy500.sim import replay_cars as rc
 from indy500.race import settings as s
 from indy500.sound import replay_sound as rs
 from indy500.core.gamefiles import read
@@ -25,12 +27,12 @@ def main():
     for case in range(cases):
         m = boot.initial_memory(read("DEFSET.1"))
         boot.start_session(m, s.RACE, 10, rng.randrange(0x10000))
-        buffer = replay.new_buffer()
+        buffer = recording.new_buffer()
         m[0x2C20] = SEGMENT
         rc.start(m)
         count = m[rc.COUNT]
         near = rng.randrange(0x10000)
-        frame = rng.randrange(0, replay.RING_END, replay.RECORD_BYTES)
+        frame = rng.randrange(0, recording.RING_END, recording.RECORD_BYTES)
         m[rc.FRAME] = frame
         for car in range(count):
             entry = rc.ENTRIES + rc.ENTRY_BYTES * car
@@ -45,7 +47,7 @@ def main():
         m[rc.NEAREST], m[rc.REFERENCE_ENTRY] = rng.choice(entries), rng.choice(entries)
         # (the list is circular in the order of the places: build it as the original does)
         rc.build(m, buffer)
-        frame = (frame + replay.RECORD_BYTES) % (replay.RING_END + replay.RECORD_BYTES)         # A623 has moved to the next frame of the tape
+        frame = (frame + recording.RECORD_BYTES) % (recording.RING_END + recording.RECORD_BYTES)         # A623 has moved to the next frame of the tape
         m[rc.FRAME] = frame
         for entry in entries:                                         # its places: most cars have moved a little
             for field, value in enumerate((m[entry + 8] + (rng.randrange(1, 0x40) if rng.random() < 0.8 else 0),

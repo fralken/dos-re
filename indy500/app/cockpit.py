@@ -6,6 +6,7 @@ driver, for the driving program.
 """
 import numpy as np
 
+from indy500.core import fixed_math
 from indy500.core import archive, gamefiles, shapes
 from indy500.drivers import palette
 from indy500.drivers import gfx
@@ -33,7 +34,7 @@ class Cockpit:
         self.directory = shapes.near_directory()
         self.far = shapes.far_records()
         self.code = palette.segment()
-        self.stack = Memory(bytearray(scene.stack_segment()))
+        self.stack = Memory(bytearray(fixed_math.stack_segment()))
         self.dac = palette.load()[1][2]
         self.state226, self.pending, self.backwards = 2, 0, False
         self.index = np.zeros((HEIGHT, WIDTH), dtype=np.uint8)

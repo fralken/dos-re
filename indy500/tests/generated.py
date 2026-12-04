@@ -7,13 +7,13 @@ from does not matter, only that the two agree on them.
 """
 import random
 
-from indy500.sim import boot
+from indy500.engine import boot
 from indy500.race import car_choice, laps
 from indy500.field import special
 from indy500.race import settings as s
 from indy500.field.field import field_step
 from indy500.core.gamefiles import read
-from indy500.sim.world import world_step
+from indy500.gameplay.world import world_step
 from indy500.tests.machine import events
 
 SOUND = 0x3B89                                  # the routine that opens a panel

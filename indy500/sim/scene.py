@@ -11,7 +11,6 @@ about a pixel at the edges (measured in tests/frame_compare).
 import struct
 
 from indy500.sim import clip, edges
-from indy500.core import gamefiles
 from indy500.drivers import gfx as g
 from indy500.track import plane
 from indy500.field.behaviour import distance
@@ -871,15 +870,6 @@ def draw_sections_and_cars(scene, directory, code, stack_bytes):
 
 
 # --- the camera of the player's car and the frame of the cockpit view -------------------------------------------
-STACK_SEGMENT, LOAD_SEGMENT = 0x25A5, 0x17D
-
-
-def stack_segment():
-    """The stack segment of the game (the points of the scene live there), from the executable."""
-    image = gamefiles.read("INDYU.EXE")
-    header = struct.unpack_from("<H", image, 8)[0] * 16
-    start = header + (STACK_SEGMENT - LOAD_SEGMENT) * 16
-    return image[start:start + 0x10000].ljust(0x10000, b"\0")
 
 
 def camera_record(m):
