@@ -1,0 +1,175 @@
+"""The playback of the Instant Replay (original 0000:9EAD, A05C and the routines it calls: A623 with A6EE and A731, A75E, A96A, AFAE).
+
+State (data segment): `2E8E` the frame being shown (offset in the ring of the buffer `[2C20]`), `2E90` the oldest frame, `2E92` the newest, `2F4C` the
+state of the tape (bit 0 pause, 1 one step, 2 forward fast, 3 backward), `2F4D` toggled by a step, `2F4E` a key was held, `3084` the tape reached an end,
+`3085` the replay is over (the rolling line), `2F48` the next log entry and `2F4A` how many were played.
+"""
+from indy500.sim import effects, replay, replay_cars as cars
+
+FRAME, OLDEST, NEWEST = 0x2E8E, 0x2E90, 0x2E92
+STATE, TOGGLE, HELD, AT_END, OVER = 0x2F4C, 0x2F4D, 0x2F4E, 0x3084, 0x3085
+LOG_NEXT, LOG_PLAYED = 0x2F48, 0x2F4A
+SPEED, REFERENCE_ALONG, PREVIOUS_ALONG, WHEEL = None, 0x2CAE, 0x2EB6, 0x96FE
+STEP = replay.RECORD_BYTES
+LAST_FRAME = replay.RING_END
+LOG_FIRST, LOG_LAST, LOG_BYTES = replay.LOG_FIRST, replay.LOG_LAST, replay.LOG_BYTES
+VIEWS = 0x30AC
+
+
+def start(m):
+    """9EAD (without the driver calls and the short tape): the first and the last frame of the tape and the first view."""
+    m[0x9584] = 0
+    m[0x2E8C] = m[0x95CA]
+    m.data[0x9854] = 1
+    newest = (m[replay.WRITE] - STEP) & 0xFFFF
+    if newest > LAST_FRAME:
+        newest = LAST_FRAME
+    m[NEWEST] = newest
+    m[OLDEST] = m[replay.WRITE] if m[replay.FRAMES] >= 0x12C else 0
+    m[FRAME] = m[OLDEST]
+    m[LOG_NEXT] = m[replay.LOG_START]
+    if m.data[0x356F] != 1:
+        cars.start(m)
+    views = 5
+    if m[replay.SESSION] == 2:
+        views = 6
+        for index in range(m[cars.COUNT]):
+            entry = cars.ENTRIES + cars.ENTRY_BYTES * index
+            if m[entry + 6] == m[replay.CAMERA_CAR]:
+                m[cars.LEADER_ENTRY] = entry
+    m.data[VIEWS], m.data[OVER], m.data[0x3087] = views, 0, 1
+    m.data[STATE] = 1 if m.data[0x986D] & 1 else 0
+    m.data[TOGGLE], m.data[0x2F4F] = 1, 0
+    m[0x2F50], m[0x2F52] = 0x12C0, 0x46
+    m[LOG_PLAYED], m[0x2EAA] = 0, 0
+
+
+def skip_logged(m, buffer, frame, stack=None):
+    """A6EE: going forward fast, the log entries of the frame that is left behind are passed over; then the effects are moved (C77C)."""
+    if m.data[STATE] & 4:
+        before = (frame - STEP) & 0xFFFF                      # (the original compares with 0 and never takes the wrap)
+        position = m[LOG_NEXT]
+        while buffer[position] == before:
+            position = (position + LOG_BYTES) & 0xFFFF
+            if position > LOG_LAST:
+                position = LOG_FIRST
+            m[LOG_NEXT] = position
+    if stack is not None:
+        effects.update(m, stack)
+
+
+def rewind_logged(m, buffer, frame):
+    """A731: going backward, the log entries of the frame that is left are taken back."""
+    position = m[LOG_NEXT]
+    while True:
+        position -= LOG_BYTES
+        if position < LOG_FIRST:
+            position = LOG_LAST
+        if buffer[position] != frame:
+            break
+        m[LOG_NEXT] = position
+
+
+def move(m, buffer, stack=None):
+    """A623: one frame of the tape forward, back or still, by the state `2F4C`."""
+    state = m.data[STATE]
+    m.data[AT_END] = 0
+    count, still = 1, False
+    if state & 2:
+        m.data[AT_END] = 1
+        count = m.data[TOGGLE] ^ 1
+        m.data[TOGGLE] = count
+        still = count == 0
+    else:
+        if state & 4:
+            m.data[AT_END] = 1
+            count = 4
+        still = bool(state & 1)
+    frame = m[FRAME]
+    if still:
+        m[WHEEL] = 0
+        m.data[AT_END] = 1
+    elif state & 8:                                            # backward
+        m.data[AT_END] = 1
+        if frame != m[OLDEST]:
+            while True:
+                rewind_logged(m, buffer, frame)
+                frame = (frame - STEP) & 0xFFFF
+                if frame > LAST_FRAME:
+                    frame = LAST_FRAME
+                if frame == m[OLDEST]:
+                    break
+                count -= 1
+                if count == 0:
+                    break
+    elif frame == m[NEWEST]:                                   # forward, at the newest frame
+        m.data[AT_END] = 1
+        if m.data[HELD] != 1:
+            frame = m[OLDEST]
+    else:
+        while True:
+            frame += STEP
+            if frame > LAST_FRAME:
+                frame = 0
+            skip_logged(m, buffer, frame, stack)
+            if frame == m[NEWEST]:
+                m.data[AT_END] = 1
+                if m.data[HELD] != 1:
+                    frame = m[OLDEST]
+                break
+            count -= 1
+            if count == 0:
+                break
+    if frame == m[OLDEST]:
+        m.data[AT_END] = 1
+    m[FRAME] = frame
+
+
+def end_of_tape(m, stack=None):
+    """A75E: at the oldest frame the first time the replay ends; the effects are cleared (C765)."""
+    if m[FRAME] != m[OLDEST]:
+        return
+    if m.data[0x3087] == 1:
+        m.data[0x3087] = 0
+        return
+    if m.data[STATE] & 1 or m.data[STATE] & 8:
+        return
+    m.data[OVER] = 1
+    m[LOG_NEXT] = m[replay.LOG_START]
+    m[LOG_PLAYED] = 0
+    effects.reset(m)
+
+
+def play_effects(m, buffer, stack):
+    """A96A: the effects logged for the frame shown, from the entry `2F48` on."""
+    position = m[LOG_NEXT]
+    frame = m[FRAME]
+    while buffer[position] == frame:
+        energy, colours, other, closing, lateral, along = (buffer[position + 2 * k] for k in range(1, 7))
+        effects.perform(m, stack, along, lateral, closing, other, colours, energy)
+        m[LOG_PLAYED] += 1
+        position += LOG_BYTES
+        if position > LOG_LAST:
+            position = LOG_FIRST
+        m[LOG_NEXT] = position
+
+
+def speed(m):
+    """AFAE: the wheel word from the movement of the reference car along the lap since the last frame."""
+    value = cars.distance(m[PREVIOUS_ALONG], m[REFERENCE_ALONG])
+    m[WHEEL] = ((value & 0xFF) << 8 | (value & 0xFF)) & 0xFFFF
+
+
+def step(m, buffer, stack):
+    """A05C (the keys, A798, are the caller's: they set `2F4C`, `2F4E` and the view `2F4F`): the end of the tape, the frame, the cameras."""
+    from indy500.sim import replay_camera
+    if m.data[OVER]:
+        return
+    end_of_tape(m, stack)
+    speed(m)
+    m[PREVIOUS_ALONG] = m[REFERENCE_ALONG]
+    cars.build(m, buffer)
+    play_effects(m, buffer, stack)
+    move(m, buffer, stack)
+    replay_camera.camera(m)
+    cars.nearest(m)

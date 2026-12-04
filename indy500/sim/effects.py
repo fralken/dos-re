@@ -165,6 +165,11 @@ def effect(m, stack, along, lateral, closing, other, colours, energy):
     else:
         from indy500.sim import replay
         replay.log_effect(m, buffer, along, lateral, closing, other, colours, energy)
+    perform(m, stack, along, lateral, closing, other, colours, energy)
+
+
+def perform(m, stack, along, lateral, closing, other, colours, energy):
+    """C8D6: the effect itself, without the record in the log (the replay plays the log back through here)."""
     if energy < 0x96:
         sparks(m, stack, along, lateral)
         level = (energy >> 3) + 0x3C
@@ -268,3 +273,10 @@ def clear_flags(m):
         slot = POOL + SLOT_BYTES * index
         if m[slot]:
             m[slot] &= 0x7FFF
+
+
+def reset(m):
+    """C765: no effect at all."""
+    m[COUNT] = 0
+    for index in range(SLOTS):
+        m[POOL + SLOT_BYTES * index] = 0
