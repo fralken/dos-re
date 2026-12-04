@@ -23,7 +23,7 @@ from indy500.tests import ega_unicorn
 from indy500.tests.machine import DATA, DATA_IMAGE, PRISTINE, STACK, STOP, segment_image
 
 DRIVER, ENTRY, LIST = 0xCDF0, 0x6AFF, 0x7000
-SCRATCH = {0x223, 0x224, 0x225, 0x9960, 0x9961, 0x9980, 0x9981, *range(0xB330, 0xB3F0)}
+SCRATCH = {0x223, 0x224, 0x225, 0x9960, 0x9961, 0x9980, 0x9981, *range(0xB330, 0xB600)}
 POINTS = (0x7100, 0x7108)
 
 
@@ -73,6 +73,24 @@ def main():
         for number, address in enumerate(POINTS):
             state[LIST + 2 * number] = address
         colour = rng.randrange(1, 16)
+        polyline = rng.random() < 0.5                          # a polyline of 6912/69E7 (n + 1 points) or one segment of 6AFF
+        translate = rng.random() < 0.7
+        entry = ENTRY
+        if polyline:
+            count = rng.randrange(1, 5)
+            for index in range(count + 1):
+                address = 0x7100 + 8 * index
+                if index >= 2:
+                    for offset, value in zip((2, 4, 6), [stack[POINTS[index % 2] + o] ^ (rng.randrange(0x400) if rng.random() < 0.5 else 0) for o in (2, 4, 6)]):
+                        stack[address + offset] = value & 0xFFFF
+                    stack[address] = 0
+                else:
+                    address = POINTS[index]
+            addresses = [POINTS[0], POINTS[1]] + [0x7100 + 8 * index for index in range(2, count + 1)]
+            state[LIST], state[LIST + 2] = colour << 8 | 1, count
+            for number, address in enumerate(addresses):
+                state[LIST + 4 + 2 * number] = address
+            entry = 0x6912 if translate else 0x69E7
         planes = [rng.randbytes(0x10000) for _ in range(4)]
         for target in (ega, mine):
             for plane, data in zip(target.planes, planes):
@@ -86,16 +104,27 @@ def main():
         machine.mem_write(STACK + 0xF000, struct.pack("<H", STOP))
         stopped.clear()
         try:
-            machine.emu_start(ENTRY, 0, count=400000)
-        except UcError as error:
+            machine.emu_start(entry, 0, count=400000)
+        except UcError as error:                              # the divide error of the original on a degenerate cut: the rebuild must fail too
+            try:
+                records = [clip.transform(state, stack[a + 2], stack[a + 4], stack[a + 6], translate) for a in (addresses if polyline else POINTS)]
+                (clip.polyline(state, g, mine, records) if polyline else clip.segment(state, g, mine, *records))
+            except ZeroDivisionError:
+                seen["both fail"] += 1
+                continue
             sys.exit(f"case {case}: {error}")
         if not stopped:
             sys.exit(f"case {case}: the original did not return")
         expected = bytes(machine.mem_read(DATA, 0x10000))
         view = scene.Scene(mine, state, stack)
         g.set_colour(mine, colour << 8)
-        first, second = (clip.transform(state, stack[a + 2], stack[a + 4], stack[a + 6]) for a in POINTS)
-        clip.segment(state, g, mine, first, second)
+        if polyline:
+            records = [clip.transform(state, stack[a + 2], stack[a + 4], stack[a + 6], translate) for a in addresses]
+            first, second = records[0], records[-1]
+            clip.polyline(state, g, mine, records)
+        else:
+            first, second = (clip.transform(state, stack[a + 2], stack[a + 4], stack[a + 6]) for a in POINTS)
+            clip.segment(state, g, mine, first, second)
         different = [i for i in range(0x10000) if expected[i] != state.data[i] and i not in SCRATCH]
         if different:
             sys.exit(f"case {case}: data differs at {[(hex(i), expected[i], state.data[i]) for i in different[:8]]} ({first}, {second})")
@@ -105,7 +134,7 @@ def main():
                 sys.exit(f"case {case}: plane {number} differs at {[hex(i) for i in where[:8]]} ({first}, {second})")
         drawn = any(ega.planes[p] != planes[p] for p in range(4))
         kind = "both in view" if not (first.outcode or second.outcode) else "cut" if not (first.outcode & second.outcode) else "out"
-        seen[kind + (", drawn" if drawn else ", nothing")] += 1
+        seen[("polyline " if polyline else "") + kind + (", drawn" if drawn else ", nothing")] += 1
     print(f"{cases} cases identical: {dict(sorted(seen.items()))}")
 
 

@@ -245,3 +245,33 @@ def segment(m, g, ega, first, second):
     other = cut(m, second, new)
     if other is not None:
         line(other)
+
+
+def polyline(m, g, ega, records):
+    """6912 and 69E7 for one polyline of records: the pen goes on from point to point, so a line is only moved to when an end was out of view. A
+    point out of view is cut toward the one before (or the one after) it; two points that are both out of view are cut at the planes, if the line
+    crosses the view at all."""
+    def move(record):
+        g.move_to(m, record.row, record.column)
+
+    def line(record):
+        g.line_to(ega, m, record.row, record.column)
+
+    previous = records[0]
+    if not previous.outcode:
+        move(previous)
+    for current in records[1:]:
+        if not previous.outcode:
+            if not current.outcode:
+                line(current)
+            else:
+                line(cut(m, current, previous))
+        elif not current.outcode:
+            move(cut(m, previous, current))
+            line(current)
+        elif not current.outcode & previous.outcode:
+            new = cut(m, current, previous)
+            if new is not None:
+                move(new)
+                line(cut(m, previous, new))
+        previous = current

@@ -137,8 +137,14 @@ class Scene:
             n = m[pointer]
             addresses = [m[pointer + 2 + 2 * k] for k in range(n + 1)]
             pointer += 2 + 2 * (n + 1)
-            for first, second in zip(addresses, addresses[1:]):
-                self.segment(first, second, translate)
+            self.polyline(addresses, translate)
+
+    def polyline(self, addresses, translate=True):
+        """6912/69E7 for one polyline: the pen goes on from point to point (`sim/clip.py`)."""
+        try:
+            clip.polyline(self.m, g, self.ega, [self.record(address, translate) for address in addresses])
+        except ZeroDivisionError:                       # (see `paint`)
+            return
 
     def dashes(self, pointer):
         """6ABC: a window on a long array of lines (the dashes of the road): the part around the section."""
@@ -165,8 +171,7 @@ class Scene:
             n = m[low]
             addresses = [m[low + 2 + 2 * k] for k in range(n + 1)]
             low += 2 + 2 * (n + 1)
-            for first_point, second_point in zip(addresses, addresses[1:]):
-                self.segment(first_point, second_point, True)
+            self.polyline(addresses, True)
 
     def run_slot(self, slot):
         """8331, 8343, 8355: draw the object registered in a slot, once."""
