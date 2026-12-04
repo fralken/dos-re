@@ -483,7 +483,7 @@ class View:
     def toggle_replay(self):
         """I: the Instant Replay of the last seconds (the tape the car records); I again or Esc leaves it."""
         if self.tape is not None:
-            self.tape = None
+            self.leave_replay()
             self.draw()
             return
         recording = self.car.replay
@@ -494,12 +494,23 @@ class View:
         stack = w.Memory(bytearray((getattr(self.car.m, "stack", None) or self.cockpit_stack()).data))
         self.tape = (m, w.Memory(bytearray(recording.data)), stack)
         self.wipe = None
+        self.driving_sound = (self.car.driver, self.car.layer)
+        if self.car.driver is not None:                          # the sound of the replay: the same sound layer on the memory of the tape
+            self.car.driver, self.car.layer = audio.new_driver_and_layer(m, self.car.driver)
         replay_play.start(m)
         self.keys.clear()
         self.view_cockpit = True
         self.canvas.itemconfigure("world", state="hidden")
         self.canvas.delete("cockpit")
         self.draw()
+
+    def leave_replay(self):
+        self.tape = None
+        if getattr(self, "driving_sound", None) is not None:
+            self.car.driver, self.car.layer = self.driving_sound
+            self.driving_sound = None
+            if self.car.layer is not None:
+                self.car.driver, self.car.layer = audio.new_driver_and_layer(self.car.m, self.car.driver)
 
     def cockpit_stack(self):
         if self.cockpit is None:
@@ -527,7 +538,7 @@ class View:
             left = replay_play.step(m, buffer, stack, self.tape_keys, self.tape_down)
             self.tape_keys, self.tape_down = set(), set()
             if left:
-                self.tape = None
+                self.leave_replay()
                 return self.draw()
             if m.data[replay_play.OVER]:                 # the end of the tape: the rolling line of the game (entry 64h) brings in the next frame
                 self.cockpit.begin_wipe(m, stack)

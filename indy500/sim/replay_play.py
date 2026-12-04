@@ -4,7 +4,7 @@ State (data segment): `2E8E` the frame being shown (offset in the ring of the bu
 state of the tape (bit 0 pause, 1 one step, 2 forward fast, 3 backward), `2F4D` toggled by a step, `2F4E` a key was held, `3084` the tape reached an end,
 `3085` the replay is over (the rolling line), `2F48` the next log entry and `2F4A` how many were played.
 """
-from indy500.sim import effects, replay, replay_cars as cars
+from indy500.sim import effects, replay, replay_cars as cars, replay_sound
 
 FRAME, OLDEST, NEWEST = 0x2E8E, 0x2E90, 0x2E92
 STATE, TOGGLE, HELD, AT_END, OVER = 0x2F4C, 0x2F4D, 0x2F4E, 0x3084, 0x3085
@@ -222,3 +222,8 @@ def step(m, buffer, stack, pressed=(), down=()):
     move(m, buffer, stack)
     replay_camera.camera(m)
     cars.nearest(m)
+    if not m.data[OVER]:                                         # A086-A08D: the sound of the cars (A0DD)
+        try:
+            replay_sound.update(m, buffer)
+        except (ZeroDivisionError, OverflowError):               # the divide error of the original on a degenerate case
+            pass
