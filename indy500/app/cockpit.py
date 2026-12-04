@@ -12,7 +12,6 @@ from indy500.sim import wall_response as w
 from indy500.sim.ega import Ega
 
 WIDTH, HEIGHT = 320, 200
-REPLAY_BAND = 148
 
 
 class Cockpit:
@@ -101,8 +100,7 @@ class Cockpit:
         gfx_driver.initialise_memory(m)
         view = scene.Scene(self.ega, m, stack or self.stack)
         scene.draw_replay(view, self.directory, self.code, (stack or self.stack).data)
-        for plane in self.ega.planes:                    # the dashboard is not part of the replay screen (its own layout, entry 55h, is still to do)
-            plane[REPLAY_BAND * 40:HEIGHT * 40] = bytes((HEIGHT - REPLAY_BAND) * 40)
+        gfx_driver.blit_picture(self.ega, gfx_driver.TV_BAND_OFFSET)      # entry 55h: the band of the TV view, as the replay shows it from its start (0C87)
         self.convert()
 
     def convert(self):
