@@ -8,9 +8,9 @@ and the branch taken when byte 0272 is 1.
 from indy500.physics.barriers import PREVIOUS_ALONG, PREVIOUS_LATERAL, collisions
 from indy500.physics.controls import HOLD_SPEED, PIT_FLAGS
 from indy500.physics.physics import physics_step
-from indy500.physics.suspension import ALONG_LAP, LATERAL
+from indy500.core.car_state import ALONG_LAP, LATERAL
 from indy500.track.track import track_direction
-from indy500.physics.wall_response import DAMAGE_FLAGS, IMPACT, SPEED
+from indy500.core.car_state import DAMAGE_FLAGS, IMPACT, SPEED
 
 STALL_SPEED = 0x64
 STALL_EVENT = 0x28

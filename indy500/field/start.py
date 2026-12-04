@@ -8,7 +8,8 @@ docs/indy500/notes.md).
 """
 from indy500.field import cars as c
 from indy500.field import special as s
-from indy500.field.behaviour import RANDOM_BASE, RANDOM_FIRST, RANDOM_SECOND, random, stack_word
+from indy500.field.behaviour import RANDOM_BASE, RANDOM_FIRST, RANDOM_SECOND, random
+from indy500.track.tables import stack_word
 from indy500.race.laps import OTHERS, OTHER_COUNT, PLAYER, RECORD_SIZE
 from indy500.track.plane import DIRECTION, HEIGHT, X, Y, track_to_plane
 from indy500.race.settings import PRACTICE, QUALIFYING, SESSION

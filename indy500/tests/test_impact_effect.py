@@ -13,7 +13,7 @@ import sys
 from unicorn import UC_HOOK_CODE, UcError
 from unicorn.x86_const import UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SP, UC_X86_REG_SS
 
-from indy500.physics import wall_response as w
+from indy500.core import car_state
 from indy500.core.memory import Memory
 from indy500.sim import world
 from indy500.tests.machine import DATA, DATA_IMAGE, PRISTINE, STACK, machine
@@ -40,7 +40,7 @@ def main():
     seen = collections.Counter()
     for case in range(cases):
         m = Memory(bytearray(DATA_IMAGE))
-        m[w.IMPACT] = rng.choice((0, rng.randrange(1, 0x300), rng.randrange(0x10000)))
+        m[car_state.IMPACT] = rng.choice((0, rng.randrange(1, 0x300), rng.randrange(0x10000)))
         for address in (0x9594, 0x9592, 0x9A5A + 6, 0x9A5A + 8, 0x9A5A + 0x19):
             m[address] = rng.randrange(0x10000)
         if rng.random() < 0.4:                           # the direction near the one of the track

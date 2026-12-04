@@ -5,6 +5,7 @@
 # Prints one line per test and a summary; the exit status is the number of tests that failed (0 if all passed).
 set -u
 cd "$(dirname "$0")/.."
+python3 scripts/check_layers.py || exit 1          # the packages depend on each other only in the allowed direction
 cases=()
 if [[ ${1:-} == --quick ]]; then cases=(20); shift; fi
 if [[ $# -gt 0 ]]; then tests=("$@"); else tests=($(ls indy500/tests/test_*.py | xargs -n1 basename | sed 's/\.py$//')); fi

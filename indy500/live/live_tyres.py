@@ -7,10 +7,10 @@ sampler.py, which provides the sampling loop. The slow parts run only every 10 a
 40 steps, so it samples more often than the other checkers. Start it when the car is on
 track. Ends when the emulator is closed.
 """
+from indy500.core import car_state
 from indy500.live import sampler as live
 from indy500.physics import tyre_forces as t
 from indy500.physics import tyres as y
-from indy500.physics import wall_response as w
 
 WORDS = [y.HEAT, y.CAMBER_HEAT, y.PRESSURE_HEAT]
 WORDS += [array + 2 * wheel for wheel in range(4)
@@ -26,7 +26,7 @@ live.MAX_CYCLES = 8000
 live.INTERVAL = 0.5
 live.REBUILD = y.tyres
 WRITTEN = live.WRITTEN = {address + i for address in WORDS for i in (0, 1)}
-live.WRITTEN |= {w.DAMAGE_FLAGS, y.BLOWOUT_MARK}
+live.WRITTEN |= {car_state.DAMAGE_FLAGS, y.BLOWOUT_MARK}
 
 if __name__ == "__main__":
     live.main()

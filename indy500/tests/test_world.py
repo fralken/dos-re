@@ -14,13 +14,13 @@ from unicorn import UC_HOOK_CODE, UcError
 from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_BX, UC_X86_REG_CS,
                                UC_X86_REG_DS, UC_X86_REG_SP, UC_X86_REG_SS)
 
+from indy500.core import car_state
 from indy500.physics import barriers as b
 from indy500.physics import controls as c
 from indy500.physics import engine as e
-from indy500.physics import wall_response as w
 from indy500.core.memory import Memory
 from indy500.sim import world
-from indy500.physics.suspension import ALONG_LAP, LATERAL
+from indy500.core.car_state import ALONG_LAP, LATERAL
 from indy500.tests.generated import SOUND, generated_states, note_sound
 from indy500.tests.machine import DATA, STACK, events, machine
 from indy500.track.track import track_direction, track_position
@@ -77,8 +77,8 @@ def starting_state(rng, states):
     if rng.random() < 0.05:                     # a tank about to run dry
         m[e.FUEL], m[e.FUEL + 2] = 0, 1
     if rng.random() < 0.4:                      # next to the barriers of the main straight
-        m[w.X] = rng.randrange(-9800, 9800) & 0xFFFF
-        m[w.Y] = rng.choice((6742, 6875, 7002, 7042)) + rng.randrange(-40, 41)
+        m[car_state.X] = rng.randrange(-9800, 9800) & 0xFFFF
+        m[car_state.Y] = rng.choice((6742, 6875, 7002, 7042)) + rng.randrange(-40, 41)
     track_position(m)
     m[b.PREVIOUS_ALONG], m[b.PREVIOUS_LATERAL] = m[ALONG_LAP], m[LATERAL]
     try:
@@ -135,7 +135,7 @@ def main():
             if a[1] != calls:
                 sys.exit(f"run {number} step {step}: calls {a[1]} != {calls}")
             seen["identical steps"] += 1
-            seen["  with a contact"] += bool(m[w.IMPACT])
+            seen["  with a contact"] += bool(m[car_state.IMPACT])
             seen.update(f"{kind} {value:02X}h" for kind, value in calls)
         else:
             seen["runs completed"] += 1

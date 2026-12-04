@@ -11,6 +11,7 @@ from unicorn import UcError
 from unicorn.x86_const import (UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SP,
                                UC_X86_REG_SS)
 
+from indy500.core import car_state
 from indy500.physics import wall_response as w
 from indy500.core.memory import Memory
 
@@ -41,15 +42,15 @@ def random_state(rng):
         return rng.randrange(0x10000) if wild else rng.randrange(low, high) & 0xFFFF
     for address, low, high in (
             (w.DEPTH, 2, 80), (w.ALONG_SHIFT, -300, 300), (w.PUSH_X, -100, 100),
-            (w.PUSH_Y, -100, 100), (w.MOVE_X, -200, 200), (w.MOVE_Y, -200, 200),
-            (w.X, -14000, 14000), (w.Y, -9000, 9000), (w.VELOCITY_X, -20000, 20000),
-            (w.VELOCITY_Y, -20000, 20000), (w.YAW_RATE, -2000, 2000),
-            (w.SHAKE_A, -2000, 2000), (w.SHAKE_B, -2000, 2000), (w.STEERING, 0, 100)):
+            (w.PUSH_Y, -100, 100), (car_state.MOVE_X, -200, 200), (car_state.MOVE_Y, -200, 200),
+            (car_state.X, -14000, 14000), (car_state.Y, -9000, 9000), (car_state.VELOCITY_X, -20000, 20000),
+            (car_state.VELOCITY_Y, -20000, 20000), (car_state.YAW_RATE, -2000, 2000),
+            (car_state.SHAKE_A, -2000, 2000), (car_state.SHAKE_B, -2000, 2000), (car_state.STEERING, 0, 100)):
         m[address] = word(low, high)
     m[w.WALL_NORMAL] = rng.randrange(0x10000)
-    m[w.HEADING] = rng.randrange(0x10000)
-    m[w.IMPACT] = rng.choice((0, rng.randrange(0, 1000), rng.randrange(0x10000)))
-    for address in (w.X_FRACTION, w.Y_FRACTION, w.DAMAGE_FLAGS, w.OPTIONS):
+    m[car_state.HEADING] = rng.randrange(0x10000)
+    m[car_state.IMPACT] = rng.choice((0, rng.randrange(0, 1000), rng.randrange(0x10000)))
+    for address in (car_state.X_FRACTION, car_state.Y_FRACTION, car_state.DAMAGE_FLAGS, car_state.OPTIONS):
         m.data[address] = rng.randrange(256)
     return m
 

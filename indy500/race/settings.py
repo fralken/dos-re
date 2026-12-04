@@ -16,7 +16,7 @@ from indy500.physics.controls import PIT_FLAGS
 from indy500.physics.engine import BOOST, FUEL, GEAR, RATIO, RATIOS
 from indy500.core.fixed_math import DATA_SEGMENT, _table, signed
 from indy500.physics.motion import MASS
-from indy500.physics.wall_response import DAMAGE_FLAGS
+from indy500.core.car_state import DAMAGE_FLAGS
 
 SESSION = 0x9560                            # 0 practice, 1 qualifying, 2 race
 PRACTICE, QUALIFYING, RACE = 0, 1, 2

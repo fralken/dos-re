@@ -13,10 +13,10 @@ from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_BX, UC_X86_REG_CS,
                                UC_X86_REG_DS, UC_X86_REG_EFLAGS, UC_X86_REG_SP,
                                UC_X86_REG_SS)
 
+from indy500.core import car_state
 from indy500.physics import motion as p
 from indy500.physics import suspension as q
 from indy500.physics import tyre_forces as t
-from indy500.physics import wall_response as w
 from indy500.core.memory import Memory
 from indy500.tests.machine import DATA, DATA_IMAGE, STACK, STOP, machine
 
@@ -53,18 +53,18 @@ def random_state(rng):
     def put(address, low, high):
         m[address] = rng.randrange(0x10000) if wild else rng.randrange(low, high) & 0xFFFF
 
-    m[w.HEADING] = rng.randrange(0x10000)
-    m[q.TRACK_ANGLE] = (m[w.HEADING] + rng.randrange(-0x3000, 0x3000)) & 0xFFFF
+    m[car_state.HEADING] = rng.randrange(0x10000)
+    m[car_state.TRACK_ANGLE] = (m[car_state.HEADING] + rng.randrange(-0x3000, 0x3000)) & 0xFFFF
     if rng.random() < 0.2:
-        m[q.TRACK_ANGLE] = rng.randrange(0x10000)
+        m[car_state.TRACK_ANGLE] = rng.randrange(0x10000)
     # Around the ends of the stretches of the surface test, or anywhere on the lap.
     if rng.random() < 0.5:
         ends = (0, 0x254E, 0x2684, 0x26AC, 0x289B, 0x4D58, 0x52F8, 0x6E64, 0x7404, 0x9060,
                 0x92F4, 0x9AB0)
-        m[q.ALONG_LAP] = (rng.choice(ends) + rng.randrange(-60, 60)) & 0xFFFF
+        m[car_state.ALONG_LAP] = (rng.choice(ends) + rng.randrange(-60, 60)) & 0xFFFF
     else:
-        m[q.ALONG_LAP] = rng.randrange(0x9AB0)
-    put(q.LATERAL, -80, 360)
+        m[car_state.ALONG_LAP] = rng.randrange(0x9AB0)
+    put(car_state.LATERAL, -80, 360)
     for entry in range(256):
         if rng.random() < 0.02:
             m[q.BUMP_TABLE + 2 * entry] = rng.randrange(0x10000)

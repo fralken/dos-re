@@ -12,7 +12,7 @@ from indy500.physics.engine import AIR_SPEED, AIR_TEMPERATURE
 from indy500.core.fixed_math import signed
 from indy500.physics.suspension import WHEEL_ANGLE
 from indy500.physics.tyre_forces import ROLLING_RESISTANCE, SLIDE_LIMIT, WORK, absolute
-from indy500.physics.wall_response import DAMAGE_FLAGS
+from indy500.core.car_state import DAMAGE_FLAGS
 
 # One record of 36 bytes per wheel.
 RECORD, RECORD_SIZE = 0x964A, 0x24

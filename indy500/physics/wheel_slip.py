@@ -10,7 +10,7 @@ Wheels are always in the order rear left, rear right, front left, front right.
 from indy500.core.fixed_math import angle_of, length, polar, signed
 from indy500.physics.motion import MASS
 from indy500.physics.tyre_forces import BRAKE, BRAKE_FORCE, DEMAND, GRIP, LIMIT_BASE, REAR_BRAKE, ROLLING_RESISTANCE, SOUND_SOURCE, SQUEAL, SQUEAL_PEAK, SURFACE_FLAGS, VELOCITY_ANGLE, WHEEL_ACROSS, WHEEL_ALONG, WHEEL_SPEED, absolute
-from indy500.physics.wall_response import HEADING, STEERING, VELOCITY_X, VELOCITY_Y, YAW_RATE
+from indy500.core.car_state import HEADING, STEERING, VELOCITY_X, VELOCITY_Y, YAW_RATE
 
 # Position of each wheel: direction from the centre relative to the heading, and the factor
 # that turns the yaw rate into its speed around the centre.

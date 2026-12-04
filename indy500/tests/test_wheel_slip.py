@@ -11,8 +11,8 @@ from unicorn import UC_HOOK_CODE, UcError
 from unicorn.x86_const import (UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SP,
                                UC_X86_REG_SS)
 
+from indy500.core import car_state
 from indy500.physics import tyre_forces as t
-from indy500.physics import wall_response as w
 from indy500.core.memory import Memory
 from indy500.physics import wheel_slip as s
 from indy500.physics.motion import MASS
@@ -52,15 +52,15 @@ def random_state(rng):
         m[address] = rng.randrange(0x10000) if wild else rng.randrange(low, high) & 0xFFFF
 
     slow = rng.random() < 0.3
-    for velocity in (w.VELOCITY_X, w.VELOCITY_Y):
+    for velocity in (car_state.VELOCITY_X, car_state.VELOCITY_Y):
         put(velocity, *((-800, 800) if slow else (-15000, 15000)))
-    put(w.YAW_RATE, -800, 800)
-    m[w.HEADING] = rng.randrange(0x10000)
+    put(car_state.YAW_RATE, -800, 800)
+    m[car_state.HEADING] = rng.randrange(0x10000)
     if rng.random() < 0.4:                      # car moving roughly where it points
         speed = rng.randrange(0, 15000)
-        x, y = s.polar(speed, (m[w.HEADING] + rng.randrange(-1500, 1500)) & 0xFFFF)
-        m[w.VELOCITY_X], m[w.VELOCITY_Y] = x, -y & 0xFFFF
-    put(w.STEERING, -3200, 3200)
+        x, y = s.polar(speed, (m[car_state.HEADING] + rng.randrange(-1500, 1500)) & 0xFFFF)
+        m[car_state.VELOCITY_X], m[car_state.VELOCITY_Y] = x, -y & 0xFFFF
+    put(car_state.STEERING, -3200, 3200)
     put(MASS, 500, 12000)
     put(s.STOP_DIVISOR, 3000, 20000)
     put(t.BRAKE, 0, 0xFFFF)

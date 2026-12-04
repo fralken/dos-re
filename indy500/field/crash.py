@@ -9,7 +9,8 @@ docs/indy500/notes.md).
 The player's record is a car like the others here; what the game does to the player's own car
 after a contact (985E and 9949) is not part of this module.
 """
-from indy500.field.behaviour import abs16, distance, stack_word
+from indy500.field.behaviour import abs16, distance
+from indy500.track.tables import stack_word
 from indy500.field.cars import ANGLE, ANGLE_RATE, ALONG, DRAG, LATERAL, LATERAL_ACCELERATION, LATERAL_SPEED, NEXT, PREVIOUS, SPEED, TARGET, _BANKED, _BANK_PULL, _ROLL_DRAG
 from indy500.core.fixed_math import polar, signed
 from indy500.race.laps import PLAYER

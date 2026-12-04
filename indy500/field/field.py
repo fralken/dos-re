@@ -8,7 +8,7 @@ camera (9D63), and the graphical effects (their arguments are returned).
 """
 from indy500.field import cars as c
 from indy500.field import crash
-from indy500.race import player
+from indy500.field import player
 from indy500.field import special
 from indy500.field.behaviour import Incident
 from indy500.race.laps import PLAYER

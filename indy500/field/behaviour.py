@@ -9,7 +9,8 @@ interpretations (see docs/indy500/notes.md).
 Left out: what follows an incident (the original jumps to 9614 through 9C68).
 """
 from indy500.field.cars import ACCELERATION, ALONG, CHANGING, COUNTDOWN, LATERAL, NEXT, PREVIOUS, SPEED, TARGET, _BANKED
-from indy500.core.fixed_math import STACK_SEGMENT, _table, signed
+from indy500.core.fixed_math import signed
+from indy500.track.tables import stack_word
 
 LANE, WANTED_LANE = 0x21, 0x20          # bytes: 0, 2 or 4
 CHANCE_COUNTER = 0x35                   # byte, counts steps between two chances of an incident
@@ -26,19 +27,8 @@ NEAR, FAR, CLOSE = 0xB4, 0x3E8, 0x5A
 PRESSURE_LIMIT = 0x708
 INCIDENT_BASE = 0x9C                    # -100, added to a random number below 512
 
-_STACK_WORDS = _table(STACK_SEGMENT, 0, 0x5C00, "H")      # the part held by the file
-
-
 class Incident(Exception):
     """The car has had an incident: the original goes on with 9C68 and 9614."""
-
-
-def stack_word(base, index):
-    """A word of the stack segment at base + index (both even)."""
-    address = ((base + index) & 0xFFFF) >> 1
-    if address >= len(_STACK_WORDS):
-        raise OverflowError("outside the tables")
-    return _STACK_WORDS[address]
 
 
 def random(m):

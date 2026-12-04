@@ -8,7 +8,7 @@ function on a 64 KB data image. Names are interpretations (see docs/indy500/note
 from indy500.core.fixed_math import signed
 from indy500.physics.motion import MASS
 from indy500.physics.tyre_forces import DEMAND, DRIVE_PEDAL, LIMIT_BASE, LOAD, absolute
-from indy500.physics.wall_response import DAMAGE_FLAGS
+from indy500.core.car_state import DAMAGE_FLAGS
 from indy500.physics.wheel_slip import REAR_AVERAGE
 
 # Engine and gearbox

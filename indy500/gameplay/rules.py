@@ -13,7 +13,7 @@ from indy500.field.crash import CRASHED, CRASHED_NEXT
 from indy500.core.fixed_math import signed
 from indy500.race.laps import FLAG_STATE, LAP_FLAG, PLAYER, STANDINGS
 from indy500.field.special import gap, join_queue, leave_queue, player_route
-from indy500.physics.wall_response import OPTIONS
+from indy500.core.car_state import OPTIONS
 
 PIT_OPEN, CRASH_TIMER = 0xA51C, 0xA51D
 TOW_TIME, TOW_WAIT = 0xA510, 0xA512

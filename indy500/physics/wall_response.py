@@ -4,19 +4,13 @@ Status: verified against the original (evidence and gaps in docs/indy500/notes.m
 The routine works on game variables in the data segment, so it is rebuilt as a function on
 a 64 KB data image. Names are interpretations (see docs/indy500/notes.md).
 """
+from indy500.core.car_state import (DAMAGE_ENABLED, DAMAGE_FLAGS, HEADING, IMPACT, MOVE_X, MOVE_Y, OPTIONS, SHAKE_A, SHAKE_B, SPEED, STEERING, VELOCITY_ANGLE,
+                                    VELOCITY_X, VELOCITY_Y, X, X_FRACTION, Y, Y_FRACTION, YAW_RATE)
 from indy500.core.fixed_math import angle_of, length, polar, signed
 
 DEPTH, ALONG_SHIFT, WALL_NORMAL = 0x95D8, 0x95DA, 0x95DC
 HEADING_ERROR, TURN_AWAY = 0x95DE, 0x95E0
 PUSH_X, PUSH_Y = 0x95E2, 0x95E4
-MOVE_X, MOVE_Y = 0x95E6, 0x95E8
-IMPACT = 0x95F6
-X_FRACTION, X, Y_FRACTION, Y = 0x95F8, 0x95F9, 0x95FB, 0x95FC
-VELOCITY_X, VELOCITY_Y = 0x95FE, 0x9600
-SPEED, VELOCITY_ANGLE, HEADING, YAW_RATE = 0x9602, 0x9604, 0x9606, 0x9608
-SHAKE_A, SHAKE_B = 0x960C, 0x960E
-DAMAGE_FLAGS, OPTIONS, STEERING = 0x9853, 0x985B, 0x9598
-DAMAGE_ENABLED = 0x02
 LIGHT_TABLE, HEAVY_TABLE = 0x152E, 0x1536   # eight bytes each, one per direction
 LIGHT_IMPACT, HEAVY_IMPACT = 250, 600
 

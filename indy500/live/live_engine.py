@@ -10,7 +10,7 @@ from indy500.physics import engine as e
 from indy500.live import sampler as live
 from indy500.physics import tyre_forces as t
 from indy500.physics.motion import MASS
-from indy500.physics.wall_response import DAMAGE_FLAGS
+from indy500.core.car_state import DAMAGE_FLAGS
 
 WORDS = [e.RPM, e.GEAR, e.RATIO, e.BOOST_SMOOTHED, e.MIXTURE_TARGET, e.MIXTURE,
          t.DRIVE_PEDAL, e.SHARE_LEFT, e.SHARE_RIGHT, t.DEMAND, t.DEMAND + 2, e.SLOW_COUNTER,

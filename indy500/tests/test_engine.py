@@ -11,9 +11,9 @@ from unicorn import UC_HOOK_CODE, UcError
 from unicorn.x86_const import (UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SP,
                                UC_X86_REG_SS)
 
+from indy500.core import car_state
 from indy500.physics import engine as e
 from indy500.physics import tyre_forces as t
-from indy500.physics import wall_response as w
 from indy500.core.memory import Memory
 from indy500.physics import wheel_slip as s
 from indy500.tests.machine import DATA, DATA_IMAGE, STACK, events, machine
@@ -90,14 +90,14 @@ def random_state(rng):
     put(e.WEAR_FACTOR, 0, rng.choice((40, 2000)))
     put(e.HEALTH, 0, 0xFFFF)
     put(e.HEALTH + 2, 0, rng.choice((2, 40, 90, 200)))
-    m.data[w.DAMAGE_FLAGS] = rng.randrange(256) if rng.random() < 0.3 else 0
+    m.data[car_state.DAMAGE_FLAGS] = rng.randrange(256) if rng.random() < 0.3 else 0
     m.data[e.WARNING] = rng.randrange(256)
     if rng.random() < 0.1:                      # steady engine speed at a threshold
         speed = rng.choice((1000, 2500, 6000)) + rng.randrange(-4, 5)
         m[e.RPM], m[e.RATIO], m[s.REAR_AVERAGE] = speed, 0xFFFF, speed + 1
         for threshold in (e.SHIFT_UP, e.SHIFT_DOWN):
             m[threshold] = speed + rng.randrange(-1, 2)
-        m.data[w.DAMAGE_FLAGS] = 0
+        m.data[car_state.DAMAGE_FLAGS] = 0
     return m
 
 

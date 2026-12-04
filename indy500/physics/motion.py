@@ -5,7 +5,7 @@ on game variables in the data segment, so it is rebuilt as a function on a 64 KB
 image. Names are interpretations (see docs/indy500/notes.md).
 """
 from indy500.core.fixed_math import angle_of, cos_sin, length, signed
-from indy500.physics.wall_response import HEADING, MOVE_X, MOVE_Y, SPEED, STEERING, VELOCITY_ANGLE, VELOCITY_X, VELOCITY_Y, X, X_FRACTION, Y, Y_FRACTION, YAW_RATE
+from indy500.core.car_state import HEADING, MOVE_X, MOVE_Y, SPEED, STEERING, VELOCITY_ANGLE, VELOCITY_X, VELOCITY_Y, X, X_FRACTION, Y, Y_FRACTION, YAW_RATE
 
 # Four words each, in the order rear left, rear right, front left, front right.
 ALONG_FORCE, ACROSS_FORCE = 0x970A, 0x9716

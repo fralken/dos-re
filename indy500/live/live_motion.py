@@ -10,9 +10,9 @@ Start it when the car is on track. Ends when the emulator is closed.
 import collections, http.client, json, sys, time
 from urllib.error import URLError
 
+from indy500.core import car_state
 from indy500.live.link import CS, call, set_breakpoints, stopped_at
 from indy500.physics import motion as p
-from indy500.physics import wall_response as w
 from indy500.core.memory import Memory
 
 ENTRY, EXIT = 0x2AC0, 0x2CCC
@@ -22,9 +22,9 @@ POLL = 0.05                         # seconds
 WRITTEN = {address + i for address in (
     *(p.ALONG_FORCE + 2 * n for n in (2, 3)), *(p.ACROSS_FORCE + 2 * n for n in (2, 3)),
     p.LEFT_ALONG, p.RIGHT_ALONG, p.TOTAL_ALONG, p.REAR_ACROSS, p.FRONT_ACROSS,
-    p.TOTAL_ACROSS, p.PREVIOUS_YAW_RATE, p.FOURTH_WHEEL_STATE, w.VELOCITY_X, w.VELOCITY_Y,
-    w.YAW_RATE, w.HEADING, w.MOVE_X, w.MOVE_Y, w.VELOCITY_ANGLE, w.SPEED) for i in (0, 1)}
-WRITTEN |= {w.X_FRACTION + i for i in range(3)} | {w.Y_FRACTION + i for i in range(3)}
+    p.TOTAL_ACROSS, p.PREVIOUS_YAW_RATE, p.FOURTH_WHEEL_STATE, car_state.VELOCITY_X, car_state.VELOCITY_Y,
+    car_state.YAW_RATE, car_state.HEADING, car_state.MOVE_X, car_state.MOVE_Y, car_state.VELOCITY_ANGLE, car_state.SPEED) for i in (0, 1)}
+WRITTEN |= {car_state.X_FRACTION + i for i in range(3)} | {car_state.Y_FRACTION + i for i in range(3)}
 
 
 def read(ds):

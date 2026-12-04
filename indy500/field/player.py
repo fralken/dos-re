@@ -10,8 +10,8 @@ from indy500.field.behaviour import distance, random
 from indy500.field.crash import CLOSING_SPEED, DIRECTION_ALONG, DIRECTION_SIDE, SEARCH, collide, collide_near, pair_known
 from indy500.core.fixed_math import angle_of, length, polar, signed
 from indy500.race.laps import PLAYER
-from indy500.physics.suspension import TRACK_ANGLE
-from indy500.physics.wall_response import DAMAGE_FLAGS, HEADING, OPTIONS, SPEED, STEERING, VELOCITY_ANGLE, VELOCITY_X, VELOCITY_Y, YAW_RATE
+from indy500.core.car_state import TRACK_ANGLE
+from indy500.core.car_state import DAMAGE_FLAGS, HEADING, OPTIONS, SPEED, STEERING, VELOCITY_ANGLE, VELOCITY_X, VELOCITY_Y, YAW_RATE
 from indy500.field.cars import AHEAD, ANGLE_RATE, LATERAL_SPEED, NEXT, PREVIOUS, SPEED as RECORD_SPEED
 
 RECORD_SPEED_ALONG = 0x99A0     # the speed of the record, set with the record (92DB)

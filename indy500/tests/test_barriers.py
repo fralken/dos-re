@@ -12,6 +12,7 @@ from unicorn import UC_HOOK_CODE, UcError
 from unicorn.x86_const import (UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_EFLAGS,
                                UC_X86_REG_SP, UC_X86_REG_SS)
 
+from indy500.core import car_state
 from indy500.physics import barriers as b
 from indy500.track import track as k
 from indy500.physics import wall_response as w
@@ -58,7 +59,7 @@ def word(rng, low, high):
 def segment_state(rng):
     m = Memory(DATA_IMAGE)
     if rng.random() < 0.15:                     # anything
-        for address in (w.X, w.Y, w.MOVE_X, w.MOVE_Y, w.VELOCITY_ANGLE, b.SEGMENT_X,
+        for address in (car_state.X, car_state.Y, car_state.MOVE_X, car_state.MOVE_Y, car_state.VELOCITY_ANGLE, b.SEGMENT_X,
                         b.SEGMENT_Y, b.SEGMENT_DX, b.SEGMENT_DY):
             m[address] = rng.randrange(0x10000)
         return m
@@ -78,10 +79,10 @@ def segment_state(rng):
         mx, my = dx >> 3, dy >> 3
     share = rng.choice((0.0, 1.0, rng.random(), rng.uniform(-0.3, 1.3)))
     jitter = rng.choice((0, 3, 5))
-    m[w.X] = px - round(mx * share) + rng.randrange(-jitter, jitter + 1) & 0xFFFF
-    m[w.Y] = py - round(my * share) + rng.randrange(-jitter, jitter + 1) & 0xFFFF
-    m[w.MOVE_X], m[w.MOVE_Y] = mx & 0xFFFF, my & 0xFFFF
-    m[w.VELOCITY_ANGLE] = rng.randrange(0x10000)
+    m[car_state.X] = px - round(mx * share) + rng.randrange(-jitter, jitter + 1) & 0xFFFF
+    m[car_state.Y] = py - round(my * share) + rng.randrange(-jitter, jitter + 1) & 0xFFFF
+    m[car_state.MOVE_X], m[car_state.MOVE_Y] = mx & 0xFFFF, my & 0xFFFF
+    m[car_state.VELOCITY_ANGLE] = rng.randrange(0x10000)
     return m
 
 
@@ -136,11 +137,11 @@ def situation(rng, points):
             x = rng.choice((-1, 1)) * (14642 + rng.choice((20, 640)) + rng.randrange(-40, 41))
     else:                                       # anywhere around the track
         x, y = rng.randrange(-15400, 15401), rng.randrange(-7500, 7501)
-    m[w.X], m[w.Y] = x & 0xFFFF, y & 0xFFFF
-    m[w.MOVE_X], m[w.MOVE_Y] = word(rng, -60, 60), word(rng, -60, 60)
+    m[car_state.X], m[car_state.Y] = x & 0xFFFF, y & 0xFFFF
+    m[car_state.MOVE_X], m[car_state.MOVE_Y] = word(rng, -60, 60), word(rng, -60, 60)
     # The previous position is the one before the movement, usually on the same part.
     old = Memory(m.data)
-    old[w.X], old[w.Y] = x + b.signed(m[w.MOVE_X]) & 0xFFFF, y + b.signed(m[w.MOVE_Y]) & 0xFFFF
+    old[car_state.X], old[car_state.Y] = x + b.signed(m[car_state.MOVE_X]) & 0xFFFF, y + b.signed(m[car_state.MOVE_Y]) & 0xFFFF
     k.track_position(old)
     m[b.PREVIOUS_ALONG], m[b.PREVIOUS_LATERAL] = old[k.ALONG_LAP], old[k.LATERAL]
     if rng.random() < 0.1:
@@ -155,17 +156,17 @@ def situation(rng, points):
         m[k.TRACK_ANGLE] = rng.randrange(0x10000)
     if rng.random() < 0.1:
         m[k.TRACK_ANGLE] = rng.randrange(0x10000)
-    m[w.VELOCITY_ANGLE] = rng.randrange(0x10000)
-    m[w.HEADING] = rng.randrange(0x10000)
-    for address, low, high in ((w.VELOCITY_X, -6000, 6000), (w.VELOCITY_Y, -6000, 6000),
-                               (w.YAW_RATE, -1500, 1500), (w.SHAKE_A, -2000, 2000),
-                               (w.SHAKE_B, -2000, 2000), (w.STEERING, -3200, 3200)):
+    m[car_state.VELOCITY_ANGLE] = rng.randrange(0x10000)
+    m[car_state.HEADING] = rng.randrange(0x10000)
+    for address, low, high in ((car_state.VELOCITY_X, -6000, 6000), (car_state.VELOCITY_Y, -6000, 6000),
+                               (car_state.YAW_RATE, -1500, 1500), (car_state.SHAKE_A, -2000, 2000),
+                               (car_state.SHAKE_B, -2000, 2000), (car_state.STEERING, -3200, 3200)):
         m[address] = word(rng, low, high)
-    m[w.IMPACT] = rng.choice((0, 0, rng.randrange(1000)))
-    for address in (w.X_FRACTION, w.Y_FRACTION):
+    m[car_state.IMPACT] = rng.choice((0, 0, rng.randrange(1000)))
+    for address in (car_state.X_FRACTION, car_state.Y_FRACTION):
         m.data[address] = rng.randrange(256)
-    m.data[w.DAMAGE_FLAGS] = rng.randrange(256) if rng.random() < 0.3 else 0
-    m.data[w.OPTIONS] = rng.choice((0, 3))
+    m.data[car_state.DAMAGE_FLAGS] = rng.randrange(256) if rng.random() < 0.3 else 0
+    m.data[car_state.OPTIONS] = rng.choice((0, 3))
     return m
 
 

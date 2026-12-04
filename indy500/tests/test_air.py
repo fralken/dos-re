@@ -11,9 +11,9 @@ from unicorn import UC_HOOK_CODE, UcError
 from unicorn.x86_const import (UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SP,
                                UC_X86_REG_SS)
 
+from indy500.core import car_state
 from indy500.physics import air as a
 from indy500.physics import tyre_forces as t
-from indy500.physics import wall_response as w
 from indy500.core.memory import Memory
 from indy500.physics.motion import MASS
 from indy500.tests.machine import DATA, DATA_IMAGE, STACK, machine
@@ -53,15 +53,15 @@ def random_state(rng):
 
     put(a.SLOPE_ALONG, -2000, 2000)
     put(a.SLOPE_ACROSS, -2000, 2000)
-    for angle in (a.TRACK_ANGLE, w.HEADING, w.VELOCITY_ANGLE):
+    for angle in (a.TRACK_ANGLE, car_state.HEADING, car_state.VELOCITY_ANGLE):
         m[angle] = rng.randrange(0x10000)
     if rng.random() < 0.5:                      # moving about where the car points
-        m[w.VELOCITY_ANGLE] = m[w.HEADING] + rng.randrange(-2000, 2000) & 0xFFFF
+        m[car_state.VELOCITY_ANGLE] = m[car_state.HEADING] + rng.randrange(-2000, 2000) & 0xFFFF
     if rng.random() < 0.05:                     # at a right angle: forward part near zero
-        m[w.VELOCITY_ANGLE] = (m[w.HEADING] + rng.choice((0x4000, 0xC000))
+        m[car_state.VELOCITY_ANGLE] = (m[car_state.HEADING] + rng.choice((0x4000, 0xC000))
                                + rng.randrange(-100, 101)) & 0xFFFF
-    put(w.SPEED, 0, 16000)
-    for velocity in (w.VELOCITY_X, w.VELOCITY_Y, w.YAW_RATE):
+    put(car_state.SPEED, 0, 16000)
+    for velocity in (car_state.VELOCITY_X, car_state.VELOCITY_Y, car_state.YAW_RATE):
         put(velocity, -15000, 15000)
     put(MASS, 500, 12000)
     put(a.REAR_DOWNFORCE, 0, 0x7FFF)

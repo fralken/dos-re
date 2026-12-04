@@ -14,12 +14,12 @@ from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_BX, UC_X86_REG_CS,
                                UC_X86_REG_DS, UC_X86_REG_SI, UC_X86_REG_SP,
                                UC_X86_REG_SS)
 
+from indy500.core import car_state
 from indy500.race import laps as g
 from indy500.race import session
 from indy500.race import settings as s
-from indy500.physics import wall_response as w
 from indy500.core.memory import Memory
-from indy500.physics.suspension import ALONG_LAP, LATERAL
+from indy500.core.car_state import ALONG_LAP, LATERAL
 from indy500.tests.machine import DATA, DATA_IMAGE, STACK, machine
 
 STEP, STEP_END, RESULT, START, START_END = 0x312F, 0x3353, 0x7AC4, 0x38A1, 0x3A5A
@@ -107,7 +107,7 @@ def step_state(rng):
     tie = g.SPEED_NUMERATOR // max(m[g.LAP_TIME] - rng.randrange(8), 0x600)
     m[g.BEST_SPEED] = rng.choice((0, rng.randrange(10000, 30000), 0xFFFF, tie & 0xFFFF))
     m[LATERAL] = near(rng, g.PIT_LATERAL)
-    m[w.SPEED] = rng.choice((0, 0, 1, rng.randrange(0x10000)))
+    m[car_state.SPEED] = rng.choice((0, 0, 1, rng.randrange(0x10000)))
     m.data[g.CLOCK_PHASE] = rng.choice((rng.randrange(16), rng.randrange(256)))
     for position in range(5):                   # digits about to roll over
         if rng.random() < 0.7:
@@ -163,7 +163,7 @@ def chain(rng, seen, runs):
                 if m[g.LAP_TIME] < 0x3000:      # stands for the rest of the lap
                     m.add(g.LAP_TIME, rng.randrange(1500, 4000))
             m[ALONG_LAP] = along
-            m[LATERAL], m[w.SPEED] = 300, speed
+            m[LATERAL], m[car_state.SPEED] = 300, speed
             a = original(m.data, STEP, STEP_END)
             if a is None:
                 try:

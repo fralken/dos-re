@@ -10,9 +10,9 @@ The lap is made of two long straights, two short straights ("chutes") and four q
 circles. The distance along the lap starts on one long straight.
 """
 from indy500.core.fixed_math import ARCTANGENT, STACK_SEGMENT, _table, length, signed
-from indy500.physics.suspension import ALONG_LAP, LATERAL, TRACK_ANGLE
+from indy500.core.car_state import ALONG_LAP, LATERAL, TRACK_ANGLE
 from indy500.track.track_limits import LAP_LENGTH
-from indy500.physics.wall_response import X, Y
+from indy500.core.car_state import X, Y
 
 LIMIT_INNER, LIMIT_OUTER = 0x95D4, 0x95D6
 ACROSS_SLOPE, ALONG_SLOPE, ROAD_HEIGHT = 0x95CE, 0x95CC, 0x95C8

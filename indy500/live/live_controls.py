@@ -8,9 +8,9 @@ segment, so it is read too and stored after the data blocks. Sampling is sparse 
 releases may be lost while the emulator is paused. Start it when the car is on track. Ends
 when the emulator is closed.
 """
+from indy500.core import car_state
 from indy500.physics import controls as c
 from indy500.live import sampler as live
-from indy500.physics import wall_response as w
 
 KEY_BYTES = 128
 read_data = live.read
@@ -36,7 +36,7 @@ def compare(before, after):
     return compare_data(before, after)
 
 
-WORDS = [w.STEERING, c.INPUT_MODE, c.HOLD_SPEED, c.PREVIOUS_HOLD, c.THROTTLE, c.BRAKE,
+WORDS = [car_state.STEERING, c.INPUT_MODE, c.HOLD_SPEED, c.PREVIOUS_HOLD, c.THROTTLE, c.BRAKE,
          c.REVERSE]
 
 live.__doc__ = __doc__

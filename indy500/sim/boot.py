@@ -4,15 +4,15 @@ The executable holds the initial values of the data segment, and a settings file
 SETTING.n) the setup of the car. Everything else is made by the rebuilt routines when a
 session starts. No recording of a game in progress is needed.
 """
+from indy500.core import car_state
 from indy500.physics import barriers
 from indy500.race import laps, session
 from indy500.race import settings as s
 from indy500.field import start as grid
 from indy500.track import track
-from indy500.physics import wall_response as w
 from indy500.core.memory import Memory
 from indy500.core.fixed_math import DATA_SEGMENT, _table
-from indy500.physics.suspension import ALONG_LAP, LATERAL
+from indy500.core.car_state import ALONG_LAP, LATERAL
 
 REPLAY_FLAG = 0x0272            # 1 when the cars are driven from their records
 
@@ -37,7 +37,7 @@ def start_session(m, kind, laps_in_race, seed):
     The settings of the car stay as they are in m. Return the plane position of the car.
     """
     m[s.SESSION] = kind
-    m.data[w.OPTIONS] = 0
+    m.data[car_state.OPTIONS] = 0
     m.data[REPLAY_FLAG] = 0
     m[grid.SEED] = seed
     m.data[grid.LAPS_AT_START] = (laps_in_race + 1) & 0xFF       # the menu stores the laps plus one (3Dh for 60, C9h for 200)
@@ -46,14 +46,14 @@ def start_session(m, kind, laps_in_race, seed):
     x, y = grid.setup_field(m)                         # the cars and the player's record
     session.start_session(m)
     if kind == s.RACE:                                  # the rules of the race chosen
-        m.data[w.OPTIONS] = 3 if laps_in_race >= 60 else 1 if laps_in_race >= 30 else 0
+        m.data[car_state.OPTIONS] = 3 if laps_in_race >= 60 else 1 if laps_in_race >= 30 else 0
     return x, y
 
 
 def place_car(m, x, y):
     """Put the player's car at a plane position and find where it is on the track."""
-    m[w.X], m[w.Y] = x & 0xFFFF, y & 0xFFFF
-    m[w.IMPACT] = 0
+    m[car_state.X], m[car_state.Y] = x & 0xFFFF, y & 0xFFFF
+    m[car_state.IMPACT] = 0
     track.track_position(m)
     m[barriers.PREVIOUS_ALONG], m[barriers.PREVIOUS_LATERAL] = m[ALONG_LAP], m[LATERAL]
     track.track_direction(m, m[ALONG_LAP], m[LATERAL])

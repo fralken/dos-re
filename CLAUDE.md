@@ -67,8 +67,11 @@ Personal study only: never publish code or data from the game.
   cockpit, timer, sky, wipe; `gfx/__init__` gathers them), `adlib.py` (the AdLib driver), `text.py`, `palette.py`.
 - `indy500/sound/`: the game's own sound routines: `layer.py` (the layer over the driver, C2E7-C640), `car_sound.py` (the engine sounds while driving), `replay_sound.py`.
 - `indy500/track/`: the geometry of the oval (`track`, `plane`, `track_limits`). `indy500/physics/`: the player's car (`physics` one step, `air`, `controls`, `engine`, `motion`,
-  `suspension`, `tyre_forces`, `tyres`, `wheel_slip`, `wall_response`, `barriers`). `indy500/field/`: the other cars (`cars`, `behaviour`, `special`, `crash`, `field`, `start`).
-  `indy500/race/`: the session and the rules (`settings`, `laps`, `session`, `car_choice`, `rules`, `player`).
+  `suspension`, `tyre_forces`, `tyres`, `wheel_slip`, `wall_response`, `barriers`). `indy500/field/`: the other cars (`cars`, `behaviour`, `special`, `crash`, `field`, `start`, `player`: what a contact with a car does to the player's).
+  `indy500/race/`: the session (`settings`, `laps`, `session`, `car_choice`). `indy500/gameplay/`: the rules of the race (`rules`: the race director).
+  `core/car_state.py` holds the addresses of the variables of the player's car that every part uses; `track/tables.py` the tables of the track.
+- Dependencies between the packages go one way (core, hardware, drivers; track, physics, race, field, gameplay; then what is still in `sim/`; then `app/`); `scripts/check_layers.py` checks it
+  (and `scripts/test_indy500.sh` runs it first). `scripts/test_indy500.sh [--quick]` runs all the comparison tests.
 - The reorganisation of `sim/` into more packages (drivers, track, physics, field, race, engine, sound, render3d, replay, frontends) is in progress: see the notes.
 - `indy500/sim/`: the rebuilt game logic, one module per group of routines. It imports
   nothing from `live` or `tests`, and nothing that needs Unicorn or a window. (Being split into packages.)

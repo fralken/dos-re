@@ -5,6 +5,7 @@ cars, behaviours, queues, crashed cars) from a random generator, so that the sam
 the same scenario to the original and to the rebuild.
 """
 
+from indy500.track import tables
 from indy500.field import behaviour as b
 from indy500.field import cars as c
 from indy500.field import crash as k
@@ -12,7 +13,7 @@ from indy500.field import field as f
 from indy500.field import special as s
 from indy500.core.memory import Memory
 from indy500.race.laps import OTHER_COUNT, OTHERS, PLAYER, RECORD_SIZE, SESSION_TIME
-from indy500.race.player import REPLAY_FLAG
+from indy500.field.player import REPLAY_FLAG
 from indy500.race.settings import SELECTED, SESSION
 from indy500.track.track_limits import LAP_LENGTH
 from indy500.tests.machine import DATA_IMAGE
@@ -81,7 +82,7 @@ def lane_situation(rng):
         m.data[each + b.WANTED_LANE] = rng.choice((0, 2, 4))
         m.data[each + b.LANE] = rng.choice((0, 2, 4))
         m[each + c.TARGET] = rng.choice((
-            b.stack_word(rng.choice(b.LANE_TABLES), (m[each + c.ALONG] >> 7) << 1)
+            tables.stack_word(rng.choice(b.LANE_TABLES), (m[each + c.ALONG] >> 7) << 1)
             + rng.randrange(-900, 900), rng.randrange(0x10000)))
         m[each + c.LATERAL] = rng.randrange(0, 12000)
         m[each + c.SPEED] = rng.choice((rng.randrange(18000), m[car + c.SPEED]))
@@ -97,10 +98,10 @@ def lane_situation(rng):
             m[behind + c.SPEED] = (m[car + c.SPEED] + urge) & 0xFFFF
         m[behind + c.LATERAL] = rng.choice((0, 0xFFFF, m[car + c.LATERAL] - 1))
         if rng.random() < 0.5:
-            m[behind + c.TARGET] = (b.stack_word(b.INNER, index) - b.LANE_SIZE
+            m[behind + c.TARGET] = (tables.stack_word(b.INNER, index) - b.LANE_SIZE
                                     + rng.choice((-1, 0, 0, 1))) & 0xFFFF
         else:
-            m[behind + c.TARGET] = (b.stack_word(b.OUTER, index) + b.LANE_SIZE
+            m[behind + c.TARGET] = (tables.stack_word(b.OUTER, index) + b.LANE_SIZE
                                     + rng.choice((-1, 0, 0, 1))) & 0xFFFF
         m[behind + 0x26] = c.DRIVING
     for address in (b.RANDOM_FIRST, b.RANDOM_SECOND):
@@ -121,7 +122,7 @@ def lane_situation(rng):
     near = m[car + c.PREVIOUS]
     if rng.random() < 0.25 and near != car and pair not in (car, near):
         # two cars behind that leave no room, or room exactly at a lane or between two
-        lanes = [b.stack_word(base, index) for base in b.LANE_TABLES]
+        lanes = [tables.stack_word(base, index) for base in b.LANE_TABLES]
         centre = rng.choice((lanes[0], lanes[1], lanes[2], (lanes[0] + lanes[1]) // 2,
                              (lanes[1] + lanes[2]) // 2)) + rng.choice((-1, 0, 0, 1))
         for other, gap, side, shift in ((near, 50, 100, -b.LANE_SIZE),

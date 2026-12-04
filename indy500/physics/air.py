@@ -10,10 +10,11 @@ Wheels are always in the order rear left, rear right, front left, front right.
 """
 from indy500.core.fixed_math import cos_sin, polar, signed
 from indy500.physics.motion import MASS
-from indy500.physics.suspension import BASE_LOAD, TRACK_ANGLE
+from indy500.physics.suspension import BASE_LOAD
+from indy500.core.car_state import TRACK_ANGLE
 from indy500.physics.tyre_forces import LOAD, SLIDE_LIMIT
 from indy500.physics.tyres import idiv
-from indy500.physics.wall_response import HEADING, SPEED, VELOCITY_ANGLE, VELOCITY_X, VELOCITY_Y, YAW_RATE
+from indy500.core.car_state import HEADING, SPEED, VELOCITY_ANGLE, VELOCITY_X, VELOCITY_Y, YAW_RATE
 from indy500.physics.wheel_slip import STOP_DIVISOR
 
 GRAVITY = 0x6E

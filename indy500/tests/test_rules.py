@@ -14,7 +14,7 @@ from unicorn.x86_const import (UC_X86_REG_BX, UC_X86_REG_CS, UC_X86_REG_DS, UC_X
 
 from indy500.field import cars as c
 from indy500.field import crash as k
-from indy500.race import rules as r
+from indy500.gameplay import rules as r
 from indy500.field import special as s
 from indy500.race.laps import PLAYER
 from indy500.race.settings import SESSION

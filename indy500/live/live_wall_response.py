@@ -9,6 +9,7 @@ Start it when the car is on track. Ends when the emulator is closed.
 import collections, http.client, json, sys, time
 from urllib.error import URLError
 
+from indy500.core import car_state
 from indy500.live.link import CS, call, set_breakpoints, stopped_at
 from indy500.physics import wall_response as w
 from indy500.core.memory import Memory
@@ -19,10 +20,10 @@ TABLES, TABLES_LENGTH = w.LIGHT_TABLE, 16
 MAX_CYCLES = 2000       # one call is about 460 instructions, plus timer interrupts
 # Bytes that 0000:44E0 can write; other bytes of the block may change during interrupts.
 WRITTEN = {address + i for address in (
-    w.ALONG_SHIFT, w.PUSH_X, w.PUSH_Y, w.MOVE_X, w.MOVE_Y, w.IMPACT, w.HEADING_ERROR,
-    w.TURN_AWAY, w.X, w.Y, w.VELOCITY_X, w.VELOCITY_Y, w.SPEED, w.VELOCITY_ANGLE,
-    w.HEADING, w.YAW_RATE, w.SHAKE_A, w.SHAKE_B, w.STEERING) for i in (0, 1)}
-WRITTEN |= {w.X_FRACTION, w.Y_FRACTION, w.DAMAGE_FLAGS}
+    w.ALONG_SHIFT, w.PUSH_X, w.PUSH_Y, car_state.MOVE_X, car_state.MOVE_Y, car_state.IMPACT, w.HEADING_ERROR,
+    w.TURN_AWAY, car_state.X, car_state.Y, car_state.VELOCITY_X, car_state.VELOCITY_Y, car_state.SPEED, car_state.VELOCITY_ANGLE,
+    car_state.HEADING, car_state.YAW_RATE, car_state.SHAKE_A, car_state.SHAKE_B, car_state.STEERING) for i in (0, 1)}
+WRITTEN |= {car_state.X_FRACTION, car_state.Y_FRACTION, car_state.DAMAGE_FLAGS}
 POLL = 0.2              # seconds
 
 

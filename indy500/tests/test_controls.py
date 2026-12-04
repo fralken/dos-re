@@ -11,8 +11,8 @@ from unicorn import UC_HOOK_CODE, UcError
 from unicorn.x86_const import (UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SP,
                                UC_X86_REG_SS)
 
+from indy500.core import car_state
 from indy500.physics import controls as c
-from indy500.physics import wall_response as w
 from indy500.core.memory import Memory
 from indy500.tests.machine import DATA, DATA_IMAGE, STACK, events, machine
 from unicorn.x86_const import UC_X86_REG_BX
@@ -66,8 +66,8 @@ def random_state(rng):
         if rng.random() < 0.5:
             m[address] = rng.choice(values) & 0xFFFF
 
-    put(w.STEERING, -3300, 3300)
-    choose(w.STEERING, 0, 3199, 3200, 3201, -3200, -3201)
+    put(car_state.STEERING, -3300, 3300)
+    choose(car_state.STEERING, 0, 3199, 3200, 3201, -3200, -3201)
     put(c.STEERING_CENTRING, 0, 1500)
     put(c.STEERING_STEP, 0, 2000)
     m[c.INPUT_MODE] = rng.choice((0, 1, 2, 3, rng.randrange(0x10000)))
@@ -78,16 +78,16 @@ def random_state(rng):
     choose(c.OTHER_AXIS, 0x171, 0x172, 0x173)
     for address in (c.BUTTONS_A, c.BUTTONS_B):
         m.data[address] = rng.randrange(256) if rng.random() < 0.2 else 0
-    put(w.SPEED, 0, 16000)
-    choose(w.SPEED, 0x7FD0, 0x7FD7, 0x7FD8, 0x7FFF)
-    m[c.HOLD_SPEED] = rng.choice((0, 0, 0, rng.randrange(0x10000), (m[w.SPEED] + rng.randrange(-2, 3)) & 0xFFFF,
+    put(car_state.SPEED, 0, 16000)
+    choose(car_state.SPEED, 0x7FD0, 0x7FD7, 0x7FD8, 0x7FFF)
+    m[c.HOLD_SPEED] = rng.choice((0, 0, 0, rng.randrange(0x10000), (m[car_state.SPEED] + rng.randrange(-2, 3)) & 0xFFFF,
                                   0x7FD7, 0x7FD8))
     m[c.PREVIOUS_HOLD] = rng.choice((0, rng.randrange(0x10000)))
     for pedal in (c.THROTTLE, c.BRAKE):
         m[pedal] = rng.choice((0, rng.randrange(0x10000), rng.randrange(0, 0xC001, 0x2000),
                                0x400, 0x401, 0xBC00, 0xBC01, 0xC000, 0xFFFF))
     m.data[c.PIT_FLAGS] = rng.randrange(256)
-    m.data[w.DAMAGE_FLAGS] = rng.randrange(256) if rng.random() < 0.3 else 0
+    m.data[car_state.DAMAGE_FLAGS] = rng.randrange(256) if rng.random() < 0.3 else 0
     return m
 
 

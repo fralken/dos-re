@@ -11,11 +11,11 @@ from unicorn import UC_HOOK_CODE, UcError
 from unicorn.x86_const import (UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SP,
                                UC_X86_REG_SS)
 
+from indy500.core import car_state
 from indy500.physics import engine as e
 from indy500.physics import suspension as q
 from indy500.physics import tyre_forces as t
 from indy500.physics import tyres as y
-from indy500.physics import wall_response as w
 from indy500.core.memory import Memory
 from indy500.tests.machine import DATA, DATA_IMAGE, STACK, events, machine
 
@@ -82,7 +82,7 @@ def random_state(rng):
         put(t.WORK + 2 * wheel, 0, rng.choice((300, 3000, 0xFFFF)))
         put(q.WHEEL_ANGLE + 2 * wheel, -200, 800)
         put(t.SLIDE_LIMIT + 2 * wheel, 0, 0xFFFF)
-    m.data[w.DAMAGE_FLAGS] = rng.randrange(256) if rng.random() < 0.3 else 0
+    m.data[car_state.DAMAGE_FLAGS] = rng.randrange(256) if rng.random() < 0.3 else 0
     if rng.random() < 0.05:                     # boundaries: an idle tyre
         wheel = rng.randrange(4)
         centre = rng.randrange(12000, 28000)
@@ -92,7 +92,7 @@ def random_state(rng):
             m[y.record(wheel, field)] = centre
         if rng.random() < 0.5:                  # no wear left and none used
             m[y.record(wheel, y.WEAR)] = m[y.record(wheel, y.WEAR) + 2] = 0
-            m.data[w.DAMAGE_FLAGS] = 0
+            m.data[car_state.DAMAGE_FLAGS] = 0
         else:                                   # as far from the best temperature as can be
             m[y.record(wheel, y.BEST_TEMPERATURE)] = centre + 0x8000 + rng.randrange(-30, 31)
     return m

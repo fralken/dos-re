@@ -11,8 +11,8 @@ from unicorn import UC_HOOK_CODE, UcError
 from unicorn.x86_const import (UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SP,
                                UC_X86_REG_SS)
 
+from indy500.core import car_state
 from indy500.physics import tyre_forces as t
-from indy500.physics import wall_response as w
 from indy500.core.memory import Memory
 from indy500.physics.motion import ACROSS_FORCE, ALONG_FORCE, MASS
 from indy500.tests.machine import DATA, DATA_IMAGE, STACK, machine
@@ -81,7 +81,7 @@ def random_state(rng):
     for address in (t.SQUEAL, t.SQUEAL_PEAK, t.SURFACE_FLAGS, t.SQUEAL_PLAYING,
                     t.SQUEAL_STEP):
         m.data[address] = rng.randrange(256)
-    m.data[w.DAMAGE_FLAGS] = rng.randrange(256) if rng.random() < 0.2 else 0
+    m.data[car_state.DAMAGE_FLAGS] = rng.randrange(256) if rng.random() < 0.2 else 0
     return m
 
 
@@ -105,7 +105,7 @@ def main():
             where = [f"{i:04X}: {a[i]:02X} != {b[i]:02X}" for i in range(0x10000) if a[i] != b[i]]
             sys.exit(f"case {number}: {where[:12]}")
         seen["identical"] += 1
-        seen["with damage"] += bool(before[w.DAMAGE_FLAGS] & 15)
+        seen["with damage"] += bool(before[car_state.DAMAGE_FLAGS] & 15)
     print(f"{cases} cases: {dict(seen)}")
 
 

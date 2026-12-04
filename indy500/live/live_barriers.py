@@ -11,6 +11,7 @@ the car is on track. Ends when the emulator is closed.
 import collections, http.client, json, sys, time
 from urllib.error import URLError
 
+from indy500.core import car_state
 from indy500.physics import barriers as b
 from indy500.physics import wall_response as w
 from indy500.core.memory import Memory
@@ -34,7 +35,7 @@ def words(*addresses):
 
 OUTPUTS = words(b.SEGMENT_X, b.SEGMENT_Y, b.SEGMENT_DX, b.SEGMENT_DY, b.CONTACT_X,
                 b.CONTACT_Y, w.DEPTH, w.ALONG_SHIFT, w.WALL_NORMAL)
-STORED = words(b.PREVIOUS_ALONG, b.PREVIOUS_LATERAL, w.IMPACT)
+STORED = words(b.PREVIOUS_ALONG, b.PREVIOUS_LATERAL, car_state.IMPACT)
 
 
 def read(ds, offset=START, length=LENGTH):

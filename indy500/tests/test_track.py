@@ -12,8 +12,8 @@ from unicorn import UC_HOOK_CODE, UcError
 from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_BX, UC_X86_REG_CS,
                                UC_X86_REG_DS, UC_X86_REG_SP, UC_X86_REG_SS)
 
+from indy500.core import car_state
 from indy500.track import track as k
-from indy500.physics import wall_response as w
 from indy500.core.memory import Memory
 from indy500.tests.machine import DATA, DATA_IMAGE, STACK, machine
 
@@ -57,8 +57,8 @@ def positions(count, rng, seen):
     m = Memory(DATA_IMAGE)
     machine.mem_write(DATA, bytes(m.data))
     for number in range(count):
-        m[w.X] = coordinate(rng, k.HALF_X)
-        m[w.Y] = coordinate(rng, rng.choice((k.HALF_Y, k.HALF_Y, 8500)))
+        m[car_state.X] = coordinate(rng, k.HALF_X)
+        m[car_state.Y] = coordinate(rng, rng.choice((k.HALF_Y, k.HALF_Y, 8500)))
         for address in (k.ALONG_LAP, k.LATERAL, k.LIMIT_INNER, k.LIMIT_OUTER):
             m[address] = rng.randrange(0x10000)
         machine.mem_write(DATA, bytes(m.data))
@@ -81,7 +81,7 @@ def positions(count, rng, seen):
             continue
         if a != b:
             where = [f"{i:04X}: {a[i]:02X} != {b[i]:02X}" for i in range(0x10000) if a[i] != b[i]]
-            sys.exit(f"position {number} X {m[w.X]:04X} Y {m[w.Y]:04X}: {where[:12]}")
+            sys.exit(f"position {number} X {m[car_state.X]:04X} Y {m[car_state.Y]:04X}: {where[:12]}")
         seen["position identical"] += 1
 
 

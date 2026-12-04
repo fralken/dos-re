@@ -7,14 +7,14 @@ sampler.py, which provides the sampling loop. Sampling is sparse because key
 releases may be lost while the emulator is paused. Start it when the car is on track. Ends
 when the emulator is closed.
 """
+from indy500.core import car_state
 from indy500.physics import air as a
 from indy500.live import sampler as live
 from indy500.physics import suspension as q
 from indy500.physics import tyre_forces as t
-from indy500.physics import wall_response as w
 
 WORDS = [a.PULL_ACROSS, a.PULL_ALONG, a.WEIGHT, a.AIR_SPEED, a.AIR_ANGLE, a.DRAG,
-         w.VELOCITY_X, w.VELOCITY_Y, w.YAW_RATE]
+         car_state.VELOCITY_X, car_state.VELOCITY_Y, car_state.YAW_RATE]
 WORDS += [array + 2 * wheel for wheel in range(4) for array in (q.BASE_LOAD, t.SLIDE_LIMIT)]
 
 live.__doc__ = __doc__

@@ -29,6 +29,7 @@ import time
 import tkinter
 from math import cos, pi, sin
 
+from indy500.core import car_state
 from indy500.race import car_choice
 from indy500.sim import effects, replay, replay_play, scene
 from indy500.drivers import palette
@@ -40,7 +41,7 @@ from indy500.field import cars
 from indy500.field import field
 from indy500.race import laps as g
 from indy500.track import plane
-from indy500.race import rules
+from indy500.gameplay import rules
 from indy500.field import special
 from indy500.sim import boot
 from indy500.sound import car_sound
@@ -50,13 +51,13 @@ from indy500.app.cockpit import Cockpit
 from indy500.drivers.adlib import AdlibDriver
 from random import Random
 from indy500.track import track as k
-from indy500.physics import wall_response as w
 from indy500.core.memory import Memory
 from indy500.sim import world
 from indy500.race import settings as s
 from indy500.app.drive_setup import Setup, bar_position, boost_level, tyre_lines
 from indy500.core.fixed_math import cos_sin, signed
-from indy500.physics.suspension import ALONG_LAP, LATERAL, off_track
+from indy500.physics.suspension import off_track
+from indy500.core.car_state import ALONG_LAP, LATERAL
 from indy500.track.track_limits import LAP_LENGTH
 
 BLOCK = 0x9580
@@ -136,7 +137,7 @@ class Car:
         x, y = boot.start_session(m, self.session, self.laps, self.random.randrange(0x10000))
         if on_straight:
             x, y = -4000, 6722 + 450
-            m[w.HEADING] = m[w.VELOCITY_ANGLE] = 0
+            m[car_state.HEADING] = m[car_state.VELOCITY_ANGLE] = 0
             m[g.CROSSING] = 0                   # the first crossing only starts the timing
             m[g.LAP_TIME] = 0
             m.data[g.CURRENT_TEXT:g.CURRENT_TEXT + 5] = b"00000"
@@ -215,7 +216,7 @@ class Car:
     def report(self):
         m = self.m
         damaged = [name for bit, name in enumerate(DAMAGE)
-                   if m.data[w.DAMAGE_FLAGS] & 1 << bit]
+                   if m.data[car_state.DAMAGE_FLAGS] & 1 << bit]
         timing = [f"this lap {lap_time(m, g.CURRENT_TEXT):>9}"]
         for name, speed, text in (("last lap", g.LAST_SPEED, g.LAST_TEXT),
                                   ("best lap", g.BEST_SPEED, g.BEST_TEXT)):
@@ -235,15 +236,15 @@ class Car:
             timing.append(f"laps     {m[g.LAPS]:9d}")
         return "\n".join((
             SESSION_NAMES[m[s.SESSION]].upper(),
-            f"speed    {m[w.SPEED] * MPH:6.1f} mph",
+            f"speed    {m[car_state.SPEED] * MPH:6.1f} mph",
             f"gear     {m[e.GEAR] + 1:6d}",
             f"engine   {m[e.RPM]:6d} rpm",
             f"fuel     {m[e.FUEL + 2] / 32:6.1f} gal",
-            f"steering {signed(m[w.STEERING]):6d}",
+            f"steering {signed(m[car_state.STEERING]):6d}",
             f"lap      {m[ALONG_LAP] / LAP_LENGTH:6.1%}",
             f"lateral  {signed(m[LATERAL]):6d}",
             *timing,
-            f"damage   {'on' if m.data[w.OPTIONS] & w.DAMAGE_ENABLED else 'off':>6}",
+            f"damage   {'on' if m.data[car_state.OPTIONS] & car_state.DAMAGE_ENABLED else 'off':>6}",
             f"boost    {boost_level(m):6d}",
             f"bars  front {bar_position(m, s.FRONT_BAR)} rear {bar_position(m, s.REAR_BAR)}",
             *(f" broken: {name}" for name in damaged)))
@@ -257,7 +258,7 @@ def edge_points(m):
         place = plane_point(along)
         scratch = Memory(m.data)
         x, y = place(CORNER_MIDDLE)
-        scratch[w.X], scratch[w.Y] = x & 0xFFFF, y & 0xFFFF
+        scratch[car_state.X], scratch[car_state.Y] = x & 0xFFFF, y & 0xFFFF
         k.track_position(scratch)
         limits = signed(scratch[k.LIMIT_INNER]), signed(scratch[k.LIMIT_OUTER])
         border = next((across for across in range(limits[0], 0x129)
@@ -385,7 +386,7 @@ class View:
             self.keys.clear()
             self.car.reset(on_straight=name == "p")
         elif name == "g":
-            self.car.m.data[w.OPTIONS] ^= w.DAMAGE_ENABLED
+            self.car.m.data[car_state.OPTIONS] ^= car_state.DAMAGE_ENABLED
         elif name in ("prior", "next", "kp_add", "kp_subtract"):
             factor = 0.8 if name in ("next", "kp_subtract") else 1.25
             self.scale = min(max(self.scale * factor, 0.02), 1.5)
@@ -419,7 +420,7 @@ class View:
         line = plane_point(g.FINISH_LINE)
         scratch = Memory(self.car.m.data)
         x, y = line(CORNER_MIDDLE)
-        scratch[w.X], scratch[w.Y] = x & 0xFFFF, y & 0xFFFF
+        scratch[car_state.X], scratch[car_state.Y] = x & 0xFFFF, y & 0xFFFF
         k.track_position(scratch)
         ends = [line(signed(scratch[limit])) for limit in (k.LIMIT_INNER, k.LIMIT_OUTER)]
         canvas.create_line(self.screen(ends), fill="white", width=5, dash=(6, 4),
@@ -461,8 +462,8 @@ class View:
     def draw_car(self, x, y):
         m = self.car.m
         body, accent = livery_colours(m[car_choice.PLAYER_LIVERY])
-        self.draw_shape(x, y, m[w.HEADING], body, m.data[w.DAMAGE_FLAGS],
-                        signed(m[w.STEERING]), accent=accent)
+        self.draw_shape(x, y, m[car_state.HEADING], body, m.data[car_state.DAMAGE_FLAGS],
+                        signed(m[car_state.STEERING]), accent=accent)
 
     def draw_shape(self, x, y, heading, body, broken=0, steering=0, accent="#f4f4f4"):
         """The shape of a car seen from above (drawing size only, not game data)."""
@@ -628,7 +629,7 @@ class View:
             return self.draw_cockpit()
         canvas, m = self.canvas, self.car.m
         width, height = canvas.winfo_width(), canvas.winfo_height()
-        x, y = signed(m[w.X]), signed(m[w.Y])
+        x, y = signed(m[car_state.X]), signed(m[car_state.Y])
         offset = (width / 2 - x * self.scale, height / 2 - y * self.scale)
         canvas.move("world", offset[0] - self.offset[0], offset[1] - self.offset[1])
         self.offset = offset
