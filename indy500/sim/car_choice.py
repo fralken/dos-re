@@ -9,6 +9,11 @@ which the executable holds as its initial values. The sound uses `348Ah` too (`s
 CAR = 0x348A
 CAR_FILES = ("DEFSET.2", "DEFSET.1", "DEFSET.3")
 PLAYER_FLAGS = 0x9A5A + 0x43
+PLAYER_LIVERY = 0x9A5A + 0x19
+# The livery word of the player's car (the two colours that replace the template's 0Ch and 09h in the sprite): the game's setup chooses it, the car
+# initialisation (7D57) leaves the player's alone. Measured for the blue car (0909h in the game); the red and the yellow are the same pair of the colour of the
+# car (an assumption: nothing of the game was captured for them).
+LIVERY = (0x0C0C, 0x0909, 0x0E0E)
 # 97A6h: the factor of the flow, 97A8h and 97AAh the revolutions to shift up and down, 97ACh and 97AEh the rise and the fall
 # of the power, 97B0h the safe revolutions, 97B2h the wear factor, and the flags of the player's record
 RED_ENGINE = ((0x97A6, 0x470), (0x97A8, 0x109A), (0x97AA, 0x76C), (0x97AC, 0x7C2), (0x97AE, 0x3F60), (0x97B0, 0x122A),

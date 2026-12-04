@@ -120,6 +120,7 @@ class Car:
         if self.model is None:
             self.model = min(m[0x348A], 2)
         m.data[0x348A] = self.model
+        m[car_choice.PLAYER_LIVERY] = car_choice.LIVERY[self.model]            # the colour of the car in the views from outside (the replay)
         if old is None:
             m[g.BEST_SPEED] = 0
             m.data[g.BEST_TEXT:g.BEST_TEXT + 5] = b"00000"
