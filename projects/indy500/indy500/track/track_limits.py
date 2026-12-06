@@ -48,7 +48,7 @@ def lap_delta(previous, current):
 
 
 def check_limits(s):
-    """Return a Hit, or None when the car is between the two limits.
+    """2EAE-2F35: return a Hit, or None when the car is between the two limits.
 
     Raises ZeroDivisionError or OverflowError where the original would get a divide fault.
     """

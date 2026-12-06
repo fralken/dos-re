@@ -21,7 +21,7 @@ def absolute(value, sign_of):
 
 
 def respond_to_wall(m):
-    """Apply a contact described by DEPTH, ALONG_SHIFT and WALL_NORMAL.
+    """44E0-4644: apply a contact described by DEPTH, ALONG_SHIFT and WALL_NORMAL.
 
     Returns the list of event codes the original passes to 0000:4F52.
     """

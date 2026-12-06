@@ -55,7 +55,7 @@ def corner_angle(a, b):
 
 
 def corner(m, a, b, start):
-    """Position in a quarter circle; a and b are measured from its centre."""
+    """Part of 2D01-2EAD: position in a quarter circle; a and b are measured from its centre."""
     m[ALONG_LAP] = start
     m[LATERAL] = length(a, b) - CORNER_RADIUS
     travelled = corner_angle(a, b) * CORNER_SCALE >> 16
