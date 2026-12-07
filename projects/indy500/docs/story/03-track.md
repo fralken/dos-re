@@ -88,6 +88,8 @@ After a contact the car is pushed back (instalment 5), and **everything starts a
 rounds only to avoid hanging if it has a bug.
 
 ## The checks
+How these checks work, and how to read their output, is explained once in the [interlude](checks.md).
+
 The oracle is the original machine code, run in Unicorn on the same memory as the rebuilt Python.
 
 | What | Compared |

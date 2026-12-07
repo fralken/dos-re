@@ -8,6 +8,7 @@ The [notes](../notes.md) say what is known; these instalments say how it was fou
 | 1 | The method and the tools | to write |
 | 2 | Reading a 1989 program | to write |
 | 3 | [The track](03-track.md) | pilot, to review |
+| — | [Interlude: how the checks are made](checks.md) | to review |
 | 4 | The physics model I: controls, engine, air, slope | to write |
 | 5 | The physics model II: wheels, tyres, walls, one whole step | to write |
 | 6 | The race: settings, laps, pits, rules | to write |
