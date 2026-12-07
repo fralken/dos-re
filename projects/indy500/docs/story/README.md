@@ -10,7 +10,7 @@ The [notes](../notes.md) say what is known; these instalments say how it was fou
 | — | [Interlude: how the checks are made](checks.md) | to review |
 | 3 | [The track](03-track.md) | pilot, to review |
 | 4 | [The physics model I: controls, engine, air, slope](04-physics-1.md) | to review |
-| 5 | The physics model II: wheels, tyres, walls, one whole step | to write |
+| 5 | [The physics model II: wheels, tyres, walls, one whole step](05-physics-2.md) | to review |
 | 6 | The race: settings, laps, pits, rules | to write |
 | 7 | The opponents | to write |
 | 8 | Contacts and crashes | to write |
