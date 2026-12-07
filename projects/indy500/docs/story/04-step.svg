@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 580 465" width="580" height="465" font-family="sans-serif" font-size="14">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#222"/></marker></defs>
+<rect width="580" height="465" fill="#fff"/>
+<rect x="20" y="15" width="400" height="36" rx="6" fill="#e6f4ea" stroke="#222"/>
+<text x="220.0" y="40" text-anchor="middle" fill="#222">1. Controls: keys to steering and pedals</text>
+<text x="440" y="40" fill="#555">this instalment</text>
+<path d="M220 51V65" stroke="#222" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="20" y="65" width="400" height="36" rx="6" fill="#e6f4ea" stroke="#222"/>
+<text x="220.0" y="90" text-anchor="middle" fill="#222">2. Weight, road slope, air forces</text>
+<text x="440" y="90" fill="#555">this instalment</text>
+<path d="M220 101V115" stroke="#222" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="20" y="115" width="400" height="36" rx="6" fill="#eef2f6" stroke="#222"/>
+<text x="220.0" y="140" text-anchor="middle" fill="#222">3. Tyres: heat, wear, pressure</text>
+<text x="440" y="140" fill="#555">instalment 5</text>
+<path d="M220 151V165" stroke="#222" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="20" y="165" width="400" height="36" rx="6" fill="#eef2f6" stroke="#222"/>
+<text x="220.0" y="190" text-anchor="middle" fill="#222">4. Road surface, suspension, wheel loads</text>
+<text x="440" y="190" fill="#555">instalment 5</text>
+<path d="M220 201V215" stroke="#222" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="20" y="215" width="400" height="36" rx="6" fill="#eef2f6" stroke="#222"/>
+<text x="220.0" y="240" text-anchor="middle" fill="#222">5. Speed and slip of each wheel, brakes</text>
+<text x="440" y="240" fill="#555">instalment 5</text>
+<path d="M220 251V265" stroke="#222" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="20" y="265" width="400" height="36" rx="6" fill="#e6f4ea" stroke="#222"/>
+<text x="220.0" y="290" text-anchor="middle" fill="#222">6. Engine, gearbox, fuel</text>
+<text x="440" y="290" fill="#555">this instalment</text>
+<path d="M220 301V315" stroke="#222" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="20" y="315" width="400" height="36" rx="6" fill="#eef2f6" stroke="#222"/>
+<text x="220.0" y="340" text-anchor="middle" fill="#222">7. Force of each tyre</text>
+<text x="440" y="340" fill="#555">instalment 5</text>
+<path d="M220 351V365" stroke="#222" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="20" y="365" width="400" height="36" rx="6" fill="#eef2f6" stroke="#222"/>
+<text x="220.0" y="390" text-anchor="middle" fill="#222">8. Rigid body: forces to velocity, heading, position</text>
+<text x="440" y="390" fill="#555">instalment 5</text>
+<path d="M220 401V415" stroke="#222" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="20" y="415" width="400" height="36" rx="6" fill="#fdf1e3" stroke="#222"/>
+<text x="220.0" y="440" text-anchor="middle" fill="#222">9. Place on the track, walls</text>
+<text x="440" y="440" fill="#555">instalment 3</text>
+</svg>
