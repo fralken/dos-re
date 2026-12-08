@@ -11,7 +11,7 @@ The [notes](../notes.md) say what is known; these instalments say how it was fou
 | 3 | [The track](03-track.md) | pilot, to review |
 | 4 | [The physics model I: controls, engine, air, slope](04-physics-1.md) | to review |
 | 5 | [The physics model II: wheels, tyres, walls, one whole step](05-physics-2.md) | to review |
-| 6 | The race: settings, laps, pits, rules | to write |
+| 6 | [The race: settings, laps, pits, rules](06-race.md) | to review |
 | 7 | The opponents | to write |
 | 8 | Contacts and crashes | to write |
 | 9 | Sound | to write |
