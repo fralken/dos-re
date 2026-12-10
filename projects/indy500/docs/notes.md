@@ -19,6 +19,7 @@ Facts and findings about the game (read in the code, measured in the running gam
 | [graphics.md](graphics.md) | The pictures in the archives, the EGA driver, the 3D scene (display lists, clipping, polygon edges, sky), the cars, the cockpit instruments |
 | [replay.md](replay.md) | The Instant Replay: recording, playback, cameras, keys, end of tape, sound, comparisons with the game |
 | [story/](story/README.md) | The same work told in instalments, for a reader new to it |
+| [menu.md](menu.md) | The menus and the opening sequence (work in progress) |
 | [programs.md](programs.md) | The driving programs built on the rebuild |
 
 How the tests work: `scripts/test_indy500.sh [--quick]` runs the comparisons with the original code in Unicorn (`indy500/tests/`); the comparisons with the running game in Spice86 are in
