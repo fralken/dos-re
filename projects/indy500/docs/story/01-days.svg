@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" width="640" height="300" font-family="sans-serif" font-size="12">
+<rect width="640" height="300" fill="#fff"/>
+<text x="15" y="20" font-weight="bold" font-size="13">The rebuild by day of work (what each day added)</text>
+<text x="15" y="58" fill="#222">Day 1</text>
+<rect x="80" y="36" width="174" height="32" rx="5" fill="#e6f4ea" stroke="#222" stroke-width="0.8"/>
+<text x="167.0" y="56" text-anchor="middle" fill="#222">environment, trial program</text>
+<text x="15" y="100" fill="#222">Day 2</text>
+<rect x="80" y="78" width="84" height="32" rx="5" fill="#eef2f6" stroke="#222" stroke-width="0.8"/>
+<text x="122.0" y="98" text-anchor="middle" fill="#222">walls</text>
+<rect x="170" y="78" width="264" height="32" rx="5" fill="#fdf1e3" stroke="#222" stroke-width="0.8"/>
+<text x="302.0" y="98" text-anchor="middle" fill="#222">the physics blocks</text>
+<rect x="440" y="78" width="84" height="32" rx="5" fill="#fff4b8" stroke="#222" stroke-width="0.8"/>
+<text x="482.0" y="98" text-anchor="middle" fill="#222">track</text>
+<text x="15" y="142" fill="#222">Day 3</text>
+<rect x="80" y="120" width="174" height="32" rx="5" fill="#fdf1e3" stroke="#222" stroke-width="0.8"/>
+<text x="167.0" y="140" text-anchor="middle" fill="#222">barriers, finish line</text>
+<rect x="260" y="120" width="174" height="32" rx="5" fill="#fff4b8" stroke="#222" stroke-width="0.8"/>
+<text x="347.0" y="140" text-anchor="middle" fill="#222">settings, laps, pit</text>
+<rect x="440" y="120" width="84" height="32" rx="5" fill="#f6d5d0" stroke="#222" stroke-width="0.8"/>
+<text x="482.0" y="140" text-anchor="middle" fill="#222">other cars</text>
+<text x="15" y="184" fill="#222">Day 4</text>
+<rect x="80" y="162" width="264" height="32" rx="5" fill="#fff4b8" stroke="#222" stroke-width="0.8"/>
+<text x="212.0" y="182" text-anchor="middle" fill="#222">opponents, contacts, rules</text>
+<rect x="350" y="162" width="264" height="32" rx="5" fill="#f6d5d0" stroke="#222" stroke-width="0.8"/>
+<text x="482.0" y="182" text-anchor="middle" fill="#222">archives, AdLib driver, music</text>
+<text x="15" y="226" fill="#222">Day 5</text>
+<rect x="80" y="204" width="264" height="32" rx="5" fill="#f6d5d0" stroke="#222" stroke-width="0.8"/>
+<text x="212.0" y="224" text-anchor="middle" fill="#222">pictures, EGA driver</text>
+<rect x="350" y="204" width="264" height="32" rx="5" fill="#e8e0f4" stroke="#222" stroke-width="0.8"/>
+<text x="482.0" y="224" text-anchor="middle" fill="#222">3D scene, cockpit, dashboard</text>
+<text x="15" y="268" fill="#222">Day 6</text>
+<rect x="80" y="246" width="174" height="32" rx="5" fill="#e8e0f4" stroke="#222" stroke-width="0.8"/>
+<text x="167.0" y="266" text-anchor="middle" fill="#222">effects, replay</text>
+<rect x="260" y="246" width="174" height="32" rx="5" fill="#e6f4ea" stroke="#222" stroke-width="0.8"/>
+<text x="347.0" y="266" text-anchor="middle" fill="#222">exact clipping, sky</text>
+<rect x="440" y="246" width="174" height="32" rx="5" fill="#eef2f6" stroke="#222" stroke-width="0.8"/>
+<text x="527.0" y="266" text-anchor="middle" fill="#222">packages</text>
+<text x="15" y="292" fill="#555" font-size="11">One row per day of work (days need not be consecutive); box width is only a rough guide.</text>
+</svg>

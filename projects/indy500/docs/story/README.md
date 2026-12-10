@@ -5,7 +5,7 @@ The [notes](../notes.md) say what is known; these instalments say how it was fou
 
 | # | Instalment | Status |
 |---|---|---|
-| 1 | The method and the tools | to write |
+| 1 | [The method and the tools](01-method.md) | to review |
 | 2 | Reading a 1989 program | to write |
 | — | [Interlude: how the checks are made](checks.md) | to review |
 | 3 | [The track](03-track.md) | pilot, to review |
