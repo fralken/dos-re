@@ -17,3 +17,4 @@ from .cockpit import *  # noqa: F401,F403
 from .timer import *  # noqa: F401,F403
 from .sky import *  # noqa: F401,F403
 from .wipe import *  # noqa: F401,F403
+from .picture import *  # noqa: F401,F403

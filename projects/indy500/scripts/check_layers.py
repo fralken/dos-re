@@ -16,6 +16,7 @@ ALLOWED = {
     "gameplay": ["core", "track", "physics", "race", "field"],
     "sound": ["core", "drivers", "track", "physics", "race", "field", "gameplay"],
     "engine": ["core", "track", "physics", "race", "field", "gameplay", "sound"],
+    "menus": ["core", "hardware", "drivers", "sound"],
     "render3d": ["core", "drivers", "hardware", "track", "field"],
     "replay": ["core", "drivers", "track", "field", "gameplay", "sound", "render3d"],
     "frontends.platform": ["core", "hardware", "drivers", "sound", "engine"],
