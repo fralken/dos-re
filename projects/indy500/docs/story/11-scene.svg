@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 330" width="640" height="330" font-family="sans-serif" font-size="13">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#222"/></marker></defs>
+<rect width="640" height="330" fill="#fff"/>
+<text x="15" y="20" font-weight="bold">A. From a point of the world to a pixel</text>
+<g stroke="#222" fill="#e6f4ea">
+<rect x="15" y="32" width="270" height="36" rx="6"/><rect x="15" y="82" width="270" height="36" rx="6"/>
+<rect x="15" y="132" width="270" height="36" rx="6"/><rect x="15" y="182" width="270" height="36" rx="6"/>
+<rect x="15" y="232" width="270" height="36" rx="6"/><rect x="15" y="282" width="270" height="36" rx="6" fill="#fdf1e3"/></g>
+<g text-anchor="middle" fill="#222">
+<text x="150" y="55">Display lists: what to draw (data)</text>
+<text x="150" y="105">Camera: position, angles, matrix</text>
+<text x="150" y="155">Point: depth, side, up, outcode</text>
+<text x="150" y="205">Cut at the edges of the view</text>
+<text x="150" y="255">Edge tables: column per row</text>
+<text x="150" y="305">Driver: fill on the EGA planes</text></g>
+<g stroke="#222" stroke-width="1.5"><path d="M150 68V82" marker-end="url(#a)"/><path d="M150 118V132" marker-end="url(#a)"/><path d="M150 168V182" marker-end="url(#a)"/><path d="M150 218V232" marker-end="url(#a)"/><path d="M150 268V282" marker-end="url(#a)"/></g>
+<text x="330" y="20" font-weight="bold">B. The outcode, seen from above</text>
+<path d="M480 280L330 130M480 280L630 130" stroke="#222" stroke-width="1.5"/>
+<path d="M330 280H630" stroke="#888" stroke-dasharray="4 3"/>
+<path d="M480 280V120" stroke="#888" stroke-dasharray="4 3"/>
+<circle cx="480" cy="280" r="5" fill="#222"/>
+<text x="492" y="298" fill="#222">camera</text>
+<text x="480" y="190" text-anchor="middle" fill="#2a6fb0">in view</text>
+<text x="360" y="190" text-anchor="middle" fill="#c0392b">left</text>
+<text x="600" y="190" text-anchor="middle" fill="#c0392b">right</text>
+<text x="400" y="312" fill="#c0392b">behind (depth below 0)</text>
+<text x="335" y="48" fill="#555" font-size="12">A point gets a bit for each side it is on:</text>
+<text x="335" y="64" fill="#555" font-size="12">below, left, above, right, behind.</text>
+<text x="335" y="80" fill="#555" font-size="12">The five bits choose how an edge is cut.</text>
+</svg>
