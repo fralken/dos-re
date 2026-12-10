@@ -14,7 +14,7 @@ The [notes](../notes.md) say what is known; these instalments say how it was fou
 | 6 | [The race: settings, laps, pits, rules](06-race.md) | to review |
 | 7 | [The opponents](07-opponents.md) | to review |
 | 8 | [Contacts and crashes](08-crashes.md) | to review |
-| 9 | Sound | to write |
+| 9 | [Sound](09-sound.md) | to review |
 | 10 | Graphics I: the EGA | to write |
 | 11 | Graphics II: the 3D scene and the cockpit | to write |
 | 12 | Instant Replay | to write |

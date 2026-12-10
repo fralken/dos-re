@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 330" width="640" height="330" font-family="sans-serif" font-size="13">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#222"/></marker></defs>
+<rect width="640" height="330" fill="#fff"/>
+<rect x="20" y="15" width="300" height="42" rx="6" fill="#eef2f6" stroke="#222"/>
+<text x="170" y="41" text-anchor="middle">Game variables: rpm, squeal, crash, cars nearby</text>
+<path d="M170 57V75" stroke="#222" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="20" y="75" width="300" height="42" rx="6" fill="#e6f4ea" stroke="#222"/>
+<text x="170" y="101" text-anchor="middle">Sound layer: smooths them, 60 times a second</text>
+<path d="M170 117V135" stroke="#222" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="20" y="135" width="300" height="42" rx="6" fill="#e6f4ea" stroke="#222"/>
+<text x="170" y="161" text-anchor="middle">AdLib driver: music, engines, effects</text>
+<path d="M170 177V195" stroke="#222" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="20" y="195" width="300" height="42" rx="6" fill="#fdf1e3" stroke="#222"/>
+<text x="170" y="221" text-anchor="middle">Writes to chip registers (port, value)</text>
+<path d="M170 237V255" stroke="#222" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="20" y="255" width="300" height="42" rx="6" fill="#fdf1e3" stroke="#222"/>
+<text x="170" y="281" text-anchor="middle">Chip (OPL2): makes the samples</text>
+<text x="345" y="41" fill="#555">produced by the game logic (instalments 4 to 8)</text>
+<text x="345" y="101" fill="#c0392b">compared with the original: yes</text>
+<text x="345" y="161" fill="#c0392b">compared with the original: yes</text>
+<text x="345" y="221" fill="#555">the point where the comparison is made</text>
+<text x="345" y="281" fill="#555">not comparable: written from its description</text>
+<text x="345" y="297" fill="#555">(a model, checked by ear)</text>
+</svg>
