@@ -17,7 +17,7 @@ The [notes](../notes.md) say what is known; these instalments say how it was fou
 | 9 | [Sound](09-sound.md) | to review |
 | 10 | [Graphics I: the EGA](10-ega.md) | to review |
 | 11 | [Graphics II: the 3D scene and the cockpit](11-cockpit.md) | to review |
-| 12 | Instant Replay | to write |
+| 12 | [Instant Replay](12-replay.md) | to review |
 | 13 | Epilogue: architecture, open points, lessons | to write |
 
 Words used in all of them: [glossary.md](glossary.md).

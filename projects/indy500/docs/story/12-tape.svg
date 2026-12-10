@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" width="640" height="300" font-family="sans-serif" font-size="13">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#222"/></marker>
+<marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c0392b"/></marker></defs>
+<rect width="640" height="300" fill="#fff"/>
+<text x="15" y="22" font-weight="bold">A. The tape: a ring of the last 300 frames (20 seconds)</text>
+<rect x="20.0" y="50" width="20.0" height="34" fill="#e6f4ea" stroke="#222" stroke-width="0.6"/>
+<rect x="40.0" y="50" width="20.0" height="34" fill="#e6f4ea" stroke="#222" stroke-width="0.6"/>
+<rect x="60.0" y="50" width="20.0" height="34" fill="#e6f4ea" stroke="#222" stroke-width="0.6"/>
+<rect x="80.0" y="50" width="20.0" height="34" fill="#e6f4ea" stroke="#222" stroke-width="0.6"/>
+<rect x="100.0" y="50" width="20.0" height="34" fill="#e6f4ea" stroke="#222" stroke-width="0.6"/>
+<rect x="120.0" y="50" width="20.0" height="34" fill="#e6f4ea" stroke="#222" stroke-width="0.6"/>
+<rect x="140.0" y="50" width="20.0" height="34" fill="#e6f4ea" stroke="#222" stroke-width="0.6"/>
+<rect x="160.0" y="50" width="20.0" height="34" fill="#e6f4ea" stroke="#222" stroke-width="0.6"/>
+<rect x="180.0" y="50" width="20.0" height="34" fill="#e6f4ea" stroke="#222" stroke-width="0.6"/>
+<rect x="200.0" y="50" width="20.0" height="34" fill="#e6f4ea" stroke="#222" stroke-width="0.6"/>
+<rect x="220.0" y="50" width="20.0" height="34" fill="#e6f4ea" stroke="#222" stroke-width="0.6"/>
+<rect x="240.0" y="50" width="20.0" height="34" fill="#e6f4ea" stroke="#222" stroke-width="0.6"/>
+<rect x="260.0" y="50" width="20.0" height="34" fill="#e6f4ea" stroke="#222" stroke-width="0.6"/>
+<rect x="280.0" y="50" width="20.0" height="34" fill="#e6f4ea" stroke="#222" stroke-width="0.6"/>
+<rect x="300.0" y="50" width="20.0" height="34" fill="#e6f4ea" stroke="#222" stroke-width="0.6"/>
+<rect x="320.0" y="50" width="20.0" height="34" fill="#e6f4ea" stroke="#222" stroke-width="0.6"/>
+<rect x="340.0" y="50" width="20.0" height="34" fill="#e6f4ea" stroke="#222" stroke-width="0.6"/>
+<rect x="360.0" y="50" width="20.0" height="34" fill="#fff4b8" stroke="#222" stroke-width="0.6"/>
+<rect x="380.0" y="50" width="20.0" height="34" fill="#f6d5d0" stroke="#222" stroke-width="0.6"/>
+<rect x="400.0" y="50" width="20.0" height="34" fill="#e6f4ea" stroke="#222" stroke-width="0.6"/>
+<rect x="420.0" y="50" width="20.0" height="34" fill="#e6f4ea" stroke="#222" stroke-width="0.6"/>
+<rect x="440.0" y="50" width="20.0" height="34" fill="#e6f4ea" stroke="#222" stroke-width="0.6"/>
+<rect x="460.0" y="50" width="20.0" height="34" fill="#e6f4ea" stroke="#222" stroke-width="0.6"/>
+<rect x="480.0" y="50" width="20.0" height="34" fill="#e6f4ea" stroke="#222" stroke-width="0.6"/>
+<rect x="500.0" y="50" width="20.0" height="34" fill="#e6f4ea" stroke="#222" stroke-width="0.6"/>
+<rect x="520.0" y="50" width="20.0" height="34" fill="#e6f4ea" stroke="#222" stroke-width="0.6"/>
+<rect x="540.0" y="50" width="20.0" height="34" fill="#e6f4ea" stroke="#222" stroke-width="0.6"/>
+<rect x="560.0" y="50" width="20.0" height="34" fill="#e6f4ea" stroke="#222" stroke-width="0.6"/>
+<rect x="580.0" y="50" width="20.0" height="34" fill="#e6f4ea" stroke="#222" stroke-width="0.6"/>
+<rect x="600.0" y="50" width="20.0" height="34" fill="#e6f4ea" stroke="#222" stroke-width="0.6"/>
+<text x="20" y="106" fill="#555" font-size="11">every cell stands for 10 frames; the ring has 300</text>
+<path d="M370.0 140V88" stroke="#222" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="360.0" y="156" text-anchor="end" fill="#222">newest frame (the one written last)</text>
+<path d="M390.0 140V88" stroke="#c0392b" stroke-width="1.5" marker-end="url(#r)"/>
+<text x="400.0" y="156" fill="#c0392b">oldest: the next to be overwritten</text>
+<text x="20" y="44" fill="#555" font-size="11">writing wraps round from the right end to the left</text>
+<text x="15" y="196" font-weight="bold">B. What one frame holds</text>
+<rect x="15" y="206" width="400" height="34" rx="5" fill="#eef2f6" stroke="#222"/>
+<text x="215" y="228" text-anchor="middle">33 cars × (place along the lap, lateral place, direction)</text>
+<text x="425" y="228" fill="#555">= 198 bytes</text>
+<rect x="15" y="250" width="400" height="34" rx="5" fill="#fdf1e3" stroke="#222"/>
+<text x="215" y="272" text-anchor="middle">separate log: the hits (frame, energy, colours, place)</text>
+<text x="425" y="272" fill="#555">14 bytes each</text>
+</svg>
