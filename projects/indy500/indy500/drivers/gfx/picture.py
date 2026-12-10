@@ -36,3 +36,33 @@ def draw_picture(ega, item, number, page_offset=0):
         position += 2                                     # the two bytes after each row
     ega.out(0x3CE, 2, 0x0005)
     ega.out(0x3CE, 2, 0xFF08)
+
+
+# --- the emblem of the main menu: INDY.2 item 13, a piece that the driver keeps in the off-screen planes (entry 5Bh with AX = 9) ---
+EMBLEM_ITEM, EMBLEM_OFFSET, EMBLEM_DESTINATION, EMBLEM_COLUMNS, EMBLEM_ROWS = 13, 0x239B, 0xA35, 21, 83     # [4C00], 21 columns of 8 pixels, row 65, column 13
+OFF_SCREEN = 0x6000                                       # the off-screen planes start at A600:0000
+
+
+def load_emblem(ega, bitmap):
+    """What the start-up of the driver does with item 13 (2EFB): the pixels as four bit planes, rows of 21 bytes one after the other, at `EMBLEM_OFFSET` of the
+    off-screen planes. `bitmap` is the decoded bitmap (`core.bitmap.decode`)."""
+    stride = (bitmap.width + 7) // 8
+    for y, row in enumerate(bitmap.pixels):
+        for b in range(stride):
+            bits = [0, 0, 0, 0]
+            for x in range(8 * b, min(8 * b + 8, bitmap.width)):
+                for plane in range(4):
+                    if row[x] >> plane & 1:
+                        bits[plane] |= 0x80 >> (x & 7)
+            for plane in range(4):
+                ega.planes[plane][OFF_SCREEN + EMBLEM_OFFSET + y * stride + b] = bits[plane]
+
+
+def draw_emblem(ega, page_offset=0):
+    """Entry 5Bh with AX = 9 (2B45): copy the emblem from the off-screen planes to the page with the latches (2ED0)."""
+    source, destination = OFF_SCREEN + EMBLEM_OFFSET, page_offset + EMBLEM_DESTINATION
+    for _ in range(EMBLEM_ROWS):
+        for plane in ega.planes:
+            plane[destination:destination + EMBLEM_COLUMNS] = plane[source:source + EMBLEM_COLUMNS]
+        source += EMBLEM_COLUMNS
+        destination += ROW_BYTES

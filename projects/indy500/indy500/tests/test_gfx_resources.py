@@ -68,11 +68,11 @@ def run_start_up():
         uc.emu_start(GFX + 0x88, STOP, count=50_000_000)
     except UcError as error:
         sys.exit(f"the start-up code stopped: {error}")
-    return ega
+    return ega, uc
 
 
 def main():
-    original = run_start_up()
+    original, _ = run_start_up()
     rebuilt = Ega()
     data = gamefiles.read("INDY.2")
     g.load_resources(rebuilt, {number: archive.item(data, number) for number, _, _ in g.RESOURCES})
