@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" width="640" height="300" font-family="sans-serif" font-size="13">
+<rect width="640" height="300" fill="#fff"/>
+<text x="20" y="24" font-weight="bold">A. One row of a polygon: 6 bytes of 8 pixels, a span from pixel 11 to pixel 38</text>
+<rect x="40" y="60" width="11" height="28" fill="#eef2f6" stroke="#fff" stroke-width="0.5"/>
+<rect x="51" y="60" width="11" height="28" fill="#eef2f6" stroke="#fff" stroke-width="0.5"/>
+<rect x="62" y="60" width="11" height="28" fill="#eef2f6" stroke="#fff" stroke-width="0.5"/>
+<rect x="73" y="60" width="11" height="28" fill="#eef2f6" stroke="#fff" stroke-width="0.5"/>
+<rect x="84" y="60" width="11" height="28" fill="#eef2f6" stroke="#fff" stroke-width="0.5"/>
+<rect x="95" y="60" width="11" height="28" fill="#eef2f6" stroke="#fff" stroke-width="0.5"/>
+<rect x="106" y="60" width="11" height="28" fill="#eef2f6" stroke="#fff" stroke-width="0.5"/>
+<rect x="117" y="60" width="11" height="28" fill="#eef2f6" stroke="#fff" stroke-width="0.5"/>
+<rect x="40" y="60" width="88" height="28" fill="none" stroke="#222"/>
+<text x="84" y="52" text-anchor="middle" fill="#555" font-size="11">byte 0</text>
+<rect x="128" y="60" width="11" height="28" fill="#eef2f6" stroke="#fff" stroke-width="0.5"/>
+<rect x="139" y="60" width="11" height="28" fill="#eef2f6" stroke="#fff" stroke-width="0.5"/>
+<rect x="150" y="60" width="11" height="28" fill="#eef2f6" stroke="#fff" stroke-width="0.5"/>
+<rect x="161" y="60" width="11" height="28" fill="#2a6fb0" stroke="#fff" stroke-width="0.5"/>
+<rect x="172" y="60" width="11" height="28" fill="#2a6fb0" stroke="#fff" stroke-width="0.5"/>
+<rect x="183" y="60" width="11" height="28" fill="#2a6fb0" stroke="#fff" stroke-width="0.5"/>
+<rect x="194" y="60" width="11" height="28" fill="#2a6fb0" stroke="#fff" stroke-width="0.5"/>
+<rect x="205" y="60" width="11" height="28" fill="#2a6fb0" stroke="#fff" stroke-width="0.5"/>
+<rect x="128" y="60" width="88" height="28" fill="none" stroke="#222"/>
+<text x="172" y="52" text-anchor="middle" fill="#555" font-size="11">byte 1</text>
+<rect x="216" y="60" width="11" height="28" fill="#2a6fb0" stroke="#fff" stroke-width="0.5"/>
+<rect x="227" y="60" width="11" height="28" fill="#2a6fb0" stroke="#fff" stroke-width="0.5"/>
+<rect x="238" y="60" width="11" height="28" fill="#2a6fb0" stroke="#fff" stroke-width="0.5"/>
+<rect x="249" y="60" width="11" height="28" fill="#2a6fb0" stroke="#fff" stroke-width="0.5"/>
+<rect x="260" y="60" width="11" height="28" fill="#2a6fb0" stroke="#fff" stroke-width="0.5"/>
+<rect x="271" y="60" width="11" height="28" fill="#2a6fb0" stroke="#fff" stroke-width="0.5"/>
+<rect x="282" y="60" width="11" height="28" fill="#2a6fb0" stroke="#fff" stroke-width="0.5"/>
+<rect x="293" y="60" width="11" height="28" fill="#2a6fb0" stroke="#fff" stroke-width="0.5"/>
+<rect x="216" y="60" width="88" height="28" fill="none" stroke="#222"/>
+<text x="260" y="52" text-anchor="middle" fill="#555" font-size="11">byte 2</text>
+<rect x="304" y="60" width="11" height="28" fill="#2a6fb0" stroke="#fff" stroke-width="0.5"/>
+<rect x="315" y="60" width="11" height="28" fill="#2a6fb0" stroke="#fff" stroke-width="0.5"/>
+<rect x="326" y="60" width="11" height="28" fill="#2a6fb0" stroke="#fff" stroke-width="0.5"/>
+<rect x="337" y="60" width="11" height="28" fill="#2a6fb0" stroke="#fff" stroke-width="0.5"/>
+<rect x="348" y="60" width="11" height="28" fill="#2a6fb0" stroke="#fff" stroke-width="0.5"/>
+<rect x="359" y="60" width="11" height="28" fill="#2a6fb0" stroke="#fff" stroke-width="0.5"/>
+<rect x="370" y="60" width="11" height="28" fill="#2a6fb0" stroke="#fff" stroke-width="0.5"/>
+<rect x="381" y="60" width="11" height="28" fill="#2a6fb0" stroke="#fff" stroke-width="0.5"/>
+<rect x="304" y="60" width="88" height="28" fill="none" stroke="#222"/>
+<text x="348" y="52" text-anchor="middle" fill="#555" font-size="11">byte 3</text>
+<rect x="392" y="60" width="11" height="28" fill="#2a6fb0" stroke="#fff" stroke-width="0.5"/>
+<rect x="403" y="60" width="11" height="28" fill="#2a6fb0" stroke="#fff" stroke-width="0.5"/>
+<rect x="414" y="60" width="11" height="28" fill="#2a6fb0" stroke="#fff" stroke-width="0.5"/>
+<rect x="425" y="60" width="11" height="28" fill="#2a6fb0" stroke="#fff" stroke-width="0.5"/>
+<rect x="436" y="60" width="11" height="28" fill="#2a6fb0" stroke="#fff" stroke-width="0.5"/>
+<rect x="447" y="60" width="11" height="28" fill="#2a6fb0" stroke="#fff" stroke-width="0.5"/>
+<rect x="458" y="60" width="11" height="28" fill="#2a6fb0" stroke="#fff" stroke-width="0.5"/>
+<rect x="469" y="60" width="11" height="28" fill="#eef2f6" stroke="#fff" stroke-width="0.5"/>
+<rect x="392" y="60" width="88" height="28" fill="none" stroke="#222"/>
+<text x="436" y="52" text-anchor="middle" fill="#555" font-size="11">byte 4</text>
+<rect x="480" y="60" width="11" height="28" fill="#eef2f6" stroke="#fff" stroke-width="0.5"/>
+<rect x="491" y="60" width="11" height="28" fill="#eef2f6" stroke="#fff" stroke-width="0.5"/>
+<rect x="502" y="60" width="11" height="28" fill="#eef2f6" stroke="#fff" stroke-width="0.5"/>
+<rect x="513" y="60" width="11" height="28" fill="#eef2f6" stroke="#fff" stroke-width="0.5"/>
+<rect x="524" y="60" width="11" height="28" fill="#eef2f6" stroke="#fff" stroke-width="0.5"/>
+<rect x="535" y="60" width="11" height="28" fill="#eef2f6" stroke="#fff" stroke-width="0.5"/>
+<rect x="546" y="60" width="11" height="28" fill="#eef2f6" stroke="#fff" stroke-width="0.5"/>
+<rect x="557" y="60" width="11" height="28" fill="#eef2f6" stroke="#fff" stroke-width="0.5"/>
+<rect x="480" y="60" width="88" height="28" fill="none" stroke="#222"/>
+<text x="524" y="52" text-anchor="middle" fill="#555" font-size="11">byte 5</text>
+<text x="172" y="112" text-anchor="middle" fill="#c0392b">bit mask</text>
+<text x="172" y="128" text-anchor="middle" fill="#c0392b" font-size="11">(part of a byte)</text>
+<text x="304" y="112" text-anchor="middle" fill="#2a6fb0">whole bytes: one write each</text>
+<text x="304" y="128" text-anchor="middle" fill="#2a6fb0" font-size="11">(the same value, a repeated store)</text>
+<text x="469" y="112" text-anchor="middle" fill="#c0392b">bit mask</text>
+<text x="20" y="170" font-weight="bold">B. Four planes: one write paints four bits</text>
+<text x="20" y="197" fill="#222">plane 0</text>
+<rect x="90" y="185" width="20" height="16" fill="#eef2f6" stroke="#222" stroke-width="0.5"/>
+<rect x="110" y="185" width="20" height="16" fill="#eef2f6" stroke="#222" stroke-width="0.5"/>
+<rect x="130" y="185" width="20" height="16" fill="#2a6fb0" stroke="#222" stroke-width="0.5"/>
+<rect x="150" y="185" width="20" height="16" fill="#2a6fb0" stroke="#222" stroke-width="0.5"/>
+<rect x="170" y="185" width="20" height="16" fill="#2a6fb0" stroke="#222" stroke-width="0.5"/>
+<rect x="190" y="185" width="20" height="16" fill="#2a6fb0" stroke="#222" stroke-width="0.5"/>
+<rect x="210" y="185" width="20" height="16" fill="#2a6fb0" stroke="#222" stroke-width="0.5"/>
+<rect x="230" y="185" width="20" height="16" fill="#2a6fb0" stroke="#222" stroke-width="0.5"/>
+<text x="20" y="217" fill="#222">plane 1</text>
+<rect x="90" y="205" width="20" height="16" fill="#eef2f6" stroke="#222" stroke-width="0.5"/>
+<rect x="110" y="205" width="20" height="16" fill="#eef2f6" stroke="#222" stroke-width="0.5"/>
+<rect x="130" y="205" width="20" height="16" fill="#eef2f6" stroke="#222" stroke-width="0.5"/>
+<rect x="150" y="205" width="20" height="16" fill="#eef2f6" stroke="#222" stroke-width="0.5"/>
+<rect x="170" y="205" width="20" height="16" fill="#eef2f6" stroke="#222" stroke-width="0.5"/>
+<rect x="190" y="205" width="20" height="16" fill="#eef2f6" stroke="#222" stroke-width="0.5"/>
+<rect x="210" y="205" width="20" height="16" fill="#eef2f6" stroke="#222" stroke-width="0.5"/>
+<rect x="230" y="205" width="20" height="16" fill="#eef2f6" stroke="#222" stroke-width="0.5"/>
+<text x="20" y="237" fill="#222">plane 2</text>
+<rect x="90" y="225" width="20" height="16" fill="#eef2f6" stroke="#222" stroke-width="0.5"/>
+<rect x="110" y="225" width="20" height="16" fill="#eef2f6" stroke="#222" stroke-width="0.5"/>
+<rect x="130" y="225" width="20" height="16" fill="#2a6fb0" stroke="#222" stroke-width="0.5"/>
+<rect x="150" y="225" width="20" height="16" fill="#2a6fb0" stroke="#222" stroke-width="0.5"/>
+<rect x="170" y="225" width="20" height="16" fill="#2a6fb0" stroke="#222" stroke-width="0.5"/>
+<rect x="190" y="225" width="20" height="16" fill="#2a6fb0" stroke="#222" stroke-width="0.5"/>
+<rect x="210" y="225" width="20" height="16" fill="#2a6fb0" stroke="#222" stroke-width="0.5"/>
+<rect x="230" y="225" width="20" height="16" fill="#2a6fb0" stroke="#222" stroke-width="0.5"/>
+<text x="20" y="257" fill="#222">plane 3</text>
+<rect x="90" y="245" width="20" height="16" fill="#eef2f6" stroke="#222" stroke-width="0.5"/>
+<rect x="110" y="245" width="20" height="16" fill="#eef2f6" stroke="#222" stroke-width="0.5"/>
+<rect x="130" y="245" width="20" height="16" fill="#eef2f6" stroke="#222" stroke-width="0.5"/>
+<rect x="150" y="245" width="20" height="16" fill="#eef2f6" stroke="#222" stroke-width="0.5"/>
+<rect x="170" y="245" width="20" height="16" fill="#eef2f6" stroke="#222" stroke-width="0.5"/>
+<rect x="190" y="245" width="20" height="16" fill="#eef2f6" stroke="#222" stroke-width="0.5"/>
+<rect x="210" y="245" width="20" height="16" fill="#eef2f6" stroke="#222" stroke-width="0.5"/>
+<rect x="230" y="245" width="20" height="16" fill="#eef2f6" stroke="#222" stroke-width="0.5"/>
+<text x="270" y="200" fill="#222">The colour is a number from 0 to 15 held in a register</text>
+<text x="270" y="218" fill="#222">(set/reset): each of its four bits fills the matching plane</text>
+<text x="270" y="236" fill="#222">where the mask allows (here pixels 2 to 7 of the byte).</text>
+<text x="270" y="262" fill="#555">A pixel is 4 bits, one per plane. Colour 5 = 0101: planes 0, 2.</text>
+</svg>
