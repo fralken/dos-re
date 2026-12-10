@@ -11,7 +11,7 @@ replaces a damaged wheel's forces by plain drag tests bit 0, 1, 2 or 3 and touch
 **The walls are a small island.** Only two places in the code reach the response to a wall (the track limits and the barriers, instalment 3) and its inputs are three numbers: depth, shift along the wall, wall direction. That made it easy to test alone.
 The rest followed the order of instalment 4, from the end of the step backwards.
 
-**A quirk found by comparison.** The work done by each tyre adds two 32-bit products with two 16-bit additions and **loses the carry between the words**. only a comparison with the original bytes can reveal such a thing, and the rebuild now loses the carry on purpose (`resistance_and_work`).
+**A quirk found by comparison.** The work done by each tyre adds two 32-bit products with two 16-bit additions and **loses the carry between the words**. Only a comparison with the original bytes can reveal such a thing, and the rebuild now loses the carry on purpose (`resistance_and_work`).
 
 ## The algorithm
 ![Sideways grip against slip angle, and the friction circle](05-tyre.svg)

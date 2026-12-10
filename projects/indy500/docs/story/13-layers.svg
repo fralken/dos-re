@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 335" width="640" height="335" font-family="sans-serif" font-size="13">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#222"/></marker></defs>
+<rect width="640" height="335" fill="#fff"/>
+<rect x="15" y="15" width="430" height="44" rx="6" fill="#f6d5d0" stroke="#222"/>
+<text x="230" y="42" text-anchor="middle" fill="#222">frontends: the programs (window, audio, viewer)</text>
+<rect x="15" y="67" width="430" height="44" rx="6" fill="#e8e0f4" stroke="#222"/>
+<text x="230" y="94" text-anchor="middle" fill="#222">render3d · replay: the scene and the Instant Replay</text>
+<rect x="15" y="119" width="430" height="44" rx="6" fill="#fff4b8" stroke="#222"/>
+<text x="230" y="146" text-anchor="middle" fill="#222">engine · sound: the game without screen, the sound routines</text>
+<rect x="15" y="171" width="430" height="44" rx="6" fill="#e6f4ea" stroke="#222"/>
+<text x="230" y="198" text-anchor="middle" fill="#222">the logic: track · physics · race · field · gameplay</text>
+<rect x="15" y="223" width="430" height="44" rx="6" fill="#fdf1e3" stroke="#222"/>
+<text x="230" y="250" text-anchor="middle" fill="#222">hardware · drivers: the chips and the game's own drivers</text>
+<rect x="15" y="275" width="430" height="44" rx="6" fill="#eef2f6" stroke="#222"/>
+<text x="230" y="302" text-anchor="middle" fill="#222">core: the data segment, integer math, the game's files</text>
+<path d="M458 320V20" stroke="#222" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="470" y="150" fill="#222">a package imports</text><text x="470" y="168" fill="#222">only from lower</text><text x="470" y="186" fill="#222">levels (simplified)</text>
+<text x="470" y="230" fill="#555" font-size="12">The exact list is in a script</text><text x="470" y="246" fill="#555" font-size="12">that the tests run first.</text>
+<text x="470" y="290" fill="#c0392b" font-size="12">tests, live: may import all;</text><text x="470" y="306" fill="#c0392b" font-size="12">nothing imports them.</text>
+</svg>
