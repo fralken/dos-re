@@ -2,10 +2,10 @@
 
 What the rebuild does not do yet or has not checked: the list to come back to for later improvements. (Index of the notes: [notes.md](notes.md).)
 
-Left out on purpose: the menus, the splash screen with the opening music, the image of the victory ceremony.
+Not done yet, planned to complete the work: the menus, the splash screen with the opening music, the image of the victory ceremony.
 
 Gameplay and physics
-- Behaviours of the other cars used in rare cases, not rebuilt: 8C8F, 8F0A, 8918, 910C, 9614 (the car after a crash) and, for the cars of the list at `99AC`, 96D5 and 981A (about 9 % of the calls in a sample of a live race).
+- Behaviours of the other cars: all the behaviours seen are rebuilt (`field/special.py`, `field/crash.py`: the pit route, the pit queue, the retired car, the crash, the walls and the contacts of the crashed cars); what is not covered live is listed in `opponents.md` (the follow behaviour, the pit queue, the failure reasons, the incident itself). About 9 % of the calls in a live sample were of crashed cars and were not compared then.
 - Contacts and hits were compared with the original only in Unicorn with generated cases and in a few live samples (the game runs too slowly in Spice86 to drive it): no whole live race compared.
 - Burst tyre: which tyre and which of the two bits is not known (see the tyre notes).
 - Causes never found: the abort of `live5` (starting early was not the only condition), the car that stays still for minutes (lost key release during a pause?).

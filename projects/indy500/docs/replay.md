@@ -1,6 +1,6 @@
 # The Instant Replay
 
-The recording, the playback, the cameras, the keys, the end of the tape, the sound, and the live comparisons of the replay with the game. (Index of the notes: [notes.md](notes.md).)
+The recording, the playback, the cameras, the keys, the end of the tape, the sound, and the live comparisons of the replay with the game. (Index of the notes: [notes.md](notes.md).) The sections are in the order of the work: where one says "not yet" or "not rebuilt", a later section of the same file supersedes it.
 
 ## State of the port
 
@@ -8,8 +8,8 @@ The recording, the playback, the cameras, the keys, the end of the tape, the sou
 - Cameras (ACBE and its six programs, AE61, B0B1): `replay/camera.py`, identical to the original in 2000 random cases (`test_replay_camera`).
 - Cars of the replay (AA7E, A91A with the quicksort A9B3, AA15, A091, AFBF): `replay/cars.py`, identical in 80 cases with whole races (`test_replay_cars`).
 - The frame step is 0000:A05C: A75E (end of tape), A798 (keys), AFAE, A91A, A623 (tape movement), ACBE, A091, A0DD; 9F9C copies the camera record 2E78 to 9540 and calls AFBF.
-- `scene.draw_replay` draws with the replay camera and the list at A31E (`scene.listed_cars`); NOT yet compared with the original or the live captures.
-- Still to port: A75E, A798, AFAE, A623/A731/A6EE, A0DD, A96A (effects of the tape), 9EAD (init); TV band (item 11, entry 55h); app integration.
+- `scene.draw_replay` draws with the replay camera and the list at A31E (`scene.listed_cars`); compared with the live captures later (see the pixel comparisons below).
+- (Superseded: all of A75E, A798, AFAE, A623/A731/A6EE, A0DD, A96A, 9EAD, the TV band and the app integration are done: see below.)
 - Playback `replay/play.py` (9EAD, A623 with A6EE/A731, A75E, A96A, AFAE and the frame step): tape movement, end of tape and speed identical to the original in 1500 random cases (`test_replay_play`; the effects of the tape go through `effects.perform` = C8D6, tested with the effects).
 - App: key I opens the replay of the car's tape (a copy of the state), Space/Backspace change the view, Left/Right fast backwards/forwards, P pause. The scene is the generic one (`draw_in_car` + the cars of AFBF); the screen layout of the original (entry 55h, the "SPEEDWAY INDY CAM" band, the end-of-tape line, the keys of A798 as in the game) is NOT rebuilt yet: the band of the TV view (entry 55h, already rebuilt as `blit_picture`) is blitted at the bottom, as the original does once when the replay starts (0C87), whatever the view; the end-of-tape line and the keys of A798 remain.
 - Live check of the replay step (Spice86, `work/indy500/capture_replay.py` + `compare_replay.py`: the data segment and the tape at the entry of A05C, the result at 9FBA after 9F9C): the views In Car (4 frames), Behind (11), Track (10), TV (10) and Sky (10) are identical in the camera block, the camera record, the pointers of the tape, the entries and the list A31E. The one difference: when the original runs the step twice before drawing (it does now and then), the first word of the camera block is 2 and the rebuild gives 1; it is not used by the scene. Keys (A798) and A0DD are not in the comparison; the Leader view (6 frames, a race) too.

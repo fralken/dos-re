@@ -1,6 +1,6 @@
 # Graphics: the EGA driver, the 3D scene and the cockpit
 
-The pictures in the archives, the EGA graphics driver, the scene engine of the game (display lists, clipping, polygon edges, the sky), the cars in the scene, the dashboard and its instruments. (Index of the notes: [notes.md](notes.md).)
+The pictures in the archives, the EGA graphics driver, the scene engine of the game (display lists, clipping, polygon edges, the sky), the cars in the scene, the dashboard and its instruments. (Index of the notes: [notes.md](notes.md).) The sections are in the order of the work: where one says "not yet" or "not rebuilt", a later section of the same file supersedes it.
 
 ## The pictures in the archives (`indy500/core/bitmap.py`, `indy500/frontends/platform/viewer.py`), status `hypothesized`
 - 175 of the 193 items of INDY.1 and INDY.2 are bitmaps of one layout: four words (width, height,
@@ -145,12 +145,12 @@ The pictures in the archives, the EGA graphics driver, the scene engine of the g
   items of INDY.2 into the video memory through a callback of the game: items 4, 9, 11, 12 and
   others (`mov ax,0x402 ... call 4438`, the item in AH and 02 for the file in AL, the size in CX).
   (Done: see above; 4438 reads the four planes of an item one after the other.)
-- Not rebuilt yet: the near car sprites (4Ch: routines 1234 and 1333, they need the scale tables
+- (At this point of the work) not rebuilt yet: the near car sprites (4Ch: routines 1234 and 1333, they need the scale tables
   of the stack segment and of the driver), 2Bh, 31h, 37h, 40h, 43h, 4Fh, 58h, 6Dh, 70h and the
   loading of the textures. After that, the main code of the scene (6900-6F00) that builds the edge
   tables.
 
-## The scene engine of the main code (6000-7A00 and 1046-10BA), status `hypothesized` (read, not rebuilt)
+## The scene engine of the main code (6000-7A00 and 1046-10BA), status `hypothesized` (read when written; the engine is rebuilt in `render3d/`, see the sections below)
 - The scene is a tree of DISPLAY LISTS in the data segment, all static in the executable. `1046`
   draws a list `[n] [ptr]*n`; every object starts with a word that is the address of a LIST PROCESSOR
   (`call ax`) followed by its parameters; `105A` draws the entries `[threshold, list]` whose
@@ -192,7 +192,7 @@ The pictures in the archives, the EGA graphics driver, the scene engine of the g
   view `9560` is not 0 or is 2, 6DE7 textured, 6E4F solid with 62C9 (rotation only: the backdrop),
   6912 and 69E7 polylines (n + 1 points, 69E7 with 62C9), 6B9B a strip of quads that share an edge
   (a pointer to the points, `sub si,4` between quads); 6EB7 (pattern fill), 6F20 (points) and 6C0B
-  (road surface) are not drawn yet.
+  (road surface) were not drawn yet at this point (done later, see below).
 - The cockpit scene is the code of 0DD4-0E83 (`draw_in_car`): the section is `954E / 14Ah`, the far
   lists come from `480Eh` and `4840h` by level (`954E / 7BCh`), the lines from `604Dh`, the near lists
   from `3ACEh`/`3A92h` and `3C0Ah`/`3BC6h`. The graphics controller must be initialised like the
@@ -209,7 +209,7 @@ The pictures in the archives, the EGA graphics driver, the scene engine of the g
   The arguments are those pushed at 0D5E-0D84: x, y, z = `9542`, `9544`, `9546 + 9570`, heading
   `9548`, pitch `954A - 9574`, roll `954C`; these are the first words of the block `9540`, copied
   every frame from `9584` (the record that the physics step builds at 3030-30CA from the plane
-  position of the car, 9414, and the camera shake: not rebuilt yet).
+  position of the car, 9414, and the camera shake: rebuilt later as `camera_record`).
 - The cars: `7F8B` builds at A31E the list of the cars to draw (the cars ahead along the `PREVIOUS`
   links, up to 8 or 7, while the lap distance is under 7D0h, and behind along the `NEXT` links);
   an entry is (distance, record, along, lateral, angle). `83B3` and `8440-8497` draw one: the
@@ -247,7 +247,7 @@ The pictures in the archives, the EGA graphics driver, the scene engine of the g
   TV view; 6Dh and 70h draw small parts of the gauges.
 - Compared with the oracle: 97.0 % and 96.3 % of the pixels of the viewport (and the point transform
   of 62EF/62C9 identical to the original in 1500 random cases and cameras, `test_scene_points.py`, the
-  projection within a pixel). Missing: the status line, the needles and the lamps, the wheels at
+  projection within a pixel). Missing at that time (all done later, see below): the status line, the needles and the lamps, the wheels at
   the sides of the dashboard (blits of 427C), the objects 6F20 (points) and 6C0B, the sky disc 37h.
 
 ## The camera of the car and the cockpit in the driving program (`camera.camera_record`, `frontends/game/cockpit.py`)
@@ -307,7 +307,7 @@ The pictures in the archives, the EGA graphics driver, the scene engine of the g
   PRACTICE, QUALIFY, RACE) and the lap information of 511D (practice: BEST, LAST, speeds, laps; qualifying: AVG, LAST; race: laps, gaps, position);
   the lap time (CURR) and the race position are reprinted every frame by 5A8E. The original prints only what changed and copies the rows
   from one page to the other; the rebuild prints everything each frame. Compared with a screenshot of the original in practice, the text
-  is identical; what differs is the pair of crossed flags at the left (not drawn yet).
+  is identical; what differed at that time was the pair of crossed flags at the left (drawn later: see the flag below).
 - `9560` is the session, not a property of the view: `draw_cockpit` used to set it to 2, which turned a practice into a race for the
   rules of the rebuild; it does not any more (the scene reads it to decide which polygons are textured).
 

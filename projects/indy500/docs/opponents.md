@@ -1,6 +1,6 @@
 # The other cars (the field)
 
-Movement and order of the cars, how they choose where to drive, their special behaviours, contacts and crashes, and the step of the whole field. (Index of the notes: [notes.md](notes.md).)
+Movement and order of the cars, how they choose where to drive, their special behaviours, contacts and crashes, and the step of the whole field. (Index of the notes: [notes.md](notes.md).) The sections are in the order of the work: where one says "not yet" or "not rebuilt", a later section of the same file supersedes it.
 
 ## The other cars 0000:8732 (`indy500/field/cars.py`), movement and order status `verified` within the limits below
 Records of 44h bytes from `9A5A` (the player) for 33 cars. +0/+2 circular list by distance,
@@ -12,13 +12,13 @@ time and laps to the leader; +24h target lateral; +26h behaviour routine; +2Ch l
 Player race place `9A52`; gaps shown `9A48`-`9A4D`, shown car `15DC`.
 - 8732, every step: 92DB; 8735-875E moves every car (no tyre physics); a car passing the
   line (8655-872A) is timed, loses a lap to go and may change behaviour; 8764-888A keep both
-  lists in order; then, not rebuilt, 96D5 and 981A for the cars in the list at `99AC`, 985E
+  lists in order; then (rebuilt later in `field/crash.py`) 96D5 and 981A for the cars in the list at `99AC`, 985E
   (unless byte 0272 is 1), 89BA for 4 cars a step in rotation (`9A30`), 88E5 for the player
   record, 9D63.
 - 89BA calls the behaviour of the car, which returns the target lateral, then 89BF-8A65
   steer toward it and update the speed. The player record's behaviour: 8918.
 - Behaviours seen assigned: 8A66 driving (chooses among three lines at SS:53B0, 561C,
-  5888, avoiding occupied ones), 8C8F, 8F0A, 8918, 910C, 9614. Not rebuilt.
+  5888, avoiding occupied ones), 8C8F, 8F0A, 8918, 910C, 9614 (rebuilt later: see the sections below).
 
 Compared in Unicorn (`indy500/tests/test_cars.py`, whole data segment): 5000 single movements,
 3000 chained steps, 25000 steering calls, all identical; all 18 planted errors detected.
@@ -42,7 +42,7 @@ distance round the lap in steps of 128; limits SS:5AF4, 5D60). Per call (four ca
   stretches flagged by the byte at SS:5FCC (255 for blocks of 256 units of distance 27-42,
   51-65, 105-119 and 128-143: the corners and the ends of the straights; 0 elsewhere), in
   65536. An incident adds a random amount to the lean rate and goes on to 9C68 and the
-  behaviour 9614 (not rebuilt).
+  behaviour 9614 (rebuilt later, in `field/crash.py`).
 - 910E: free range of lateral positions `9A42`-`9A44` from the cars within 180 units behind
   (the previous in the list, three at most) and the lanes blocked by cars within 180 ahead
   (target within 340h of a lane); a crashed car (behaviour 9614) is ignored; cars farther than
@@ -76,7 +76,7 @@ compared only in Unicorn.
 ## Special behaviours of the other cars 0000:8C35-9039, 8918, 929A (`indy500/field/special.py`), status `verified` within the limits below
 The behaviour pointer `+26h` holds one of 8A66 (lanes), 8C35 (follow a car), 8C8F (the
 route to the pits), 8F0A (the route plus the pit queue), 910C (retired: `pop ax; ret` drops the
-return address, so 89BA ends without steering), 9614 (crash, not rebuilt) or 8918 (the
+return address, so 89BA ends without steering), 9614 (crash, rebuilt in `field/crash.py`) or 8918 (the
 player's record). Names are readings of the code.
 - 8C8F: when the counter `+1B` runs out, a service time `+31h` is drawn (the random word:
   128 to 255, halved outside practice, and 24-39 if its high byte is above 19h); cars past
@@ -105,7 +105,7 @@ brake value equal to the one stored, `along` exactly 91AAh in the queue search).
 Session `live26` (a 10 lap race of 35 minutes, log `work/indy500/live26-behaviour.jsonl`,
 `indy500/live/live_behaviour.py`), the whole 89BA from its start to the return to 88C7, every byte
 the rebuild writes: 4967 calls. 4467 identical, 422 not compared (the crash behaviour 9614,
-not rebuilt: 9% of the calls, many cars had crashed), 78 different. Of the 78, 67 changed the
+not rebuilt at that time: 9% of the calls, many cars had crashed), 78 different. Of the 78, 67 changed the
 records of two neighbouring cars (the car and the next record, which the loop of 88BF
 handles in turn): the exit caught was the second car's. Replaying the rebuild for both cars
 in order gives the original's bytes exactly in all 67. The other 11 span a whole step
