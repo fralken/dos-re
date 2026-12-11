@@ -21,7 +21,7 @@ TICKS_PER_SECOND = 60
 SCAN_CODES = {"escape": engine.ESCAPE, "return": engine.ENTER, "kp_enter": engine.ENTER, "space": engine.SPACE, "down": engine.DOWN, "tab": engine.TAB,
               "iso_left_tab": engine.TAB, "backspace": engine.BACKSPACE, "up": engine.UP}
 RACE_LAPS = (10, 30, 60, 200)               # the four items of the Race menu
-TEAM_MODELS = (2, 0, 1)                     # the car (0 red, 1 blue, 2 yellow) of each item of Teams: the first is yellow (seen in the game), the others are a guess
+TEAM_MODELS = (1, 0, 2)                     # the car (0 red, 1 blue, 2 yellow) of each item of Teams: blue, red, yellow (as the user says the game has them)
 RESUME, REPLAY, PRACTICE, QUALIFY, RACE, TEAMS, FILE, SETUP, QUIT = range(9)
 AVAILABLE = 7                               # the attribute of an item that can be chosen (8 is dim)
 
