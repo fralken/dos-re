@@ -14,7 +14,9 @@ from indy500.drivers import gfx, palette
 from indy500.engine.boot import data_image
 from indy500.hardware.ega import Ega
 from indy500.menus import menu as engine, opening, screens
+from indy500.drivers.adlib import AdlibDriver
 from indy500.race import settings as s
+from indy500.sound import layer as sound
 
 WIDTH, HEIGHT = 320, 200
 TICKS_PER_SECOND = 60
@@ -35,6 +37,7 @@ class MenuScreen:
         self.dac = self.palettes[0]                         # the credits use palette 0 of the driver (pale background), the menus palette 1 (black)
         self.indy1 = gamefiles.read("INDY.1")
         self.stage = "credits"
+        self.driver = self.layer = None                      # the music, if the program has sound
         self.sound, self.detail = 0, 0                      # as the Setup menu shows them: sound on, graphics detail automatic
         self.index = np.zeros((HEIGHT, WIDTH), dtype=np.uint8)
         self.changed = True
@@ -42,13 +45,29 @@ class MenuScreen:
         opening.start(self.m, self.ega, self.indy1)
         gfx.load_emblem(self.ega, bitmap.decode(archive.item(gamefiles.read("INDY.2"), gfx.EMBLEM_ITEM)))
 
+    def start_music(self):
+        """The title music (INDY.1 item 0) on a driver of its own: the sound layer at its state after the start of the game (C4DD with the counter at 1:
+        flags 0, waiting 1), seen in the running game from the first credit to the demo. It goes through `driver` and `layer`, as the car does."""
+        self.driver = AdlibDriver()
+        m = self.m
+        m[sound.MUSIC_SEGMENT] = 0x4000
+        m.data[sound.FLAGS], m.data[sound.WAITING] = 0, 1
+        self.layer = sound.SoundLayer(m, self.driver, archive.item(self.indy1, 0))
+        self.layer.start_music()
+
+    def stop_music(self):
+        """C4FD, which the game calls at a key (and the end of the title): the music stops once."""
+        if self.layer is not None and self.m[sound.DISPATCH] == sound.MUSIC_TICK:
+            self.layer.count_down_music()
+
     def enable_driving(self):
         """A session has started: Resume Driving and Instant Replay can be chosen (assumed: the original shows them dim until a session exists)."""
         self.m.data[screens.MAIN["attributes"] + RESUME] = AVAILABLE
         self.m.data[screens.MAIN["attributes"] + REPLAY] = AVAILABLE
 
     def open_main(self, selected=PRACTICE):
-        """Draw the main menu over the title picture."""
+        """Draw the main menu on a black screen; the title music stops (the menus are silent)."""
+        self.stop_music()
         self.stage = "main"
         self.paint_background()
         self.show(screens.MAIN, selected)
@@ -80,6 +99,7 @@ class MenuScreen:
         """A key of the window. Return None, or what the program has to do (see the module's docstring)."""
         if self.stage == "credits":
             if name in SCAN_CODES:                              # any key ends the script: its last screen, then the menu
+                self.stop_music()
                 self.m[opening.TICKS] = 0
                 opening.step(self.m, self.ega, self.code, key_pressed=True)
                 self.open_main()

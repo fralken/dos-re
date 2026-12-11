@@ -60,6 +60,14 @@ def main():
     assert keys(screen, "n") is None and screen.stage == "main"
     keys(screen, "return")
     assert keys(screen, "y") == ("quit",)
+    music = MenuScreen()                                                             # the title music: plays through the credits, a key stops it
+    music.start_music()
+    assert music.m[0xA822] == 0xC3B4 and music.m.data[0xA886] == 4
+    for _ in range(300):
+        music.layer.timer()
+    assert len(music.driver.writes) > 500, "the music writes to the chip"
+    music.key("space")
+    assert music.m[0xA822] == 0xC2E6 and music.m.data[0xA887] == 1 and music.m.data[0xA888] == 0    # as the running game shows it after a key
     print("menu screen: the credits, the main menu, the submenus and what Enter asks of the program: as expected")
 
 

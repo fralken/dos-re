@@ -59,6 +59,10 @@ class GameView(TopView):
         super().__init__(car, no_sound)
         self.menus = MenuScreen() if menus else None        # the credits and the menus; Esc while driving comes back to them
         self.in_menu = menus
+        if menus and self.audio.available and not no_sound:
+            del car.driver.writes[:]                         # the car keeps quiet until its first session: the credits have the music
+            self.menus.start_music()
+            self.audio.source = self.menus
         self.cockpit, self.view_cockpit = None, False
         self.tape = None
         self.tape_keys, self.tape_down = set(), set()
@@ -141,6 +145,8 @@ class GameView(TopView):
         self.draw()
 
     def leave_menu(self):
+        if self.audio.source is not None:
+            self.audio.use_car()
         self.in_menu = False
         self.canvas.delete("menu")
         self.canvas.itemconfigure("world", state="hidden" if self.view_cockpit else "normal")

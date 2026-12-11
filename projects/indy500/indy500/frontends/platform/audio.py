@@ -74,6 +74,7 @@ class AudioOutput:
         self.batches = self.context.Queue()
         self.next_tick = time.monotonic()
         self.sent = 0
+        self.source = None                       # what has the sound now if not the car (the music of the credits): an object with `layer` and `driver`
 
     @property
     def muted(self):
@@ -100,13 +101,14 @@ class AudioOutput:
 
     def pump(self, now):
         """Run the timer ticks that are due; the driver of the car is `car.driver`."""
-        layer = self.car.layer
+        source = self.source or self.car
+        layer = source.layer
         if not self.process or layer is None:
             self.next_tick = now
             return
         if now - self.next_tick > 0.5:           # was away: do not catch up
             self.next_tick = now
-        driver = self.car.driver
+        driver = source.driver
         while now >= self.next_tick:
             layer.timer()
             self.batches.put(driver.writes[self.sent:])
@@ -115,6 +117,11 @@ class AudioOutput:
         if self.sent > 100000:                   # the driver keeps a log: forget the old part
             del driver.writes[:self.sent]
             self.sent = 0
+
+
+    def use_car(self):
+        """The car takes the sound from the music: everything its driver has written since the program started goes to the chip."""
+        self.source, self.sent = None, 0
 
 
 def new_driver_and_layer(m, driver=None):
