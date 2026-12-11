@@ -17,15 +17,16 @@ PIECES = {
     "shock": (19, 0x1E56, 3, 21, False),             # 4BFC
     "board": (14, 0x2121, 27, 23, False),            # 4BFE
 }
-CAR_COLOUR = 9                                       # what the colours 12 and 13 of the cars become at start-up (cs:4C4A, 4C4B)
+CAR_COLOUR = 9                                       # what the colours 12 and 13 of the cars become at start-up (cs:4C4A, 4C4B): the blue car
 BODY, TRIM = 12, 13                                  # the two colours of a car picture that stand for the livery
 LITTLE_CAR_ROWS = {0: 0x18, 1: 0x158, 2: 0x298}      # where the three cars of the standings go
 LITTLE_CAR_ELSEWHERE = 0x28E
 PARTIAL_BYTES = (0, 0x06 << 8, 0x07 << 8 | 0x80, 0x07 << 8 | 0xE0, 0x07 << 8 | 0xF8)   # cs:4BE6: the end of the pit board's bar
 
 
-def load_pieces(ega, bitmaps):
-    """The start-up conversion (2EFB) of the pieces; `bitmaps` maps an item number to its decoded bitmap."""
+def load_pieces(ega, bitmaps, car_colour=CAR_COLOUR):
+    """The start-up conversion (2EFB) of the pieces; `bitmaps` maps an item number to its decoded bitmap. The running game shows the car of the pit board in the
+    colour of the team chosen (seen in Spice86 with the yellow and the red car), so the pieces are converted again with `car_colour` (red 12, blue 9, yellow 14)."""
     for item, offset, columns, rows, recoloured in PIECES.values():
         picture = bitmaps[item]
         for y in range(rows):
@@ -34,7 +35,7 @@ def load_pieces(ega, bitmaps):
                 for x in range(8 * column, min(8 * column + 8, picture.width)):
                     value = picture.pixels[y][x]
                     if recoloured and value in (BODY, TRIM):
-                        value = CAR_COLOUR
+                        value = car_colour
                     for plane in range(4):
                         if value >> plane & 1:
                             bits[plane] |= 0x80 >> (x & 7)

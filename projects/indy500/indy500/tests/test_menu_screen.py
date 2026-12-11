@@ -32,7 +32,7 @@ def main():
     assert keys(screen, "down", "return") == ("replay",)
     screen.open_main(5)                                                              # Teams
     assert keys(screen, "return") is None and screen.stage == "teams"
-    assert keys(screen, "down", "return") == ("car", 1) and screen.stage == "main"
+    assert keys(screen, "down", "return") == ("car", 0) and screen.stage == "main"
     screen.open_main(7)                                                              # Setup: sound off, then the detail
     keys(screen, "return")
     assert keys(screen, "down", "down", "return") == ("sound", 2)

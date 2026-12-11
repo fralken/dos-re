@@ -287,7 +287,7 @@ The pictures in the archives, the EGA graphics driver, the scene engine of the g
 
 ## The mirrors (`scene.mirror_point`, `mirror_sprite`, `gfx_driver.draw_mirror_shape`)
 - The two mirrors at the sides of the dashboard (rows 154-164, 40 pixels wide each) show a buffer of 11 rows of 9 bytes in
-  the off-screen planes: entry 6Dh clears it (two rows of sky, colour 0Bh, then road, 07h), the cars behind the camera
+  the off-screen planes (at A600:4D70h: the driver reads the address from `[DS:0246]` at its start-up, value read in the running game; it was 1500h in the first version, which overwrote the picture of the pit board: seen as five wrong rows at the top of the board): entry 6Dh clears it (two rows of sky, colour 0Bh, then road, 07h), the cars behind the camera
   are drawn into it by entry 4Ch (like 49h but with the tables 5998h/5A70h/5B48h and nine bytes a row), and 70h copies the
   first five bytes of each row to the left mirror and the last five (the middle byte is in both) to the right one. The frame
   does them around the cars of 801F (0F58-0F60), only in the cockpit view (bit 0 of `957B`, which `draw_cockpit` sets).

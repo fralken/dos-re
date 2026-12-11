@@ -20,21 +20,23 @@ from indy500.core.memory import Memory
 from indy500.hardware.ega import Ega
 
 WIDTH, HEIGHT = 320, 200
+BODY_COLOURS = (12, 9, 14)                      # the colour of the body of the red, blue and yellow car (the livery of `car_choice`)
 
 
 class Cockpit:
     def __init__(self):
         self.ega = Ega()
         gfx.initialise(self.ega)
-        data = gamefiles.read("INDY.2")
+        data = self.data = gamefiles.read("INDY.2")
         self.items = {number: archive.item(data, number) for number in (4, 8, 9, 10, 11)}
         self.colour = None
+        self.little_car = None
         self.needles_for = None
         self.flag = None
         self.set_colour(1)
         self.sprites = gfx.load_sprites(data)
         gauges.load_pieces(self.ega, data)
-        self.little_car = setup_bar.load(self.ega, data)     # the pictures of the views of the function keys
+        self.little_car = setup_bar.load(self.ega, data, BODY_COLOURS[self.colour])     # the pictures of the views of the function keys
         self.state = {}
         self.directory = shapes.near_directory()
         self.far = shapes.far_records()
@@ -52,6 +54,8 @@ class Cockpit:
         self.colour = colour
         gfx.load_resources(self.ega, {4: self.items[4], 9: self.items[8 + colour], 11: self.items[11]})
         gfx.blit_picture(self.ega, gfx.DASHBOARD_OFFSET)
+        if self.little_car is not None:                      # the pit board and the standings show the car of the team
+            self.little_car = setup_bar.load(self.ega, self.data, BODY_COLOURS[colour])
 
     def needles(self, m):
         """The needles of the dashboard (C693 and entry 58h): what changed since the last frame is erased and drawn again, so the

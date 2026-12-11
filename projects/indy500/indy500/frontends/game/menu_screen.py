@@ -21,6 +21,7 @@ TICKS_PER_SECOND = 60
 SCAN_CODES = {"escape": engine.ESCAPE, "return": engine.ENTER, "kp_enter": engine.ENTER, "space": engine.SPACE, "down": engine.DOWN, "tab": engine.TAB,
               "iso_left_tab": engine.TAB, "backspace": engine.BACKSPACE, "up": engine.UP}
 RACE_LAPS = (10, 30, 60, 200)               # the four items of the Race menu
+TEAM_MODELS = (2, 0, 1)                     # the car (0 red, 1 blue, 2 yellow) of each item of Teams: the first is yellow (seen in the game), the others are a guess
 RESUME, REPLAY, PRACTICE, QUALIFY, RACE, TEAMS, FILE, SETUP, QUIT = range(9)
 AVAILABLE = 7                               # the attribute of an item that can be chosen (8 is dim)
 
@@ -30,7 +31,8 @@ class MenuScreen:
         self.ega, self.code = Ega(), palette.segment()
         self.m = Memory(data_image())
         self.menu = engine.Menu(self.m, self.ega, self.code)
-        self.dac = palette.load()[0][2]                     # the title and its menus use palette 0 of the driver
+        self.palettes = [colours for _, _, colours in palette.load()]
+        self.dac = self.palettes[0]                         # the credits use palette 0 of the driver (pale background), the menus palette 1 (black)
         self.indy1 = gamefiles.read("INDY.1")
         self.stage = "credits"
         self.sound, self.detail = 0, 0                      # as the Setup menu shows them: sound on, graphics detail automatic
@@ -52,8 +54,10 @@ class MenuScreen:
         self.show(screens.MAIN, selected)
 
     def paint_background(self):
-        for number, item in enumerate(gfx.ITEMS):
-            gfx.draw_picture(self.ega, archive.item(self.indy1, item)[:gfx.ITEM_SIZE], number)
+        """The menus stand on a black screen (seen in the running game): the page cleared, the palette with the black background."""
+        for plane in self.ega.planes:
+            plane[:0x2000] = bytes(0x2000)
+        self.dac = self.palettes[1]
 
     def show(self, description, selected=0):
         self.menu.show(selected=selected, **description)
@@ -137,7 +141,7 @@ class MenuScreen:
             return ("start", s.RACE, RACE_LAPS[item])
         if self.stage == "teams":
             self.open_main(self.parent)
-            return ("car", item)
+            return ("car", TEAM_MODELS[item])
         return None                                              # File: not rebuilt
 
     def choose_setup(self):

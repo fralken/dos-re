@@ -69,7 +69,7 @@ def draw_far_shape(ega, code, stack, groups, ax, bx, dx, bp, y_offset):
 
 
 # --- the mirrors: a buffer of 11 rows of 9 bytes in the off-screen planes (entries 6Dh, 4Ch and 70h) --------------
-MIRROR_ROWS, MIRROR_STRIDE, MIRROR_BUFFER = 11, 9, TEXTURE_BASE + 0x1500
+MIRROR_ROWS, MIRROR_STRIDE, MIRROR_BUFFER = 11, 9, TEXTURE_BASE + 0x4D70
 
 
 MIRROR_ROW_ADDRESSES, MIRROR_COLUMNS, MIRROR_RIGHT_MASKS, MIRROR_LEFT_MASKS = 0x4DD4, 0x5998, 0x5B48, 0x5A70

@@ -22,10 +22,11 @@ GEARS = (0x9788, 0x9786, 0x9784, 0x9782)
 CAR_ITEM = 20                                               # the little car of the standings
 
 
-def load(ega, indy2):
-    """The pieces of the views (and the little car of the standings) from the bytes of INDY.2; call once before drawing. Return the little car."""
+def load(ega, indy2, car_colour=panel.CAR_COLOUR):
+    """The pieces of the views (and the little car of the standings) from the bytes of INDY.2; call before drawing, and again when the car changes (`car_colour`
+    is the colour of its body). Return the little car."""
     bitmaps = {number: bitmap.decode(archive_item(indy2, number)) for number in (*(piece[0] for piece in panel.PIECES.values()), CAR_ITEM)}
-    panel.load_pieces(ega, bitmaps)
+    panel.load_pieces(ega, bitmaps, car_colour)
     return bitmaps[CAR_ITEM]
 
 
