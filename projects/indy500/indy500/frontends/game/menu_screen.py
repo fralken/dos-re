@@ -85,7 +85,7 @@ class MenuScreen:
         self.changed = True
 
     def step(self):
-        """The credits follow the clock (60 ticks a second); when the script is over, the main menu."""
+        """The credits follow the clock (60 ticks a second); when the script is over, the demo."""
         if self.stage != "credits":
             return
         self.m[opening.TICKS] = int((time.monotonic() - self.started) * TICKS_PER_SECOND) & 0xFFFF
@@ -93,10 +93,14 @@ class MenuScreen:
         over = opening.step(self.m, self.ega, self.code)
         self.changed |= self.m[opening.POINTER] != before
         if over:
-            self.open_main()
+            self.stage = "demo"                                  # the credits are over: the demo, with the music still playing, until Escape
 
     def key(self, name):
         """A key of the window. Return None, or what the program has to do (see the module's docstring)."""
+        if self.stage == "demo":
+            if name == "escape":                                 # "PRESS ESCAPE TO DRIVE": the music stops and the menus come
+                self.open_main()
+            return None
         if self.stage == "credits":
             if name in SCAN_CODES:                              # any key ends the script: its last screen, then the menu
                 self.stop_music()

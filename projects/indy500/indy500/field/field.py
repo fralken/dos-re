@@ -42,10 +42,26 @@ def crashed_cars(m):
         car = m[car + crash.CRASHED_NEXT]
 
 
+DEMO_CRASH = 0x3088             # the demo sets it to 1 to make the player's car crash, and the step to FFh
+
+
+def demo_player(m):
+    """88E5-8911 with 0272 = 1 (the demo): the player's record is a car like the others; once, when `3088` is 1, its behaviour becomes the crash (9614) and it
+    is put first in the list of the crashed cars."""
+    if m.data[DEMO_CRASH] == 1:
+        m.data[DEMO_CRASH] = 0xFF
+        if m[PLAYER + c.BEHAVIOUR] != special.CRASH:
+            m[PLAYER + c.BEHAVIOUR] = special.CRASH
+            m[PLAYER + crash.CRASHED_NEXT] = m[CRASHED_LIST]
+            m[CRASHED_LIST] = PLAYER
+    car_step(m, PLAYER)
+
+
 def field_step(m):
     """8732-88E4. Return (calls of 4F52, argument lists of the effect routine C8D1)."""
     calls, effects = [], []
-    player.sync_record(m)
+    if m.data[player.REPLAY_FLAG] != 1:                 # 92DB returns at once in the demo: there is no real car
+        player.sync_record(m)
     c.move_cars(m)
     for car in list(crashed_cars(m)):
         effects += crash.crashed_wall(m, car)
@@ -62,11 +78,12 @@ def field_step(m):
         car += 0x44
     if car == END_OF_RECORDS:
         if m.data[player.REPLAY_FLAG] == 1:
-            raise special.NotRebuilt("the cars are driven from their records")
-        try:
-            special.run_behaviour(m, PLAYER)
-        except special.Retired:
-            pass
+            demo_player(m)
+        else:
+            try:
+                special.run_behaviour(m, PLAYER)
+            except special.Retired:
+                pass
         car = OTHERS_START
     m[ROTATION] = car
     return calls, effects

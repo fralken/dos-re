@@ -24,12 +24,15 @@ Setup: as in the game. F3 to F10 open a panel (the same key or Esc closes it); i
        rear bar. Outside practice the panels work only in the pit box. The settings and
        the best lap are kept when a session starts.
 """
+import random
 import sys
 import time
 import tkinter
 
 from indy500.core import gamefiles
 from indy500.core.memory import Memory
+from indy500.engine.demo import Demo
+from indy500.replay import demo as replay_demo
 from indy500.engine.game import starting_state
 from indy500.frontends.game.cockpit import Cockpit
 from indy500.frontends.game.menu_screen import MenuScreen
@@ -59,6 +62,7 @@ class GameView(TopView):
         super().__init__(car, no_sound)
         self.menus = MenuScreen() if menus else None        # the credits and the menus; Esc while driving comes back to them
         self.in_menu = menus
+        self.demo = None                                      # the demo of the opening, made when the credits are over
         if menus and self.audio.available and not no_sound:
             del car.driver.writes[:]                         # the car keeps quiet until its first session: the credits have the music
             self.menus.start_music()
@@ -156,6 +160,8 @@ class GameView(TopView):
         """The credits or the menu on the screen: the picture of the video model, three times larger."""
         menus, canvas = self.menus, self.canvas
         menus.step()
+        if menus.stage == "demo":
+            return self.draw_demo()
         if not menus.changed and canvas.find_withtag("menu"):
             return
         menus.changed = False
@@ -164,7 +170,24 @@ class GameView(TopView):
         self.menu_image = tkinter.PhotoImage(data=menus.ppm()).zoom(self.zoom)
         canvas.create_image(canvas.winfo_width() / 2, canvas.winfo_height() / 2, image=self.menu_image, tags="menu")
 
+    def draw_demo(self):
+        """The demo of the opening: a race of computer cars shown with the cameras of the replay (`engine/demo.py`), a frame for each step of the game."""
+        if self.cockpit is None:
+            self.cockpit = Cockpit()
+        if self.demo is None:
+            self.demo = Demo(random.randrange(0x10000), prepare=replay_demo.start)
+            self.canvas.itemconfigure("world", state="hidden")
+            self.canvas.delete("menu")
+        self.demo.step()
+        replay_demo.frame(self.demo.m, self.demo.buffer)
+        self.cockpit.render_replay(self.demo.m, None, demo=True)
+        self.advance_timer()
+        self.show_cockpit()
+
     def idle(self):
+        if self.in_menu and self.menus.stage == "demo" and self.demo is not None:
+            self.advance_timer()
+            return self.show_palette()                      # only the colours moved
         if self.in_menu:
             return self.draw_menu()
         if self.view_cockpit and self.cockpit is not None:

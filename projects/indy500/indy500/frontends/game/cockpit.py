@@ -116,12 +116,12 @@ class Cockpit:
         status_bar.draw_flag(self.ega, m, self.code, self.flag)
         self.convert()
 
-    def render_replay(self, m, stack=None, prepared=False):
-        """Draw a frame of the Instant Replay (the scene with the camera and the cars of the tape)."""
+    def render_replay(self, m, stack=None, prepared=False, demo=False):
+        """Draw a frame of the Instant Replay (the scene with the camera and the cars of the tape); `demo` has the header of the demo of the opening."""
         gfx.initialise_memory(m)
         view = scene.Scene(self.ega, m, stack or self.stack)
         draw.draw_replay(view, self.directory, self.code, (stack or self.stack).data, prepared, self.far)
-        replay_screen.draw_header(self.ega, m, self.code)
+        (replay_screen.draw_demo_header if demo else replay_screen.draw_header)(self.ega, m, self.code)
         gfx.blit_picture(self.ega, gfx.TV_BAND_OFFSET)      # entry 55h: the band of the TV view, as the replay shows it from its start (0C87)
         self.convert()
 

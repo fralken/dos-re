@@ -31,14 +31,14 @@ def initial_memory(settings):
     return m
 
 
-def start_session(m, kind, laps_in_race, seed):
+def start_session(m, kind, laps_in_race, seed, demo=False):
     """Start a practice, a qualifying or a race: the cars are placed and the player's car readied.
 
     The settings of the car stay as they are in m. Return the plane position of the car.
     """
     m[s.SESSION] = kind
     m.data[car_state.OPTIONS] = 0
-    m.data[REPLAY_FLAG] = 0
+    m.data[REPLAY_FLAG] = 1 if demo else 0               # the demo of the opening is a race of computer cars only
     m[grid.SEED] = seed
     m.data[grid.LAPS_AT_START] = (laps_in_race + 1) & 0xFF       # the menu stores the laps plus one (3Dh for 60, C9h for 200)
     if kind == s.RACE and not m[laps.FASTEST]:          # no qualifying: last on the grid

@@ -2,7 +2,7 @@
 
 What the rebuild does not do yet or has not checked: the list to come back to for later improvements. (Index of the notes: [notes.md](notes.md).)
 
-Not done yet, planned to complete the work: the demo (the title music is done: it stops at the end of the credits instead of continuing into the demo), the image of the victory ceremony.
+Not done yet, planned to complete the work: the image of the victory ceremony.
 
 Menus (connected to the game program on 2026-12-11; details in `menu.md`)
 - The copy-protection question is **not rebuilt on purpose** (user's decision): the credits go straight to the main menu.
