@@ -21,7 +21,7 @@ ALLOWED = {
     "replay": ["core", "drivers", "track", "field", "gameplay", "sound", "render3d"],
     "frontends.platform": ["core", "hardware", "drivers", "sound", "engine"],
     "frontends.topview": ["core", "hardware", "drivers", "sound", "track", "physics", "race", "field", "gameplay", "engine", "frontends.platform"],      # not render3d, not replay
-    "frontends.game": ["core", "hardware", "drivers", "sound", "track", "physics", "race", "field", "gameplay", "engine", "render3d", "replay", "frontends.platform", "frontends.topview"],
+    "frontends.game": ["core", "hardware", "drivers", "sound", "track", "physics", "race", "field", "gameplay", "engine", "render3d", "replay", "menus", "frontends.platform", "frontends.topview"],
     "tests": None, "live": None,                                                                  # may import everything
 }
 # (importing module, imported package): known violations to remove later, with the reason

@@ -2,7 +2,13 @@
 
 What the rebuild does not do yet or has not checked: the list to come back to for later improvements. (Index of the notes: [notes.md](notes.md).)
 
-Not done yet, planned to complete the work: the menus, the splash screen with the opening music, the image of the victory ceremony.
+Not done yet, planned to complete the work: the opening music, the demo, the image of the victory ceremony.
+
+Menus (connected to the game program on 2026-12-11; details in `menu.md`)
+- The copy-protection question is **not rebuilt on purpose** (user's decision): the credits go straight to the main menu.
+- The items of the File menu do nothing; the Teams, Setup and Race items act as described in `menu.md` but what the original does after each Enter (confirmations, where it returns) was not read: the rebuild's choices are marked there. The graphics detail of Setup has no effect.
+- Which items are dim at the start (Resume Driving, Instant Replay) and when they become available is assumed, not read.
+- The credits, the main menu and its submenus are compared with the running game for the drawing only (`live_menu`, `live_opening`); the keys, the flips of the pages and the sequence in the program are not.
 
 Gameplay and physics
 - Behaviours of the other cars: all the behaviours seen are rebuilt (`field/special.py`, `field/crash.py`: the pit route, the pit queue, the retired car, the crash, the walls and the contacts of the crashed cars); what is not covered live is listed in `opponents.md` (the follow behaviour, the pit queue, the failure reasons, the incident itself). About 9 % of the calls in a live sample were of crashed cars and were not compared then.

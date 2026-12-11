@@ -1,0 +1,165 @@
+"""The screens of the menus for the game program: the credits, then the main menu and its submenus, drawn by the rebuilt engine (`menus/`) on a video model.
+
+`MenuScreen` is a small state machine: `step` advances the credits with the clock, `key` handles a key of the window and returns what the program must do
+(`None` to stay in the menus, else a tuple: `("start", session, laps)`, `("resume",)`, `("replay",)`, `("car", model)`, `("sound", mode)` or `("quit",)`).
+The copy-protection question of the original is not rebuilt: the credits go straight to the main menu (docs/menu.md). The items of the File menu do nothing yet.
+"""
+import time
+
+import numpy as np
+
+from indy500.core import archive, bitmap, gamefiles
+from indy500.core.memory import Memory
+from indy500.drivers import gfx, palette
+from indy500.engine.boot import data_image
+from indy500.hardware.ega import Ega
+from indy500.menus import menu as engine, opening, screens
+from indy500.race import settings as s
+
+WIDTH, HEIGHT = 320, 200
+TICKS_PER_SECOND = 60
+SCAN_CODES = {"escape": engine.ESCAPE, "return": engine.ENTER, "kp_enter": engine.ENTER, "space": engine.SPACE, "down": engine.DOWN, "tab": engine.TAB,
+              "iso_left_tab": engine.TAB, "backspace": engine.BACKSPACE, "up": engine.UP}
+RACE_LAPS = (10, 30, 60, 200)               # the four items of the Race menu
+RESUME, REPLAY, PRACTICE, QUALIFY, RACE, TEAMS, FILE, SETUP, QUIT = range(9)
+AVAILABLE = 7                               # the attribute of an item that can be chosen (8 is dim)
+
+
+class MenuScreen:
+    def __init__(self):
+        self.ega, self.code = Ega(), palette.segment()
+        self.m = Memory(data_image())
+        self.menu = engine.Menu(self.m, self.ega, self.code)
+        self.dac = palette.load()[0][2]                     # the title and its menus use palette 0 of the driver
+        self.indy1 = gamefiles.read("INDY.1")
+        self.stage = "credits"
+        self.sound, self.detail = 0, 0                      # as the Setup menu shows them: sound on, graphics detail automatic
+        self.index = np.zeros((HEIGHT, WIDTH), dtype=np.uint8)
+        self.changed = True
+        self.started = time.monotonic()
+        opening.start(self.m, self.ega, self.indy1)
+        gfx.load_emblem(self.ega, bitmap.decode(archive.item(gamefiles.read("INDY.2"), gfx.EMBLEM_ITEM)))
+
+    def enable_driving(self):
+        """A session has started: Resume Driving and Instant Replay can be chosen (assumed: the original shows them dim until a session exists)."""
+        self.m.data[screens.MAIN["attributes"] + RESUME] = AVAILABLE
+        self.m.data[screens.MAIN["attributes"] + REPLAY] = AVAILABLE
+
+    def open_main(self, selected=PRACTICE):
+        """Draw the main menu over the title picture."""
+        self.stage = "main"
+        self.paint_background()
+        self.show(screens.MAIN, selected)
+
+    def paint_background(self):
+        for number, item in enumerate(gfx.ITEMS):
+            gfx.draw_picture(self.ega, archive.item(self.indy1, item)[:gfx.ITEM_SIZE], number)
+
+    def show(self, description, selected=0):
+        self.menu.show(selected=selected, **description)
+        self.menu.draw_frame()
+        self.menu.draw_items()
+        self.changed = True
+
+    def step(self):
+        """The credits follow the clock (60 ticks a second); when the script is over, the main menu."""
+        if self.stage != "credits":
+            return
+        self.m[opening.TICKS] = int((time.monotonic() - self.started) * TICKS_PER_SECOND) & 0xFFFF
+        before = self.m[opening.POINTER]
+        over = opening.step(self.m, self.ega, self.code)
+        self.changed |= self.m[opening.POINTER] != before
+        if over:
+            self.open_main()
+
+    def key(self, name):
+        """A key of the window. Return None, or what the program has to do (see the module's docstring)."""
+        if self.stage == "credits":
+            if name in SCAN_CODES:                              # any key ends the script: its last screen, then the menu
+                self.m[opening.TICKS] = 0
+                opening.step(self.m, self.ega, self.code, key_pressed=True)
+                self.open_main()
+            return None
+        if self.stage == "quit":
+            if name == "y":
+                return ("quit",)
+            if name in ("n", "escape"):
+                self.open_main(QUIT)
+            return None
+        code = SCAN_CODES.get(name)
+        if code is None:
+            return None
+        outcome = self.menu.key(code, shift=name == "iso_left_tab")
+        self.changed = True
+        if outcome is None:
+            return None
+        if self.stage == "setup" and outcome == "choose":
+            return self.choose_setup()
+        if outcome == "cancel":
+            if self.stage == "main":
+                return None                                      # Esc in the main menu stays there
+            self.open_main(self.parent)
+            return None
+        return self.choose()
+
+    def choose(self):
+        """Enter on an item of the menu on the screen."""
+        item = self.m[engine.SELECTED]
+        if self.stage == "main":
+            self.parent = item
+            if item == RESUME:
+                return ("resume",)
+            if item == REPLAY:
+                return ("replay",)
+            if item == PRACTICE:
+                return ("start", s.PRACTICE, 10)
+            if item == QUALIFY:
+                return ("start", s.QUALIFYING, 10)
+            if item == RACE:
+                self.stage = "race"
+                self.show(screens.RACE)
+            elif item == TEAMS:
+                self.stage = "teams"
+                self.show(screens.TEAMS)
+            elif item == FILE:
+                self.stage = "file"
+                self.show(screens.FILE)
+            elif item == SETUP:
+                self.stage = "setup"
+                screens.setup(self.menu, self.sound, self.detail)
+                self.menu.draw_frame()
+                self.menu.draw_items()
+            elif item == QUIT:
+                self.stage = "quit"
+                screens.quit_question(self.menu)
+            return None
+        if self.stage == "race":
+            return ("start", s.RACE, RACE_LAPS[item])
+        if self.stage == "teams":
+            self.open_main(self.parent)
+            return ("car", item)
+        return None                                              # File: not rebuilt
+
+    def choose_setup(self):
+        """The first three items are the sound (on, engine only, off), the next four the detail of the graphics (automatic, low, medium, high);
+        the detail has no effect here. The menu is drawn again with the new marks."""
+        item = self.m[engine.SELECTED]
+        if item < 3:
+            self.sound = item
+        else:
+            self.detail = item - 3
+        screens.setup(self.menu, self.sound, self.detail)
+        self.menu.m[engine.SELECTED] = item
+        self.menu.draw_frame()
+        self.menu.draw_items()
+        return ("sound", self.sound) if item < 3 else None
+
+    def ppm(self):
+        """The screen as a PPM image: pixel p has the colour p of the palette if p < 8, else p + 8 (the attribute registers of the title)."""
+        rows = np.arange(HEIGHT)[:, None] * 40 + np.arange(WIDTH // 8)[None, :]
+        self.index = np.zeros((HEIGHT, WIDTH), dtype=np.uint8)
+        for number, plane in enumerate(self.ega.planes):
+            bytes_ = np.frombuffer(bytes(plane[:HEIGHT * 40]), dtype=np.uint8)[rows]
+            self.index |= (np.unpackbits(bytes_, axis=1) << number).astype(np.uint8)
+        table = np.array([self.dac[p if p < 8 else p + 8] for p in range(16)], dtype=np.uint8)
+        return b"P6 %d %d 255\n" % (WIDTH, HEIGHT) + table[self.index].tobytes()

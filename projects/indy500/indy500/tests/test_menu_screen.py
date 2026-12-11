@@ -1,0 +1,51 @@
+"""The keys of the menus of the game program (`frontends/game/menu_screen.py`): the credits end at a key, the main menu opens the submenus and
+asks the program for what Enter chooses. No comparison with the original: the drawing is compared by `live/live_menu.py`; this checks the dispatch."""
+import sys
+
+from indy500.frontends.game.menu_screen import MenuScreen
+from indy500.race import settings as s
+
+
+def keys(screen, *names):
+    """Press the keys; return the last answer."""
+    answer = None
+    for name in names:
+        answer = screen.key(name)
+    return answer
+
+
+def main():
+    screen = MenuScreen()
+    assert screen.stage == "credits"
+    assert screen.key("space") is None and screen.stage == "main", "a key ends the credits"
+    assert keys(screen, "return") == ("start", s.PRACTICE, 10)                       # the selection starts on Practice
+    assert keys(screen, "down", "return") == ("start", s.QUALIFYING, 10)
+    assert screen.stage == "main"
+    assert keys(screen, "down", "return") is None and screen.stage == "race"
+    assert keys(screen, "down", "down", "return") == ("start", s.RACE, 60)
+    keys(screen, "escape")
+    assert screen.stage == "main", "Escape goes back to the main menu"
+    screen.enable_driving()
+    screen.open_main(0)
+    assert keys(screen, "return") == ("resume",)
+    screen.open_main(0)
+    assert keys(screen, "down", "return") == ("replay",)
+    screen.open_main(5)                                                              # Teams
+    assert keys(screen, "return") is None and screen.stage == "teams"
+    assert keys(screen, "down", "return") == ("car", 1) and screen.stage == "main"
+    screen.open_main(7)                                                              # Setup: sound off, then the detail
+    keys(screen, "return")
+    assert keys(screen, "down", "down", "return") == ("sound", 2)
+    assert keys(screen, "down", "down", "return") is None and screen.detail == 1
+    keys(screen, "escape")
+    screen.open_main(8)                                                              # Quit
+    keys(screen, "return")
+    assert screen.stage == "quit"
+    assert keys(screen, "n") is None and screen.stage == "main"
+    keys(screen, "return")
+    assert keys(screen, "y") == ("quit",)
+    print("menu screen: the credits, the main menu, the submenus and what Enter asks of the program: as expected")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

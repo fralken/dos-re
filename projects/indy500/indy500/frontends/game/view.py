@@ -1,6 +1,6 @@
 """The full game: the car on the track seen from above, from the cockpit (the 3D scene of the game) and in the Instant Replay.
 
-Usage: python3 -m indy500.frontends.game [SETTINGS_FILE] [--no-sound] [--zoom=N]      (DEFSET.1 to 3 or SETTING.1 to 3)
+Usage: python3 -m indy500.frontends.game [SETTINGS_FILE] [--no-sound] [--no-menu] [--zoom=N]      (DEFSET.1 to 3 or SETTING.1 to 3)
 
 Only the rebuilt logic runs: no emulator and no original code. The tables are read from the
 user's own copy of the unpacked executable, and the setup of the car from a settings file of
@@ -12,7 +12,7 @@ Keys:  H shows the list of all the keys over the window. Arrows or A/D steer, Up
        rest), C hold speed, T practice from the pit, Q qualifying, R start the session
        again, P practice standing on the main straight, G damage on/off, PageUp/PageDown
        zoom, V the view from the cockpit (the scene of the game, 320x200), K the car (red, blue or
-       yellow: its dashboard and its engine), Esc quit.
+       yellow: its dashboard and its engine), Esc the menus (the credits and the main menu, as in the game; --no-menu starts driving at once).
 Sessions: as in the game. E starts a race with the 32 other cars; L chooses its length: 10,
        30 (yellow flags), 60 or 200 laps (yellow flags and damage). Practice starts in the
        pit box with cold tyres and no damage; qualifying starts moving before the line, with
@@ -31,6 +31,7 @@ import tkinter
 from indy500.core.memory import Memory
 from indy500.engine.game import starting_state
 from indy500.frontends.game.cockpit import Cockpit
+from indy500.frontends.game.menu_screen import MenuScreen
 from indy500.gameplay import recording
 from indy500.frontends.platform import audio
 from indy500.frontends.topview.car import Car
@@ -51,8 +52,10 @@ class GameView(TopView):
     REPLAY_KEYS = {"space": "space", "down": "down", "up": "up", "tab": "tab", "iso_left_tab": "tab", "backspace": "backspace", "p": "p",
                    "left": "left", "right": "right", "comma": "comma", "period": "period", "escape": "escape", "i": "escape"}
 
-    def __init__(self, car, no_sound=False):
+    def __init__(self, car, no_sound=False, menus=False):
         super().__init__(car, no_sound)
+        self.menus = MenuScreen() if menus else None        # the credits and the menus; Esc while driving comes back to them
+        self.in_menu = menus
         self.cockpit, self.view_cockpit = None, False
         self.tape = None
         self.tape_keys, self.tape_down = set(), set()
@@ -62,7 +65,18 @@ class GameView(TopView):
 
     def extra_key(self, name):
         """V the view from the cockpit, I the replay, and while the replay runs its own keys."""
+        if self.in_menu:
+            self.menu_key(name)
+            return True
         if self.tape is not None and self.replay_key(name):
+            return True
+        if (self.menus is not None and name == "escape" and self.tape is None and self.car.setup.panel is None
+                and not self.car.result):
+            self.keys.clear()
+            self.in_menu = True
+            self.menus.enable_driving()
+            self.menus.open_main(0)
+            self.draw()
             return True
         if name == "i":
             self.toggle_replay()
@@ -76,14 +90,59 @@ class GameView(TopView):
         return False
 
     def paused(self):
-        return self.tape is not None
+        return self.tape is not None or self.in_menu
+
+    def menu_key(self, name):
+        """A key in the menus: what the screen asks the program to do (start a session, choose the car, leave)."""
+        action = self.menus.key(name)
+        if action is None:
+            return self.draw()
+        if action[0] == "quit":
+            return self.quit()
+        if action[0] == "sound":
+            self.audio.muted = action[1] == 2
+            return self.draw()
+        if action[0] == "car":
+            self.car.choose(action[1])
+            self.menus.enable_driving()
+            return self.draw()
+        if action[0] == "start":
+            self.car.session, self.car.laps = action[1], action[2]
+            self.keys.clear()
+            self.car.reset()
+            self.menus.enable_driving()
+        self.leave_menu()
+        if action[0] == "replay":
+            self.toggle_replay()
+
+    def leave_menu(self):
+        self.in_menu = False
+        self.canvas.delete("menu")
+        self.canvas.itemconfigure("world", state="hidden" if self.view_cockpit else "normal")
+        self.draw()
+
+    def draw_menu(self):
+        """The credits or the menu on the screen: the picture of the video model, three times larger."""
+        menus, canvas = self.menus, self.canvas
+        menus.step()
+        if not menus.changed and canvas.find_withtag("menu"):
+            return
+        menus.changed = False
+        canvas.itemconfigure("world", state="hidden")
+        canvas.delete("cockpit", "car", "panel", "menu")
+        self.menu_image = tkinter.PhotoImage(data=menus.ppm()).zoom(self.zoom)
+        canvas.create_image(canvas.winfo_width() / 2, canvas.winfo_height() / 2, image=self.menu_image, tags="menu")
 
     def idle(self):
+        if self.in_menu:
+            return self.draw_menu()
         if self.view_cockpit and self.cockpit is not None:
             self.advance_timer()
             self.show_palette()                          # only the colours moved
 
     def draw(self):
+        if self.in_menu:
+            return self.draw_menu()
         if self.tape is not None:
             return self.draw_replay()
         if self.view_cockpit:
@@ -216,10 +275,11 @@ class GameView(TopView):
 
 
 def main():
-    arguments = [a for a in sys.argv[1:] if a != "--no-sound" and not a.startswith("--zoom")]
+    arguments = [a for a in sys.argv[1:] if a not in ("--no-sound", "--no-menu") and not a.startswith("--zoom")]
     if len(arguments) > 1:
         sys.exit(__doc__)
-    view = GameView(Car(starting_state(arguments[0] if arguments else "DEFSET.1")), no_sound="--no-sound" in sys.argv)
+    view = GameView(Car(starting_state(arguments[0] if arguments else "DEFSET.1")), no_sound="--no-sound" in sys.argv,
+                    menus="--no-menu" not in sys.argv)
     for argument in sys.argv:
         if argument.startswith("--zoom="):
             view.zoom = max(1, min(int(argument[7:]), 4))
