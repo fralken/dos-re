@@ -84,6 +84,11 @@ class MenuScreen:
                 opening.step(self.m, self.ega, self.code, key_pressed=True)
                 self.open_main()
             return None
+        if self.stage == "team_ready":
+            if name in ("return", "kp_enter"):
+                self.open_main(self.parent)
+                return ("car", self.team)
+            return None
         if self.stage == "quit":
             if name == "y":
                 return ("quit",)
@@ -140,8 +145,9 @@ class MenuScreen:
         if self.stage == "race":
             return ("start", s.RACE, RACE_LAPS[item])
         if self.stage == "teams":
-            self.open_main(self.parent)
-            return ("car", TEAM_MODELS[item])
+            self.stage, self.team = "team_ready", TEAM_MODELS[item]       # the game says that the new team has its default settings
+            screens.message_box(self.menu, screens.TEAM_READY)
+            return None
         return None                                              # File: not rebuilt
 
     def choose_setup(self):

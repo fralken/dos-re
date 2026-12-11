@@ -103,9 +103,9 @@ class GameView(TopView):
             self.audio.muted = action[1] == 2
             return self.draw()
         if action[0] == "car":
-            self.car.choose(action[1])
+            self.car.choose(action[1])                     # the original goes back to driving with the new car
+            self.keys.clear()
             self.menus.enable_driving()
-            return self.draw()
         if action[0] == "start":
             self.car.session, self.car.laps = action[1], action[2]
             self.keys.clear()

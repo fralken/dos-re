@@ -46,3 +46,25 @@ def quit_question(menu):
         for y, x in ((top, left), (top, right), (bottom, right), (bottom, left)):
             gfx.line_to(ega, m, y, x)
         left, right, top, bottom = left + 1, right - 1, top + 1, bottom - 1
+
+
+# The message box (0C0ED): a text, two white outlines and a wait for Enter; used for "NEW TEAM READY..." after a team is chosen (0BE26)
+MESSAGE_BLANK, MESSAGE_PROMPT, TEAM_READY = 0x363E, 0x372B, 0x38FD     # two lists of commands and the text
+MESSAGE_LEFT, MESSAGE_TOP, MESSAGE_RIGHT, MESSAGE_BOTTOM = 0x2D, 0x28, 0x113, 0x68     # pen coordinates (the EGA mode)
+
+
+def message_box(menu, message):
+    """0C0ED up to the wait: the blank box and the prompt in yellow, the two white outlines, then `message` (the address of its text). The original then flips the
+    pages and waits for Enter (the scan code 1Ch)."""
+    m, ega, text = menu.m, menu.ega, menu.text
+    text.colour(0x0E)
+    text.run(MESSAGE_BLANK)
+    text.run(MESSAGE_PROMPT)
+    text.colour(0x0F)
+    left, right, top, bottom = MESSAGE_LEFT, MESSAGE_RIGHT, MESSAGE_TOP, MESSAGE_BOTTOM
+    for _ in range(2):
+        gfx.move_to(m, bottom, left)
+        for y, x in ((top, left), (top, right), (bottom, right), (bottom, left)):
+            gfx.line_to(ega, m, y, x)
+        left, right, top, bottom = left + 1, right - 1, top + 1, bottom - 1
+    text.run(message)
