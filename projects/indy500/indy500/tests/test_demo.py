@@ -28,5 +28,24 @@ def main():
     print(f"demo: 1000 frames, the sections {len(SECTIONS)}, the crash of the player's car at frame {crashed_at}, one restart")
 
 
+def dashboard_after_replay():
+    """The view of the car after the replay (or the demo) shows the dashboard again, not the TV band that the replay draws in its place."""
+    import numpy as np
+    from indy500.frontends.game.cockpit import Cockpit
+    from indy500.engine.game import Game, starting_state
+    from indy500.replay import demo as replay_demo
+    game = Game(starting_state("DEFSET.1"))
+    used, fresh = Cockpit(), Cockpit()
+    demo = Demo(5, prepare=replay_demo.start)
+    demo.step()
+    replay_demo.frame(demo.m, demo.buffer, used.stack)
+    used.render_replay(demo.m, None, demo=True)
+    used.render(game.m)
+    fresh.render(game.m)
+    assert np.array_equal(used.index[150:], fresh.index[150:]), "the dashboard is drawn again after the replay"
+    print("dashboard after the demo: as in a new view")
+
+
 if __name__ == "__main__":
+    dashboard_after_replay()
     sys.exit(main())
