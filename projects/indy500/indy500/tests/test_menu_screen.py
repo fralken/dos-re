@@ -35,6 +35,20 @@ def main():
     assert keys(screen, "down", "return") is None and screen.stage == "team_ready"      # the box NEW TEAM READY waits for Enter
     assert keys(screen, "escape", "space") is None and screen.stage == "team_ready"
     assert keys(screen, "return") == ("car", 0) and screen.stage == "main"
+    screen.open_main(6)                                                              # File: three files to load, three to save, then the replay
+    assert keys(screen, "return") is None and screen.stage == "file"
+    assert keys(screen, "return") == ("load", 1)
+    screen.open_main(6)
+    keys(screen, "return")
+    assert keys(screen, "down", "down", "return") == ("load", 3)
+    screen.open_main(6)
+    keys(screen, "return")
+    assert keys(screen, "down", "down", "down", "return") == ("save", 1)
+    screen.say(0x38B8)                                                               # SETTINGS SAVED waits for Enter, then the main menu with File
+    assert keys(screen, "escape", "space") is None and screen.stage == "message"
+    assert keys(screen, "return") is None and screen.stage == "main" and screen.m[0x3202] == 6
+    screen.say(0x38A3, after="resume")
+    assert keys(screen, "return") == ("resume",)
     screen.open_main(7)                                                              # Setup: sound off, then the detail
     keys(screen, "return")
     assert keys(screen, "down", "down", "return") == ("sound", 2)

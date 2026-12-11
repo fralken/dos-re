@@ -68,3 +68,6 @@ def message_box(menu, message):
             gfx.line_to(ega, m, y, x)
         left, right, top, bottom = left + 1, right - 1, top + 1, bottom - 1
     text.run(message)
+
+# the texts of the File menu (0BAE6, 0BB93): the file could not be opened, read or written; the settings were loaded or saved
+OPEN_ERROR, READ_ERROR, WRITE_ERROR, SETTINGS_LOADED, SETTINGS_SAVED = 0x37DF, 0x37FC, 0x3823, 0x38A3, 0x38B8

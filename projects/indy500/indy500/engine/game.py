@@ -48,6 +48,13 @@ class Game:
         self.model = model
         self.reset(fresh=True)
 
+    def load_settings(self, data):
+        """The File menu loads a settings file: the car now (as the game does, without a new session) and the image that a new session starts from."""
+        s.load_settings(self.m, data)
+        first = Memory(self.start)
+        s.load_settings(first, data)
+        self.start = bytes(first.data)
+
     def carry_settings(self, old, new):
         """What of the old car goes to the new one when a session starts again (a program with settings to keep overrides this)."""
 

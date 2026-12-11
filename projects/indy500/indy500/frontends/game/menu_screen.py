@@ -89,6 +89,13 @@ class MenuScreen:
                 self.open_main(self.parent)
                 return ("car", self.team)
             return None
+        if self.stage == "message":
+            if name in ("return", "kp_enter"):
+                after, self.after = self.after, None
+                if after == "resume":
+                    return ("resume",)
+                self.open_main(FILE)
+            return None
         if self.stage == "quit":
             if name == "y":
                 return ("quit",)
@@ -148,7 +155,15 @@ class MenuScreen:
             self.stage, self.team = "team_ready", TEAM_MODELS[item]       # the game says that the new team has its default settings
             screens.message_box(self.menu, screens.TEAM_READY)
             return None
-        return None                                              # File: not rebuilt
+        if self.stage == "file" and item < 6:                       # 0BAE6 and 0BB93: the three settings files, to load and to save
+            return ("load" if item < 3 else "save", item % 3 + 1)
+        return None                                              # the instant replay files: not rebuilt
+
+    def say(self, text, after=None):
+        """A message box of the File menu (0C0ED); Enter closes it and goes back to the main menu, or to the car when `after` is 'resume'."""
+        self.stage, self.after = "message", after
+        screens.message_box(self.menu, text)
+        self.changed = True
 
     def choose_setup(self):
         """The first three items are the sound (on, engine only, off), the next four the detail of the graphics (automatic, low, medium, high);

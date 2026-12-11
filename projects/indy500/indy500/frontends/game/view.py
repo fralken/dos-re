@@ -28,10 +28,13 @@ import sys
 import time
 import tkinter
 
+from indy500.core import gamefiles
 from indy500.core.memory import Memory
 from indy500.engine.game import starting_state
 from indy500.frontends.game.cockpit import Cockpit
 from indy500.frontends.game.menu_screen import MenuScreen
+from indy500.menus import screens
+from indy500.race import settings as s
 from indy500.gameplay import recording
 from indy500.frontends.platform import audio
 from indy500.frontends.topview.car import Car
@@ -106,6 +109,8 @@ class GameView(TopView):
             self.car.choose(action[1])                     # the original goes back to driving with the new car
             self.keys.clear()
             self.menus.enable_driving()
+        if action[0] in ("load", "save"):
+            return self.settings_file(action[0], action[1])
         if action[0] == "start":
             self.car.session, self.car.laps = action[1], action[2]
             self.keys.clear()
@@ -114,6 +119,26 @@ class GameView(TopView):
         self.leave_menu()
         if action[0] == "replay":
             self.toggle_replay()
+
+    def settings_file(self, kind, number):
+        """The File menu: SETTING.n loaded into the car (and back to driving) or saved from it, with the messages of the game."""
+        name = f"SETTING.{number}"
+        try:
+            if kind == "load":
+                data = gamefiles.read(name)
+                if len(data) < 2 * s.FILE_WORDS:
+                    return self.menus.say(screens.READ_ERROR)
+                self.car.load_settings(data[:2 * s.FILE_WORDS])
+                self.car.setup.changed.clear()                  # what was changed by hand is in the new settings now
+                self.keys.clear()
+                self.menus.enable_driving()
+                self.menus.say(screens.SETTINGS_LOADED, after="resume")
+            else:
+                gamefiles.RUN.joinpath(name).write_bytes(s.save_settings(self.car.m))
+                self.menus.say(screens.SETTINGS_SAVED)
+        except (OSError, gamefiles.GameFilesMissing):
+            self.menus.say(screens.OPEN_ERROR if kind == "load" else screens.WRITE_ERROR)
+        self.draw()
 
     def leave_menu(self):
         self.in_menu = False

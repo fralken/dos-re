@@ -229,6 +229,11 @@ SAVED_ITEM = 0x363C                         # where the loading keeps the select
 LAST_ITEM = 23
 
 
+def save_settings(m):
+    """BB93-BBA9: the 54 bytes of a settings file, the words that the table of the data segment points to (the inverse of the first step of `load_settings`)."""
+    return struct.pack(f"<{FILE_WORDS}H", *(m[m[FILE_TABLE + 2 * index]] for index in range(FILE_WORDS)))
+
+
 def load_settings(m, data):
     """BB39-BB91: put the settings of a file in the car and apply them, last item first.
 
