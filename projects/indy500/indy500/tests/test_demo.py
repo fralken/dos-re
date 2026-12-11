@@ -4,6 +4,7 @@ import sys
 
 from indy500.engine.demo import COUNTER, Demo, SECTIONS, TEXT, VIEW
 from indy500.field import special
+from indy500.race import car_choice
 from indy500.race.laps import PLAYER
 
 
@@ -23,6 +24,7 @@ def main():
     assert 0x2EF <= crashed_at <= 0x2EF + 8, f"the player's car crashes at the start of the last section, not at {crashed_at}"
     assert restarts == 1, "the race starts again after 900 frames"
     assert demo.m[0x2E76] > 0
+    assert demo.m[car_choice.PLAYER_LIVERY] == car_choice.LIVERY[1], "the player's car is blue in the demo"
     print(f"demo: 1000 frames, the sections {len(SECTIONS)}, the crash of the player's car at frame {crashed_at}, one restart")
 
 

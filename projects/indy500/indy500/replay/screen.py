@@ -27,4 +27,6 @@ def draw_demo_header(ega, m, code):
     """9FC5 with 0272 = 1: "DEMO / PRESS ESCAPE TO DRIVE" and the name of the view, the text of the section of the demo (`30F2` is the offset in the table at 3072)."""
     text = Text(ega, m, code)
     text.colour(0x0F)
+    if m.data[0x30F2]:
+        text.run(m[DEMO_TEXTS])        # the first two lines stay on the screen from the first section (the original does not redraw them)
     text.run(m[DEMO_TEXTS + m.data[0x30F2]])

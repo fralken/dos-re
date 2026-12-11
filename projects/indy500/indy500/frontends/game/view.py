@@ -179,7 +179,7 @@ class GameView(TopView):
             self.canvas.itemconfigure("world", state="hidden")
             self.canvas.delete("menu")
         self.demo.step()
-        replay_demo.frame(self.demo.m, self.demo.buffer)
+        replay_demo.frame(self.demo.m, self.demo.buffer, self.cockpit.stack)
         self.cockpit.render_replay(self.demo.m, None, demo=True)
         self.advance_timer()
         self.show_cockpit()

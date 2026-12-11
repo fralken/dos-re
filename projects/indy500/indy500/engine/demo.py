@@ -6,10 +6,11 @@ frames (the camera view in `2F4F`, the header text in `30F2`), and in the last o
 Status: `hypothesized` (the first frames of the tape were compared with those of the running game: `tests/test_demo.py`).
 """
 from indy500.core import gamefiles
+from indy500.core.fixed_math import stack_segment
 from indy500.core.memory import Memory
 from indy500.engine import boot
 from indy500.field import field
-from indy500.gameplay import recording
+from indy500.gameplay import effects, recording
 from indy500.race import car_choice
 from indy500.race import settings as s
 
@@ -32,8 +33,10 @@ class Demo:
         m.data[boot.REPLAY_FLAG] = 0
         s.load_settings(m, gamefiles.read("DEFSET.1")[:2 * s.FILE_WORDS])
         car_choice.choose(m, 1)
+        m[car_choice.PLAYER_LIVERY] = car_choice.LIVERY[1]      # the player's car is blue, as in the original (the replay draws it with this livery)
         boot.start_session(m, s.RACE, LAPS, self.seed, demo=True)
         self.buffer = recording.new_buffer()
+        self.stack = Memory(bytearray(stack_segment()))         # the particles of the effects of the race itself (the replay moves its own)
         m[0x2C20] = TAPE_SEGMENT
         recording.start(m, self.buffer)
         m.replay = self.buffer
@@ -63,5 +66,9 @@ class Demo:
         if not self.schedule():
             return
         m = self.m
-        field.field_step(m)
+        effects.update(m, self.stack)                        # C77C: the effects of the earlier hits move
+        _, hits = field.field_step(m)
+        for hit in hits:                                     # sparks, debris and crashes (C8D1): performed and logged in the tape
+            effects.effect(m, self.stack, *hit)
         recording.record_frame(m, self.buffer)
+        effects.clear_flags(m)
