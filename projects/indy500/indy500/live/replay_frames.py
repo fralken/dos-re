@@ -40,16 +40,24 @@ def wait(offset, seconds=10):
     return False
 
 
-def displayed_planes():
-    """The four planes of the displayed page (A000, 8000 bytes each) through the read map select, which is put back."""
+def read_planes(segment):
+    """The four planes of 8000 bytes at `segment` through the read map select. The index of the graphics controller and the read map are put back as they were:
+    the game may be about to write the register it had selected."""
+    index = link.call("read_io_port", {"port": 0x3CE})["Value"]
+    link.call("write_io_port", {"port": 0x3CE, "value": 4})
+    read_map = link.call("read_io_port", {"port": 0x3CF})["Value"]
     planes = []
     for plane in range(4):
-        link.call("write_io_port", {"port": 0x3CE, "value": 4})
         link.call("write_io_port", {"port": 0x3CF, "value": plane})
-        planes.append(read(0xA000, 0, 0x1F40))
-    link.call("write_io_port", {"port": 0x3CE, "value": 4})
-    link.call("write_io_port", {"port": 0x3CF, "value": 0})
+        planes.append(read(segment, 0, 0x1F40))
+    link.call("write_io_port", {"port": 0x3CF, "value": read_map})
+    link.call("write_io_port", {"port": 0x3CE, "value": index})
     return planes
+
+
+def displayed_planes():
+    """The four planes of the displayed page (A000)."""
+    return read_planes(0xA000)
 
 
 def capture(count=10):

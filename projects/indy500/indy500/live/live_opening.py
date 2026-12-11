@@ -15,25 +15,15 @@ from indy500.drivers import palette
 from indy500.engine.boot import data_image
 from indy500.hardware.ega import Ega
 from indy500.live import link
-from indy500.live.replay_frames import read
+from indy500.live.replay_frames import read_planes
 from indy500.menus import opening
 
 DS = 0x1600
 
 
 def pages():
-    """The planes of the pages at A000 and A200 (8000 bytes each) through the read map select; the read map is put back."""
-    result = {}
-    for page, segment in (("A000", 0xA000), ("A200", 0xA200)):
-        planes = []
-        for plane in range(4):
-            link.call("write_io_port", {"port": 0x3CE, "value": 4})
-            link.call("write_io_port", {"port": 0x3CF, "value": plane})
-            planes.append(read(segment, 0, 0x1F40))
-        result[page] = planes
-    link.call("write_io_port", {"port": 0x3CE, "value": 4})
-    link.call("write_io_port", {"port": 0x3CF, "value": 0})
-    return result
+    """The planes of the pages at A000 and A200."""
+    return {page: read_planes(segment) for page, segment in (("A000", 0xA000), ("A200", 0xA200))}
 
 
 def rebuilt_screens():

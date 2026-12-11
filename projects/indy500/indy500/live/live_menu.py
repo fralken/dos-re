@@ -17,18 +17,35 @@ from indy500.engine.boot import data_image
 from indy500.hardware.ega import Ega
 from indy500.live import link
 from indy500.live.live_opening import DS, pages
+from indy500.live.replay_frames import wait
+from indy500.menus import screens
 from indy500.menus.menu import Menu
+from indy500.menus.screens import FILE, MAIN, RACE, SETUP, TEAMS
 
-MAIN = dict(title=0x3228, box=(4, 4, 0x23, 0x15), count=9, strings=0x3247, attributes=0x323E)
-RACE = dict(title=0x32D0, box=(9, 6, 0x1E, 0x14), count=4, strings=0x32E7, attributes=0x32E3)         # the menu that Race opens
-TEAMS = dict(title=0x343A, box=(10, 6, 0x1D, 0x11), count=3, strings=0x3450, attributes=0x344D)      # Teams
-FILE = dict(title=0x336F, box=(8, 6, 0x1F, 0x13), count=8, strings=0x3394, attributes=0x338C)        # File
+
+KEY_LOOP = 0xB4CB
 
 
 def key(name, hold=0.15):
     link.call("send_keyboard_key", {"key": name, "isPressed": True})
     time.sleep(hold)
     link.call("send_keyboard_key", {"key": name, "isPressed": False})
+
+
+def stop_in_loop():
+    """Stop the game at the top of the loop of the keys (0B4CB). A menu keeps copying one page over the other through the latches of the EGA: reading the video
+    memory in the middle of a copy changes the latches and spoils the screen of the game, so it must not be paused anywhere."""
+    if not wait(KEY_LOOP, 10):
+        link.release()
+        sys.exit("the loop of the keys of the menu was not reached")
+
+
+def where(live, expected):
+    """The rows and columns that hold the differences (for the report)."""
+    cells = [(row, col) for plane in range(4) for row in range(4 * 8, 21 * 8 + 1) for col in range(4, 36) if live[plane][row * 40 + col] != expected[plane][row * 40 + col]]
+    if not cells:
+        return ""
+    return f"rows {min(r for r, _ in cells)}-{max(r for r, _ in cells)} columns {min(c for _, c in cells)}-{max(c for _, c in cells)}"
 
 
 def differ(live, expected):
@@ -42,7 +59,7 @@ def select(menu, m, selected):
         menu.key(0x50)
 
 
-def rebuilt(selected, sub=None, chosen=0):
+def rebuilt(selected, sub=None, chosen=0, state=(0, 0), question=False):
     """The main menu with `selected` and, if `sub` is given, over it the menu that Enter opens with `chosen` selected."""
     m, ega, code = Memory(data_image()), Ega(), palette.segment()
     gfx.initialise(ega)
@@ -52,8 +69,13 @@ def rebuilt(selected, sub=None, chosen=0):
     menu.draw_frame()
     menu.draw_items()
     select(menu, m, selected)
+    if question:
+        screens.quit_question(menu)
     if sub:
-        menu.show(selected=0, **sub)
+        if sub is SETUP:
+            screens.setup(menu, *state)
+        else:
+            menu.show(selected=0, **sub)
         menu.draw_frame()
         menu.draw_items()
         select(menu, m, chosen)
@@ -74,19 +96,46 @@ def go_to(item):
     sys.exit("could not move the selection of the main menu")
 
 
+def option_state():
+    """The sound (C360: A886 & 3) and the detail of the graphics (1036: 956A, 9568) of the running game."""
+    sound = link.words(DS, 0xA886, 1)[0] & 3
+    auto = link.words(DS, 0x956A, 1)[0] & 1
+    return sound, 0 if auto else link.words(DS, 0x9568, 1)[0] + 1
+
+
+def question():
+    """The question of Quit: compare it, then answer N."""
+    go_to(8)
+    key("Enter")
+    time.sleep(1.5)
+    link.call("pause_emulator")                 # the question does not draw while it waits for the answer
+    live = pages()
+    link.call("resume_emulator")
+    counts = {page: differ(live[page], rebuilt(8, question=True)) for page in live}
+    print(f"quit question: bytes that differ  A000 {counts['A000']}  A200 {counts['A200']}")
+    key("N")
+    time.sleep(1.0)
+    return max(counts.values())
+
+
+failures = []
+
+
 def submenu(name, sub, main_item, items):
     """Open the menu of `main_item` of the main menu (Down from Practice, then Enter) and compare it for each of its `items`, then leave it with Escape."""
     go_to(main_item)
     key("Enter")
     for chosen in items:
-        time.sleep(1.0)
-        link.call("pause_emulator")
+        time.sleep(1.8)
+        stop_in_loop()
         live = pages()
         chosen = link.words(DS, 0x3202, 1)[0]
-        link.call("resume_emulator")
-        expected = rebuilt(main_item, sub, chosen)
+        state = option_state()
+        link.release()
+        expected = rebuilt(main_item, sub, chosen, state)
         counts = {page: differ(live[page], expected) for page in live}
-        print(f"{name}, item {chosen}: bytes that differ  A000 {counts['A000']}  A200 {counts['A200']}")
+        print(f"{name}, item {chosen}: bytes that differ  A000 {counts['A000']}  A200 {counts['A200']}  {where(live['A000'], expected) if max(counts.values()) else ''}")
+        failures.append(max(counts.values()))
         key("Down")
     key("Escape")
     time.sleep(1.0)
@@ -99,21 +148,24 @@ def main():
         sys.exit("the main menu is not on the screen")
     link.call("resume_emulator")
     worst = 0
+    failures.clear()
     go_to(2)
     for selected in (2, 3, 4, 5, 6, 7, 8, 2):
-        time.sleep(1.0)
-        link.call("pause_emulator")
+        time.sleep(1.8)
+        stop_in_loop()
         live = pages()
-        link.call("resume_emulator")
-        index = link.words(DS, 0x3202, 1)[0] if False else None
+        selected = link.words(DS, 0x3202, 1)[0]
+        link.release()
         expected = rebuilt(selected)
         counts = {page: differ(live[page], expected) for page in live}
-        print(f"selected {selected}: bytes that differ  A000 {counts['A000']}  A200 {counts['A200']}")
-        worst = max(worst, min(counts.values()))   # the game shows one of the two pages
+        print(f"selected {selected}: bytes that differ  A000 {counts['A000']}  A200 {counts['A200']}  {where(live['A000'], expected) if max(counts.values()) else ''}")
+        worst = max(worst, max(counts.values()))
         key("Down")
-    for name, sub, main_item in (("race", RACE, 4), ("teams", TEAMS, 5), ("file", FILE, 6)):
+    for name, sub, main_item in (("race", RACE, 4), ("teams", TEAMS, 5), ("file", FILE, 6), ("setup", SETUP, 7)):
         submenu(name, sub, main_item, range(sub["count"]))
+    worst = max(worst, question())
     link.release()
+    worst = max([worst] + failures)
     sys.exit(0 if worst == 0 else 1)
 
 
