@@ -25,10 +25,15 @@ def clear(ega, page=0):
         plane[page:page + 24 * 40] = bytes(24 * 40)
 
 
+def draw_title(ega, m, code, page=0):
+    """The first part of 4E4C: PRACTICE, QUALIFY or RACE."""
+    Text(ega, m, code, page).run(m[TITLES + 2 * m[SESSION]])
+
+
 def draw(ega, m, code, page=0):
     text = Text(ega, m, code, page)
     session = m[SESSION]
-    text.run(m[TITLES + 2 * session])
+    draw_title(ega, m, code, page)
     if m[VIEW] != 0:
         return
     if session == 0:
@@ -84,10 +89,10 @@ def minutes_text(m, value, address):
     m.data[address] = (value + 0x30) & 0xFF
 
 
-def average(text, m, column, row):
-    """5550: the average speed of the player from the time (`[PLAYER + 1Ch]`) and the laps."""
-    low, high = m[PLAYER + 0x1C], m[PLAYER + 0x1E]
-    remaining = (m.data[CARS] - m.data[PLAYER + 4] - 1) & 0xFF
+def average(text, m, column, row, car=PLAYER):
+    """5550: the average speed of a car (the player's, or the leader in the standings) from its time (`[car + 1Ch]`) and its laps."""
+    low, high = m[car + 0x1C], m[car + 0x1E]
+    remaining = (m.data[CARS] - m.data[car + 4] - 1) & 0xFF
     value = 0
     if 0 < remaining < 0x100 and remaining > high:
         quotient = ((high << 16 | low) // remaining) & 0xFFFF

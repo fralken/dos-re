@@ -13,7 +13,7 @@ from indy500.core import archive, gamefiles, shapes
 from indy500.drivers import palette
 from indy500.drivers import gfx
 from indy500.render3d import scene
-from indy500.render3d import status_bar
+from indy500.render3d import setup_bar, status_bar
 from indy500.render3d import gauges
 from indy500.replay import screen as replay_screen
 from indy500.core.memory import Memory
@@ -34,6 +34,7 @@ class Cockpit:
         self.set_colour(1)
         self.sprites = gfx.load_sprites(data)
         gauges.load_pieces(self.ega, data)
+        self.little_car = setup_bar.load(self.ega, data)     # the pictures of the views of the function keys
         self.state = {}
         self.directory = shapes.near_directory()
         self.far = shapes.far_records()
@@ -88,8 +89,9 @@ class Cockpit:
         order = (2, 1, 3)
         return order[(order.index(self.state226) + steps) % 3]
 
-    def render(self, m):
-        """Draw the frame of the view of the car in the memory `m` into the planes."""
+    def render(self, m, item=0):
+        """Draw the frame of the view of the car in the memory `m` into the planes; `item` is what the status bar shows (0 the lap information, else the
+        item selected by a function key, `9851`)."""
         self.set_colour(min(m[0x348A], 2))               # the car (its gearing, 348Ah, chooses the dashboard)
         gfx.initialise_memory(m)
         stack = getattr(m, "stack", None) or self.stack      # the stack segment of the car: its effects have their points in it
@@ -99,7 +101,13 @@ class Cockpit:
         gfx.draw_tyres(self.ega, m, self.sprites, self.state, self.colour)
         gfx.draw_hood(self.ega, m)
         status_bar.clear(self.ega)
+        m[status_bar.VIEW] = item                            # 0CDB: the original copies the selected item to the view at every frame
         status_bar.draw(self.ega, m, self.code)
+        if item:
+            bar = setup_bar.Bar(self.ega, m, self.code, self.little_car)
+            bar.draw(item)
+            bar.text.colour(0xF)
+            bar.update(item)
         self.flag = status_bar.flag_state(m, self.flag)
         status_bar.draw_flag(self.ega, m, self.code, self.flag)
         self.convert()

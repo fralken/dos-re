@@ -183,7 +183,7 @@ class GameView(TopView):
         if self.cockpit is None:
             self.cockpit = Cockpit()
         self.advance_timer()
-        self.cockpit.render(self.car.m)
+        self.cockpit.render(self.car.m, self.car.setup.item if self.car.setup.panel else 0)
         self.show_cockpit()
         self.draw_help(centred=True)
 
