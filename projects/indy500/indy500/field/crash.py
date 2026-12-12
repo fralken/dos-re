@@ -162,34 +162,30 @@ def _soft(m, car, other):
         m[each + ANGLE_RATE] = value + 1 if value & WORD else value
 
 
+def cars_near(m, car, link, limit):
+    """The cars next to this one in the list (link NEXT: those ahead, PREVIOUS: those behind), with their distance (negative ahead, as the contact
+    routines take it), while they are nearer than `limit`."""
+    other = car
+    while True:
+        other = m[other + link]
+        if other == car:
+            return
+        gap = distance(m, car, other)
+        if link == PREVIOUS and gap & SIGN:
+            return
+        value = -gap & WORD
+        if (link == NEXT and (value & SIGN or signed(value) >= limit)) or (link == PREVIOUS and signed(value) <= -limit):
+            return
+        yield other, value
+
+
 def crashed_contacts(m, car):
     """981A-985D: the contacts of a crashed car with the cars just ahead and behind."""
     effects = []
-    other = car
-    while True:
-        other = m[other + NEXT]
-        if other == car:
-            break
-        value = (-distance(m, car, other)) & WORD
-        if value & SIGN or signed(value) >= SEARCH:
-            break
-        if pair_known(m, car, other):
-            continue
-        effects += collide(m, car, other, value)[1]
-    other = car
-    while True:
-        other = m[other + PREVIOUS]
-        if other == car:
-            break
-        ahead = distance(m, car, other)
-        if ahead & SIGN:
-            break
-        value = (-ahead) & WORD
-        if signed(value) <= -SEARCH:
-            break
-        if pair_known(m, car, other):
-            continue
-        effects += collide(m, car, other, value)[1]
+    for link in (NEXT, PREVIOUS):
+        for other, value in cars_near(m, car, link, SEARCH):
+            if not pair_known(m, car, other):
+                effects += collide(m, car, other, value)[1]
     return effects
 
 

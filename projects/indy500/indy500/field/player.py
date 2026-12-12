@@ -7,7 +7,7 @@ get a random jolt, and a hard hit may damage the car. Names are interpretations 
 docs/README.md).
 """
 from indy500.field.behaviour import distance, random
-from indy500.field.crash import SPEED_HIGH, CLOSING_SPEED, DIRECTION_ALONG, DIRECTION_SIDE, SEARCH, collide, collide_near, pair_known
+from indy500.field.crash import cars_near, SPEED_HIGH, CLOSING_SPEED, DIRECTION_ALONG, DIRECTION_SIDE, SEARCH, collide, collide_near, pair_known
 from indy500.core.fixed_math import SIGN, WORD, angle_of, length, polar, signed
 from indy500.race.laps import PLAYER
 from indy500.core.car_state import TRACK_ANGLE
@@ -76,11 +76,14 @@ def response(m, car):
 
 
 def _bias(m, car, other, value):
-    """98D2-98E8 and 9917-992B: the distance corrected by the speeds of the two records."""
-    total = (value + m.data[other + SPEED_HIGH] - m.data[car + SPEED_HIGH] + 256) & WORD
-    if (total ^ value) & SIGN:
-        return True, ((WORD if total & SIGN else 0) << 1 & WORD) + 1 & WORD
+    """98D2-98E8 and 9917-992B: the distance corrected by the speeds of the two records; (True, 1 or -1) if the correction changes its sign."""
+    after = (value + m.data[other + SPEED_HIGH] - m.data[car + SPEED_HIGH] + 256) & WORD
+    if (after ^ value) & SIGN:
+        return True, WORD if after & SIGN else 1
     return False, value
+
+
+NEAR = 80                                   # how far the moving record looks for cars
 
 
 def contacts(m):
@@ -99,57 +102,18 @@ def contacts(m):
         if touching:
             calls.extend(response(m, car))
 
-    if signed(m[RECORD_SPEED_ALONG]) >= 0:
-        other = car
-        while True:
-            other = m[other + NEXT]
-            if other == car:
-                break
-            value = (-distance(m, car, other)) & WORD
-            if value & SIGN or signed(value) >= SEARCH:
-                break
-            touch(collide, other, value)
-        other = car
-        while True:
-            other = m[other + PREVIOUS]
-            if other == car:
-                break
-            ahead = distance(m, car, other)
-            if ahead & SIGN:
-                break
-            value = (-ahead) & WORD
-            if signed(value) <= -SEARCH:
-                break
-            touch(collide, other, value)
+    if signed(m[RECORD_SPEED_ALONG]) >= 0:          # the plain test of the field
+        for link in (NEXT, PREVIOUS):
+            for other, value in cars_near(m, car, link, SEARCH):
+                touch(collide, other, value)
         return calls, effects
-    m[car + RECORD_SPEED] = m[RECORD_SPEED_ALONG]
-    other = car
-    while True:
-        other = m[other + NEXT]
-        if other == car:
-            break
-        value = (-distance(m, car, other)) & WORD
-        if value & SIGN or signed(value) >= 80:
-            break
-        changed, value = _bias(m, car, other, value)
-        if not changed and signed(value) >= SEARCH:
-            break
-        touch(collide_near, other, value)
-    other = car
-    while True:
-        other = m[other + PREVIOUS]
-        if other == car:
-            break
-        ahead = distance(m, car, other)
-        if ahead & SIGN:
-            break
-        value = (-ahead) & WORD
-        if signed(value) <= -80:
-            break
-        changed, value = _bias(m, car, other, value)
-        if not changed and signed(value) <= -SEARCH:
-            break
-        touch(collide_near, other, value)
+    m[car + RECORD_SPEED] = m[RECORD_SPEED_ALONG]   # otherwise the distances are corrected by the speeds of the records
+    for link in (NEXT, PREVIOUS):
+        for other, value in cars_near(m, car, link, NEAR):
+            changed, value = _bias(m, car, other, value)
+            if not changed and (signed(value) >= SEARCH if link == NEXT else signed(value) <= -SEARCH):
+                break
+            touch(collide_near, other, value)
     m[car + RECORD_SPEED] = 0
     return calls, effects
 
