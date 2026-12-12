@@ -56,12 +56,12 @@ def screen_position(m, record):
 def transform(m, x, y, z, translate=True):
     """62EF (62C9 without the translation): the record of a point; the position on the screen if it is in view."""
     if translate:
-        cx, di, si = signed(x - m[CAMERA[0]]), signed(y - m[CAMERA[1]]), signed(z - m[CAMERA[2]])
+        offset = (signed(x - m[CAMERA[0]]), signed(y - m[CAMERA[1]]), signed(z - m[CAMERA[2]]))
     else:
-        cx, di, si = signed(x), signed(y), signed(z)
+        offset = (signed(x), signed(y), signed(z))
 
     def combine(names, shift):
-        total = sum(signed(m[address]) * value for address, value in zip(MATRIX[names], (cx, di, si)))
+        total = sum(signed(m[address]) * value for address, value in zip(MATRIX[names], offset))
         return ((total << shift) & DWORD) >> 16
 
     record = Record(combine("depth", 2), combine("side", 2), combine("up", 3))

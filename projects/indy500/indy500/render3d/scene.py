@@ -52,15 +52,12 @@ class Scene:
         """The transform of 62EF (62C9 when `translate` is false: only the rotation)."""
         m = self.m
         if translate:
-            cx = signed(x - m[CAMERA[0]])
-            di = signed(y - m[CAMERA[1]])
-            si = signed(z - m[CAMERA[2]])
+            offset = (signed(x - m[CAMERA[0]]), signed(y - m[CAMERA[1]]), signed(z - m[CAMERA[2]]))
         else:
-            cx, di, si = signed(x), signed(y), signed(z)
+            offset = (signed(x), signed(y), signed(z))
 
         def combine(names, shift):
-            total = sum(signed(m[address]) * value for address, value in zip(MATRIX[names], (cx, di, si)))
-            return signed(total >> shift)
+            return signed(sum(signed(m[address]) * value for address, value in zip(MATRIX[names], offset)) >> shift)
 
         return Point(combine("depth", 14), combine("side", 14), combine("up", 13))
 
