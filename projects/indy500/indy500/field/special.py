@@ -42,27 +42,29 @@ def _guard(counter):
         raise RuntimeError("the queue does not close")
 
 
-def gap(m, car, other):
-    """929A: the distance from the other car along the lap, as (AX, carry, not above).
+HALF_LAP = 19800
 
-    The carry is set when the other car is ahead; not above is carry or zero.
+
+def gap(m, car, other):
+    """929A: the distance from the other car along the lap, counted with the laps done, as (AX, carry, not above).
+
+    The carry is set when the other car is ahead (the distance is then at most half a lap: -19800); a car behind by 4000 or more is 19800
+    away; not above is carry or zero.
     """
     borrow = m[car + ALONG] < m[other + ALONG]
-    low = (m[car + ALONG] - m[other + ALONG]) & WORD
+    within_lap = (m[car + ALONG] - m[other + ALONG]) & WORD
     if borrow:
-        low = (low + LAP_LENGTH) & WORD
-    laps = (m.data[other + LAPS_DONE] - m.data[car + LAPS_DONE] - borrow) & 0xFF
-    laps = laps - 0x100 if laps & 0x80 else laps
-    total = (laps * 19800 * 2 + low) & DWORD
-    high, ax = total >> 16, total & WORD
-    if high & SIGN:
-        high = (high + 1) & WORD
-        if high or ax < 0xB2A8:
-            ax = 0xB2A8
-        return ax, True, True
-    if high or ax >= 4000:
-        return 19800, False, False
-    return ax, False, True
+        within_lap = (within_lap + LAP_LENGTH) & WORD
+    laps = signed(m.data[other + LAPS_DONE] - m.data[car + LAPS_DONE] - borrow, 8)
+    total = (laps * LAP_LENGTH + within_lap) & DWORD
+    high, distance = total >> 16, total & WORD
+    if high & SIGN:                                            # the other car is ahead
+        if (high + 1) & WORD or distance < -HALF_LAP & WORD:
+            distance = -HALF_LAP & WORD
+        return distance, True, True
+    if high or distance >= 4000:
+        return HALF_LAP, False, False
+    return distance, False, True
 
 
 def divide(dividend, divisor):
