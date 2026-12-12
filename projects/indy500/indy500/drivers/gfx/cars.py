@@ -1,6 +1,6 @@
 """The sprites of the cars: the far set (entry 49h) and the mirrors (6Dh, 4Ch, 70h)."""
 from .common import BIT_MASK_INDEX, ROW_BYTES, TEXTURE_BASE, _paint, _word, set_colour
-from indy500.core.fixed_math import SIGN, WORD
+from indy500.core.fixed_math import SIGN, WORD, signed
 
 
 # --- the sprites of the far cars (entry 49h, routines 1050 and 1152) ---------------------------------
@@ -10,63 +10,71 @@ ROW_ADDRESSES, RIGHT_MASK_TABLE, COLUMN_TABLE, LEFT_MASK_TABLE = 0x4C74, 0x574C,
 MAX_ROW = 0x7C
 
 
-def draw_far_shape(ega, code, stack, groups, ax, bx, dx, bp, y_offset):
+def _draw_spans(ega, code, stack, groups, colours, shift, sign, scales, place, tables, stride):
+    """The loop of 49h and 4Ch: for each group of rows of one colour, its rows (one in `period` left out, at the scale) as spans of a byte
+    with a left mask, whole bytes and a byte with a right mask. `place(first_row, rows)` gives (count, address before the first row) or None
+    when the group is not in view; `tables` are the masks on the right, the columns and the masks on the left."""
+    right_masks, columns, left_masks = tables
+    colours = {0x0C: colours & 0xFF, 0x09: colours >> 8}       # the two colours of the car, in place of 0Ch and 09h
+    period = stack[(scales - 1) & WORD]
+
+    def column(byte):
+        """The pixel column of a column byte of the shape, at the scale (mirrored: counted from the right)."""
+        value = _word(stack, scales + 2 * byte)
+        return (-value - 1) & WORD if sign & SIGN else value
+
+    for colour, line, rows in groups:
+        set_colour(ega, colours.get(colour, colour) << 8)
+        ega.out(0x3CE, 1, BIT_MASK_INDEX)
+        left_out = stack[(scales + line - 0xFA) & WORD]
+        placed = place(stack[(scales + line - 0x7D) & WORD], rows)
+        if placed is None:
+            continue
+        count, address = placed
+        for left, right in rows[:count]:
+            left_out = (left_out - 1) & 0xFF
+            if left_out == 0:                                    # a row left out
+                left_out = period
+                continue
+            if sign & SIGN:
+                last, first = column(left), column(right)
+            else:
+                last, first = column(right), column(left)
+            right_mask = code[(shift + last + right_masks) & WORD]
+            right_column = code[(shift + last + columns) & WORD]
+            left_mask = code[(shift + first + left_masks) & WORD]
+            left_column = code[(shift + first + columns) & WORD]
+            span = (right_column - left_column) & WORD
+            at = (address + left_column) & WORD
+            if span:
+                ega.out(0x3CF, 1, left_mask)
+                _paint(ega, at, left_mask)
+                ega.out(0x3CF, 1, 0xFF)
+                for k in range(1, span):
+                    ega.write((at + k) & WORD, 0xFF)
+                at += span
+                left_mask = 0xFF
+            mask = left_mask & right_mask
+            ega.out(0x3CF, 1, mask)
+            _paint(ega, at & WORD, mask)
+            address = (address + stride) & WORD
+
+
+def draw_far_shape(ega, code, stack, groups, colours, shift, sign, scales, y_offset):
     """Entry 49h: draw the spans of a record (`shapes.parse_record`) for a car seen from afar.
 
     `code` is the driver's segment (its tables), `stack` the stack segment of the game (the scale
-    tables at BP: SS:BP-1 the period of the rows that are left out, SS:BP+di-FAh how many rows
+    tables at BP (`scales`): SS:BP-1 the period of the rows that are left out, SS:BP+di-FAh how many rows
     to leave out first, SS:BP+di-7Dh the first row, and a word per column byte at SS:BP+2*byte that
-    maps it to a pixel column), AL and AH the two colours of the car, BX the column shift, DX the
+    maps it to a pixel column), `colours` (AL and AH) the two colours of the car, `shift` (BX) the column shift, `sign` (DX) the
     sign (negative: the mirror image) and `y_offset` the row shift (DI of the entry)."""
-    mirror = dx & SIGN
-    colours = {0x0C: ax & 0xFF, 0x09: ax >> 8}
-    period = stack[(bp - 1) & WORD]
-    for colour, line, rows in groups:
-        colour = colours.get(colour, colour)
-        set_colour(ega, colour << 8)
-        ega.out(0x3CE, 1, BIT_MASK_INDEX)                       # the index of the bit mask
-        counter = stack[(bp + line - 0xFA) & WORD]
-        y = stack[(bp + line - 0x7D) & WORD] + y_offset
-        y = ((y + SIGN) & WORD) - SIGN
-        if y < 0 or y > 0x7B:
-            continue
-        count = min(y + len(rows), MAX_ROW) - y
-        address = (_word(code, ROW_ADDRESSES + 2 * y) - 1) & WORD
-        for index in range(count):
-            counter = (counter - 1) & 0xFF
-            if counter == 0:
-                counter = period
-                continue
-            left, right = rows[index]
-            if mirror:
-                far, near = left, right
-                first = (-_word(stack, bp + 2 * far) - 1) & WORD
-                second = (-_word(stack, bp + 2 * near) - 1) & WORD
-            else:
-                first = _word(stack, bp + 2 * right)
-                second = _word(stack, bp + 2 * left)
-            right_mask = code[(bx + first + RIGHT_MASK_TABLE) & WORD]
-            right_column = code[(bx + first + COLUMN_TABLE) & WORD]
-            left_mask = code[(bx + second + LEFT_MASK_TABLE) & WORD]
-            left_column = _word(code, bx + second + COLUMN_TABLE) & 0xFF
-            span = (right_column - left_column) & WORD
-            di = (address + left_column) & WORD
-            if span:
-                ega.out(0x3CF, 1, left_mask)
-                _paint(ega, di, left_mask)
-                di += 1
-                span -= 1
-                ega.out(0x3CF, 1, 0xFF)
-                for _ in range(span):
-                    ega.write(di & WORD, 0xFF)
-                    di += 1
-                last = 0xFF
-            else:
-                last = left_mask
-            mask = last & right_mask
-            ega.out(0x3CF, 1, mask)
-            _paint(ega, di & WORD, mask)
-            address = (address + ROW_BYTES) & WORD
+    def place(first_row, rows):
+        y = signed(first_row + y_offset)
+        if y < 0 or y > MAX_ROW - 1:
+            return None
+        return min(y + len(rows), MAX_ROW) - y, (_word(code, ROW_ADDRESSES + 2 * y) - 1) & WORD
+
+    _draw_spans(ega, code, stack, groups, colours, shift, sign, scales, place, (RIGHT_MASK_TABLE, COLUMN_TABLE, LEFT_MASK_TABLE), ROW_BYTES)
 
 
 # --- the mirrors: a buffer of 11 rows of 9 bytes in the off-screen planes (entries 6Dh, 4Ch and 70h) --------------
@@ -90,56 +98,16 @@ def clear_mirrors(ega):
             address += 1
 
 
-def draw_mirror_shape(ega, code, stack, groups, ax, bx, dx, bp):
+def draw_mirror_shape(ega, code, stack, groups, colours, shift, sign, scales):
     """Entry 4Ch (1234): like 49h, the spans of a car behind the camera into the buffer of the mirrors (nine bytes a
     row, rows 0-10 from the row 3Ch of the shape) with the tables of the mirror (5998h, 5A70h, 5B48h)."""
-    mirror = dx & SIGN
-    colours = {0x0C: ax & 0xFF, 0x09: ax >> 8}
-    period = stack[(bp - 1) & WORD]
-    for colour, line, rows in groups:
-        colour = colours.get(colour, colour)
-        set_colour(ega, colour << 8)
-        ega.out(0x3CE, 1, BIT_MASK_INDEX)
-        counter = stack[(bp + line - 0xFA) & WORD]
-        y = (stack[(bp + line - 0x7D) & WORD] - 0x3C) & 0xFF
+    def place(first_row, rows):
+        y = (first_row - 0x3C) & 0xFF
         if y & 0x80 or y > MIRROR_ROWS:
-            continue
-        count = min(y + len(rows), MIRROR_ROWS) - y
-        address = (_word(code, MIRROR_ROW_ADDRESSES + 2 * y) + MIRROR_BUFFER - 1) & WORD
-        for index in range(count):
-            counter = (counter - 1) & 0xFF
-            if counter == 0:
-                counter = period
-                continue
-            left, right = rows[index]
-            if mirror:
-                first = (-_word(stack, bp + 2 * left) - 1) & WORD
-                second = (-_word(stack, bp + 2 * right) - 1) & WORD
-            else:
-                first = _word(stack, bp + 2 * right)
-                second = _word(stack, bp + 2 * left)
-            right_mask = code[(bx + first + MIRROR_RIGHT_MASKS) & WORD]
-            right_column = code[(bx + first + MIRROR_COLUMNS) & WORD]
-            left_mask = code[(bx + second + MIRROR_LEFT_MASKS) & WORD]
-            left_column = _word(code, bx + second + MIRROR_COLUMNS) & 0xFF
-            span = (right_column - left_column) & WORD
-            di = (address + left_column) & WORD
-            if span:
-                ega.out(0x3CF, 1, left_mask)
-                _paint(ega, di, left_mask)
-                di += 1
-                span -= 1
-                ega.out(0x3CF, 1, 0xFF)
-                for _ in range(span):
-                    ega.write(di & WORD, 0xFF)
-                    di += 1
-                last = 0xFF
-            else:
-                last = left_mask
-            mask = last & right_mask
-            ega.out(0x3CF, 1, mask)
-            _paint(ega, di & WORD, mask)
-            address = (address + MIRROR_STRIDE) & WORD
+            return None
+        return min(y + len(rows), MIRROR_ROWS) - y, (_word(code, MIRROR_ROW_ADDRESSES + 2 * y) + MIRROR_BUFFER - 1) & WORD
+
+    _draw_spans(ega, code, stack, groups, colours, shift, sign, scales, place, (MIRROR_RIGHT_MASKS, MIRROR_COLUMNS, MIRROR_LEFT_MASKS), MIRROR_STRIDE)
 
 
 def show_mirrors(ega, page=0):
