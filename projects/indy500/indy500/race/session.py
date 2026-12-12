@@ -50,8 +50,8 @@ def reset_timing(m):
         if position == 3:
             time //= 10
         time, digit = time // base, time % base
-        m.data[CURRENT_TEXT + position] = digit + 48
-    m.data[CURRENT_TEXT] = (time + 48) & 0xFF
+        m.data[CURRENT_TEXT + position] = digit + ord("0")
+    m.data[CURRENT_TEXT] = (time + ord("0")) & 0xFF
     for text in (LAST_TEXT, AVERAGE_TEXT):
         m.data[text:text + 5] = b"00000"
     for address in (SPEED_SUM, SPEED_SUM + 2, LAST_SPEED, AVERAGE_SPEED, LAPS,
@@ -85,7 +85,7 @@ def reset_controls(m):
     m[STEERING_STEP] = 100
     m[INPUT_MODE] = 1
     m.data[PREVIOUS_FINISHED] = 0
-    m.data[FLAG_STATE] = 17
+    m.data[FLAG_STATE] = 0x11
     if m[s.SESSION] == s.QUALIFYING:
         m.data[OPTIONS] = 2
     if m[s.SESSION] == s.PRACTICE:

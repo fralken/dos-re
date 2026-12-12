@@ -137,7 +137,7 @@ def crash(m, stack, along, lateral, closing, other, colours, energy):
         m[target + 6] = m[source + 6] if not remaining & SIGN else DISABLED
         m.data[target + 8] = m.data[source + 8]
         colour = m.data[source + 9]
-        m.data[target + 9] = m.data[LIVERY] if colour == 12 else m.data[LIVERY + 1] if colour == 9 else colour
+        m.data[target + 9] = m.data[LIVERY] if colour == 0x0C else m.data[LIVERY + 1] if colour == 0x09 else colour
         m[target + 10] = m[source + 10]
         for k in (12, 14, 16):
             m[target + k] = (m[source + k] + points) & WORD

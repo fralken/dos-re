@@ -49,8 +49,8 @@ def format_time(m, text, time):
     value = time
     for position, base in ((4, 10), (3, 10), (2, 10), (1, 6)):
         value, digit = value // base, value % base
-        m.data[text + position] = digit + 48
-    m.data[text] = (value + 48) & 0xFF
+        m.data[text + position] = digit + ord("0")
+    m.data[text] = (value + ord("0")) & 0xFF
     if time <= SPEED_NUMERATOR >> 16:
         raise ZeroDivisionError("divide fault")
     return SPEED_NUMERATOR // time
@@ -60,7 +60,7 @@ def clock(m):
     """312F-31B4: advance the lap and session times; 10 hundredths in two steps of three."""
     if m[LAP_TIME] != LONGEST:                  # the last digit only decorates
         digit = (m.data[CURRENT_TEXT + 4] + 7) & 0xFF
-        m.data[CURRENT_TEXT + 4] = digit - 10 if digit >= 58 else digit
+        m.data[CURRENT_TEXT + 4] = digit - 10 if digit >= ord(":") else digit
     phase = (m.data[CLOCK_PHASE] - 10) & 0xFF
     m.data[CLOCK_PHASE] = phase
     if not phase & 0x80:
@@ -69,11 +69,11 @@ def clock(m):
     m.add(LAP_TIME, 10)
     total = (m[SESSION_TIME] | m[SESSION_TIME + 2] << 16) + 1
     m[SESSION_TIME], m[SESSION_TIME + 2] = total, total >> 16
-    for position, end in ((3, 58), (2, 58), (1, 54), (0, 51)):
+    for position, end in ((3, ord(":")), (2, ord(":")), (1, ord("6")), (0, ord("3"))):
         m.data[CURRENT_TEXT + position] = (m.data[CURRENT_TEXT + position] + 1) & 0xFF
         if m.data[CURRENT_TEXT + position] != end:
             return
-        m.data[CURRENT_TEXT + position] = 48
+        m.data[CURRENT_TEXT + position] = ord("0")
     m.data[CURRENT_TEXT:CURRENT_TEXT + 5] = b"25999"
     m[LAP_TIME] = LONGEST
 
@@ -151,11 +151,11 @@ def count_lap(m):
         if m[LAPS] == 2:
             m.data[FLAG_STATE] = 1
         if m[LAPS] == QUALIFYING_LAPS:
-            m.data[FLAG_STATE] = 21
+            m.data[FLAG_STATE] = 0x15
         panel = LAP_INFO
         if m[LAPS] >= QUALIFYING_LAPS + 1:
             qualifying_result(m, average)
-            m.data[FLAG_STATE] = 25
+            m.data[FLAG_STATE] = 0x19
             panel = STANDINGS
             m[SPEED_SUM] = m[SPEED_SUM + 2] = 0
             m[LAPS] = 1

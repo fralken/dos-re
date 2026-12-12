@@ -11,8 +11,9 @@ Personal study only: never publish code or data from the game.
 - Original files in `games/` are read-only. Work in `work/indy500/` of the repository root (shared `work/`, ignored by Git).
 - Never commit game files, memory dumps, listings or generated overrides.
 - Mostly assembly: do not assume C calling conventions; check registers and flags.
-- Number style in the code: hexadecimal for addresses and offsets (of the data segment, of a car record) and for bit masks, flags and angles (`WORD`, `SIGN`, `MAX_SIGNED`, `DWORD` in
-  `core/fixed_math.py` name the masks of a 16 and 32 bit value); decimal for the parameters of the game (limits, weights, places on the lap, pixels, counts); every address and record
+- Number style in the code: hexadecimal for addresses and offsets (of the data segment, of a car record), for bit masks, flags and angles, and for codes (colours, characters of text
+  (`ord("0")` for a digit), chip registers, opcodes, event and reason codes) (`WORD`, `SIGN`, `MAX_SIGNED`, `DWORD` in
+  `core/fixed_math.py` name the masks of a 16 and 32 bit value); decimal for the quantities of the game (limits, weights, places on the lap, pixels, counts, times); every address and record
   offset gets a name. Changes of style must leave the tests identical (they are run before the commit; one module for each commit).
 - A rebuilt routine is `verified` only after comparing registers and memory with the
   original in Spice86.

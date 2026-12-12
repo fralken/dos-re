@@ -9,7 +9,7 @@ Names are interpretations (see docs/README.md).
 Left out: the crash behaviour 9614 and its start 9C68.
 """
 from indy500.field.behaviour import LANE, WANTED_LANE, abs16, distance, distance_between, drive, follow_lanes, random
-from indy500.field.cars import ACCELERATION, ALONG, BEHAVIOUR, CHANGING, COUNTDOWN, FLAGS, LATERAL, LATERAL_SPEED, NEXT, PREVIOUS, SPEED, TARGET, _ROLL_DRAG, steer
+from indy500.field.cars import ANGLE, ANGLE_RATE, ACCELERATION, ALONG, BEHAVIOUR, CHANGING, COUNTDOWN, FLAGS, LATERAL, LATERAL_SPEED, NEXT, PREVIOUS, SPEED, TARGET, _ROLL_DRAG, steer
 from indy500.core.fixed_math import DWORD, SIGN, WORD, signed
 from indy500.race.settings import SESSION, PRACTICE
 from indy500.track.track_limits import LAP_LENGTH
@@ -176,7 +176,7 @@ def pit_route(m, car):
 
 def _arrived(m, car):
     """8CEC-8D13: the car stands in its stall."""
-    for field in (SPEED, 10, 16, LATERAL_SPEED):
+    for field in (SPEED, ANGLE, ANGLE_RATE, LATERAL_SPEED):
         m[car + field] = 0
     low = random(m) & 0x1F
     if m.data[car + SERVICE] < 64:
@@ -244,13 +244,13 @@ def _lane_change(m, car):
 def retire(m, car):
     """8F3A-8FA1: the car fails; a random reason is kept."""
     value = random(m) & 0x3F
-    for width, reason in ((19, 2), (8, 14), (7, 6), (7, 8), (7, 10),
-                          (4, 12), (6, 4), (3, 16), (1, 18), (1, 20)):
+    for width, reason in ((19, 0x02), (8, 0x0E), (7, 0x06), (7, 0x08), (7, 0x0A),
+                          (4, 0x0C), (6, 0x04), (3, 0x10), (1, 0x12), (1, 0x14)):
         if value < width:
             break
         value -= width
     else:
-        reason = 22
+        reason = 0x16
     m.data[car + REASON] = reason
     m[car + BEHAVIOUR] = RETIRED
     m[car + ACCELERATION] = 0

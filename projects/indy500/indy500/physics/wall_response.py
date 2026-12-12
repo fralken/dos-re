@@ -79,7 +79,7 @@ def respond_to_wall(m):
         damage = m.data[table + direction]
         m.data[DAMAGE_FLAGS] |= damage
         if damage & 0x10:
-            events.append(32)
-        events.append(36)
+            events.append(0x20)
+        events.append(0x24)
     m[STEERING] = 0
     return events

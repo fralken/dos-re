@@ -36,10 +36,10 @@ YES, NO = 0x15, 0x31                                    # the scan codes of Y an
 def quit_question(menu):
     """0B99D up to the keys: the box and "QUIT TO DOS? (Y OR N)" in yellow, with the two white outlines. Y leaves the game, N goes back."""
     m, ega, text = menu.m, menu.ega, menu.text
-    text.colour(14)
+    text.colour(0x0E)
     text.run(QUIT_BLANK)
     text.run(QUIT_QUESTION)
-    text.colour(15)
+    text.colour(0x0F)
     left, right, top, bottom = QUIT_LEFT, QUIT_RIGHT, QUIT_TOP, QUIT_BOTTOM
     for _ in range(2):
         gfx.move_to(m, bottom, left)
@@ -57,10 +57,10 @@ def message_box(menu, message):
     """0C0ED up to the wait: the blank box and the prompt in yellow, the two white outlines, then `message` (the address of its text). The original then flips the
     pages and waits for Enter (the scan code 1Ch)."""
     m, ega, text = menu.m, menu.ega, menu.text
-    text.colour(14)
+    text.colour(0x0E)
     text.run(MESSAGE_BLANK)
     text.run(MESSAGE_PROMPT)
-    text.colour(15)
+    text.colour(0x0F)
     left, right, top, bottom = MESSAGE_LEFT, MESSAGE_RIGHT, MESSAGE_TOP, MESSAGE_BOTTOM
     for _ in range(2):
         gfx.move_to(m, bottom, left)

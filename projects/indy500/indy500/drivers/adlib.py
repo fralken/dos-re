@@ -62,12 +62,12 @@ class AdlibDriver:
         self.writes += [(ADDRESS, number & 0xFF), (DATA, value & 0xFF)]
 
     def frequency(self, channel, value):        # B9D
-        self.register(160 + channel, value)
-        self.register(176 + channel, (value >> 8) | self.m[KEY_ON])
+        self.register(0xA0 + channel, value)
+        self.register(0xB0 + channel, (value >> 8) | self.m[KEY_ON])
 
     def level(self, operator, value):            # 781: level of the carrier of a channel
         data = ((value >> 1) ^ 0x3F) & 0xFF
-        self.register(self.m[OPERATOR_2 + operator] + 64, data | self.m[VOLUME_BITS + operator])
+        self.register(self.m[OPERATOR_2 + operator] + 0x40, data | self.m[VOLUME_BITS + operator])
 
     def scaled_frequency(self, value, channel):  # 7A3: value times the scale of the channel
         product = value * self.word(SCALES + 2 * channel)
@@ -80,24 +80,24 @@ class AdlibDriver:
 
     def instrument(self, channel, address):      # CCE
         m, op1, op2 = self.m, self.m[OPERATOR_1 + channel], self.m[OPERATOR_2 + channel]
-        for offset, base in ((0, 32), (1, 64), (2, 96), (3, 128)):
+        for offset, base in ((0, 0x20), (1, 0x40), (2, 0x60), (3, 0x80)):
             self.register(op1 + base, m[address + offset])
-        self.register(op2 + 32, m[address + 4])
-        self.writes.append((ADDRESS, op2 + 64))   # the original sends the address only
+        self.register(op2 + 0x20, m[address + 4])
+        self.writes.append((ADDRESS, op2 + 0x40))   # the original sends the address only
         m[VOLUME_BITS + channel] = m[address + 5] & 0xC0
-        self.register(op2 + 96, m[address + 6])
-        self.register(op2 + 128, m[address + 7])
-        self.register(192 + channel, m[address + 8])
-        self.register(op1 + 224, m[address + 10])
-        self.register(op2 + 224, m[address + 11])
+        self.register(op2 + 0x60, m[address + 6])
+        self.register(op2 + 0x80, m[address + 7])
+        self.register(0xC0 + channel, m[address + 8])
+        self.register(op1 + 0xE0, m[address + 10])
+        self.register(op2 + 0xE0, m[address + 11])
 
     def initialise_chip(self):                   # DEF
-        self.register(1, 32)
-        self.register(4, 224)
+        self.register(1, 0x20)
+        self.register(4, 0xE0)
         for index in range(100, -1, -1):
             self.register(self.m[OPERATOR_REGISTERS + index], 0)
         for index in range(17, -1, -1):
-            self.register(self.m[LEVEL_REGISTERS + index], 63)
+            self.register(self.m[LEVEL_REGISTERS + index], 0x3F)
 
     # --- entries ---------------------------------------------------------------------------
     def reset(self):                             # entry 21h (711)
@@ -119,7 +119,7 @@ class AdlibDriver:
         for channel in range(4):
             self.level(channel, 0)
             self.set_word(SCALES + 2 * channel, 579 if channel == 3 else 5520)
-        for key_on in (0, 32):
+        for key_on in (0, 0x20):
             m[KEY_ON] = key_on
             for channel in range(4):
                 self.frequency(channel, 0)
@@ -149,11 +149,11 @@ class AdlibDriver:
         for index, (value, address) in enumerate(zip((di, si, bp), LAST_FREQUENCIES)):
             if value != self.word(address):
                 self.set_word(address, value)
-                m[KEY_ON] = 32
+                m[KEY_ON] = 0x20
                 self.scaled_frequency(value, index)
         if ax != self.word(LAST_FREQUENCIES[3]):
             self.set_word(LAST_FREQUENCIES[3], ax)
-            m[KEY_ON] = 32
+            m[KEY_ON] = 0x20
             self.scaled_frequency(ax, 3)
         for index, address in enumerate(LAST_LEVELS):
             value = m[LAST_BL + index]
@@ -175,7 +175,7 @@ class AdlibDriver:
             self.set_word(FREQUENCY + di, self.word(FREQUENCY_START + di))
             m[COUNTDOWN + channel] = m[REPEAT_START + channel]
             if m[REPEAT_KEEP + channel]:
-                for key_on in (0, 32):
+                for key_on in (0, 0x20):
                     m[KEY_ON] = key_on
                     self.frequency(channel, self.word(FREQUENCY_SHOWN + di))
         else:
@@ -184,25 +184,25 @@ class AdlibDriver:
             while True:
                 code = m[pointer]
                 pointer = (pointer + 1) & WORD
-                if code == 128:
+                if code == 0x80:
                     pointer += 1
-                elif code == 132:               # end of the script
+                elif code == 0x84:               # end of the script
                     m[CHANNEL_ON + channel] = 0
                     m[KEY_ON] = 0
                     self.frequency(channel, self.word(FREQUENCY_SHOWN + di))
                     return
-                elif code == 131:               # a note: length, start and step of frequency
+                elif code == 0x83:               # a note: length, start and step of frequency
                     m[COUNTDOWN + channel] = m[REPEAT_START + channel] = m[pointer]
                     self.set_word(FREQUENCY_START + di, self.word(pointer + 1))
                     self.set_word(FREQUENCY + di, self.word(pointer + 1))
                     self.set_word(FREQUENCY_STEP + di, self.word(pointer + 3))
                     self.set_word(SCRIPT_POINTER + di, pointer + 5)
                     break
-                elif code in (129, 130):       # repeat the last note this many times
+                elif code in (0x81, 0x82):       # repeat the last note this many times
                     m[REPEAT + channel] = m[pointer]
-                    m[REPEAT_KEEP + channel] = code - 129
+                    m[REPEAT_KEEP + channel] = code - 0x81
                     pointer += 1
-                elif code == 133:               # back to the start of the script
+                elif code == 0x85:               # back to the start of the script
                     pointer = self.word(SCRIPT_START + di)
         value = self.word(FREQUENCY + di)
         high = 0
@@ -210,7 +210,7 @@ class AdlibDriver:
             high += 1024
             value >>= 1
         self.set_word(FREQUENCY_SHOWN + di, value)
-        m[KEY_ON] = 32
+        m[KEY_ON] = 0x20
         self.frequency(channel, high | value)
 
     # --- the sequencer of the music ---------------------------------------------------------
@@ -242,27 +242,27 @@ class AdlibDriver:
     def music_instrument(self, voice, program):  # BC6
         m, op1, op2 = self.m, self.m[OPERATOR_1 + voice], self.m[OPERATOR_2 + voice]
         pointer = self.word(INSTRUMENT_TABLE + ((m[PROGRAM_TO_INSTRUMENT + program] << 1) & 0xFF))
-        for offset, base in ((0, 32), (1, 64), (2, 96), (3, 128)):
+        for offset, base in ((0, 0x20), (1, 0x40), (2, 0x60), (3, 0x80)):
             self.register(op1 + base, m[pointer + offset])
-        self.register(op2 + 32, m[pointer + 4])
+        self.register(op2 + 0x20, m[pointer + 4])
         m[VOICE_LEVEL + voice] = m[pointer + 5]
-        self.register(op2 + 64, m[pointer + 5])
-        self.register(op2 + 96, m[pointer + 6])
-        self.register(op2 + 128, m[pointer + 7])
-        self.register(192 + voice, m[pointer + 8])
+        self.register(op2 + 0x40, m[pointer + 5])
+        self.register(op2 + 0x60, m[pointer + 6])
+        self.register(op2 + 0x80, m[pointer + 7])
+        self.register(0xC0 + voice, m[pointer + 8])
         m[TRANSPOSE + voice] = m[pointer + 9]
-        self.register(op1 + 224, m[pointer + 10])
-        self.register(op2 + 224, m[pointer + 11])
+        self.register(op1 + 0xE0, m[pointer + 10])
+        self.register(op2 + 0xE0, m[pointer + 11])
 
     def start_note(self, voice, low, high, velocity):   # AED
         m = self.m
         if m[KEY_ON]:
-            self.register(m[OPERATOR_2 + voice] + 64,
+            self.register(m[OPERATOR_2 + voice] + 0x40,
                           (m[VOICE_LEVEL + voice] - (velocity >> 2)) & 0xFF)
-        self.register(160 + voice, low)
+        self.register(0xA0 + voice, low)
         m[SHOWN_LOW + voice] = low
         value = high | m[KEY_ON]
-        self.register(176 + voice, value)
+        self.register(0xB0 + voice, value)
         m[SHOWN_HIGH + voice] = value
 
     def pitch_of(self, note):
@@ -273,12 +273,12 @@ class AdlibDriver:
         high = m[SHOWN_HIGH + voice]
         m[BEND_KEEP] = high & 0xFC
         value = (((high & 3) << 8 | m[SHOWN_LOW + voice]) * self.word(BEND) >> 13) & WORD
-        self.register(160 + voice, value & 0xFF)
-        self.register(176 + voice, (value >> 8) | m[BEND_KEEP])
+        self.register(0xA0 + voice, value & 0xFF)
+        self.register(0xB0 + voice, (value >> 8) | m[BEND_KEEP])
 
     def play_voice(self, voice, note, velocity, transposed=True):
         m = self.m
-        m[KEY_ON] = 32
+        m[KEY_ON] = 0x20
         m[VOICE_BUSY + voice] = 1
         m[VOICE_NOTE + voice] = note
         index = (note + m[TRANSPOSE + voice]) & 0xFF if transposed else m[DRUM_PITCH + voice]
@@ -295,7 +295,7 @@ class AdlibDriver:
         if channel == DRUMS:
             for voice in range(CHANNELS):
                 if m[CHANNEL_OF_VOICE + voice] == DRUMS and note == m[DRUM_OF_VOICE + voice]:
-                    m[KEY_ON] = 32
+                    m[KEY_ON] = 0x20
                     m[VOICE_BUSY + voice] = 1
                     m[VOICE_NOTE + voice] = note
                     pitch = self.pitch_of(m[DRUM_PITCH + voice])
@@ -343,7 +343,7 @@ class AdlibDriver:
 
     def event(self, status, position):           # 8C5-93A: what a message does
         m = self.m
-        if status == 224:                       # pitch bend: two bytes of 7 bits
+        if status == 0xE0:                       # pitch bend: two bytes of 7 bits
             m[DATA_BYTES] = 1
             low, high = self.music_byte(position), self.music_byte(position + 1)
             position += 2
@@ -356,7 +356,7 @@ class AdlibDriver:
             return position
         m[SKIPPING] = 0
         m[DATA_BYTES] = 1
-        if status == 192:                       # a new instrument
+        if status == 0xC0:                       # a new instrument
             m[DATA_BYTES] = 0
             program = self.music_byte(position)
             position += 1
@@ -364,9 +364,9 @@ class AdlibDriver:
                 if m[VOICE_CHANNEL] != DRUMS and m[VOICE_CHANNEL] == m[CHANNEL_OF_VOICE + voice]:
                     self.music_instrument(voice, program)
             return position
-        if status == 144:
+        if status == 0x90:
             return self.note_on(position)
-        if status == 128:
+        if status == 0x80:
             return self.note_off(position)
         m[SKIPPING] = 1                          # messages the driver ignores: two data bytes
         return position + 2
@@ -386,10 +386,10 @@ class AdlibDriver:
             code = self.music_byte(position)
             position += 1
             if code & 0x80:
-                if code == 252:                 # end of the music, or back to the start
+                if code == 0xFC:                 # end of the music, or back to the start
                     follow = self.music_byte(position)
                     position += 1
-                    if follow == 128:
+                    if follow == 0x80:
                         position = self.word(MUSIC_LOOP)
                         continue
                     m[PLAYING] = 0

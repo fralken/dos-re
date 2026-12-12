@@ -33,7 +33,7 @@ def car_of_file(name):
 
 def engine_constants(m, car):
     """379E."""
-    values, flags = (RED_ENGINE, 145) if car == 0 else (OTHER_ENGINE, 17)
+    values, flags = (RED_ENGINE, 0x91) if car == 0 else (OTHER_ENGINE, 0x11)
     for address, value in values:
         m[address] = value
     m.data[PLAYER_FLAGS] = flags

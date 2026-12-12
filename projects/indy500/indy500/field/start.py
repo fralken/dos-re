@@ -77,11 +77,11 @@ def prepare_cars(m):
         if car != PLAYER:
             m[car + c.WEIGHT] = m[entry]
             m.data[car + c.GAP_SIGN] = m.data[entry + 2]
-        for field, base, scale in ((34, 3, 5), (20, 7, 9), (22, 11, 13)):
+        for field, base, scale in ((c.CHANGING, 3, 5), (c.DRAG, 7, 9), (c.CORNER_DRAG, 11, 13)):
             word = random(m)
             entry = m[TABLE_POINTER]
             m[car + field] = ((word * m[entry + scale]) >> 16) + m[entry + base] & WORD
-            if field == 34:
+            if field == c.CHANGING:
                 m[car + c.ACCELERATION] = m[car + field]
         m[TABLE_POINTER] = m[TABLE_POINTER] + 15
         m[car + s.STALL] = m[STALL_POSITION]

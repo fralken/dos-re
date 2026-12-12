@@ -11,6 +11,7 @@ TITLE, COLUMN, ROW, LAST_COLUMN, LAST_ROW = 0x3206, 0x320C, 0x320E, 0x3210, 0x32
 COUNT, STRINGS, ATTRIBUTES, SELECTED = 0x3204, 0x3208, 0x320A, 0x3202
 MAIN_TITLE = 0x3228                       # the title record of the main menu: it also has the emblem
 WHITE, UNAVAILABLE, CANCELLED = 0x0F, 8, 0xFFFF
+SPACE, RETURN = 0x20, 0x0D                        # the characters the driver prints: a blank, and the end of the line
 
 # the keys: the scan codes that the original reads in the table of its keyboard handler (cs:4C89 + code)
 ESCAPE, ENTER, SPACE, DOWN, TAB, BACKSPACE, UP = 0x01, 0x1C, 0x39, 0x50, 0x0F, 0x0E, 0x48
@@ -36,8 +37,8 @@ class Menu:
         self.text.move(m[COLUMN], m[ROW])
         for _ in range(m[LAST_ROW] - m[ROW]):
             for _ in range(m[LAST_COLUMN] - m[COLUMN] + 1):
-                self.text.character(32)
-            self.text.character(13)
+                self.text.character(SPACE)
+            self.text.character(RETURN)
         self.text.colour(WHITE)
         left, right = m[COLUMN] * 8, m[LAST_COLUMN] * 8 + 7
         top, bottom = m[ROW] * 8 - 24, m[LAST_ROW] * 8 - 24

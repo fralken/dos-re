@@ -8,6 +8,7 @@ the engine sound steps follow the average of that factor over the last 8 frames 
 """
 from indy500.core.fixed_math import DWORD, MAX_SIGNED, SIGN, WORD, angle_of, signed
 from indy500.field.behaviour import distance_between as distance
+from indy500.field.cars import GAP_SIGN
 from indy500.physics.suspension import BUMP_PHASE, off_track
 from indy500.track.track_limits import LAP_LENGTH
 
@@ -77,7 +78,7 @@ def volume_of(metric):
 
 
 def car_flag(m, entry):
-    m[CAR_SIDE] = 1 if m.data[(m[entry + ENTRY_RECORD] + 67) & WORD] & 0x80 else 0
+    m[CAR_SIDE] = 1 if m.data[(m[entry + ENTRY_RECORD] + GAP_SIGN) & WORD] & 0x80 else 0
 
 
 def fill_ring(m, pointer, value):
