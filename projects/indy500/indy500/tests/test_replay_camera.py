@@ -36,7 +36,7 @@ def main():
         car = 0x2000
         m[rc.LEADER_CAR] = car
         m[car + 8], m[car + 10] = rng.randrange(0x9AB0), rng.randrange(0x400, 0x3800)
-        for address in (rc.TARGET_DIRECTION, rc.OFFSET_ROLL, 0x2EB2, 0x2EB4, 0x95CA, 0x95CC, 0x95CE, 0x9996, 0x9998):
+        for address in (rc.TARGET_DIRECTION, rc.OFFSET_PITCH, 0x2EB2, 0x2EB4, 0x95CA, 0x95CC, 0x95CE, 0x9996, 0x9998):
             m[address] = rng.randrange(0x10000)
         machine.mem_write(DATA, bytes(m.data))
         machine.mem_write(STACK + 0xF000, struct.pack("<H", STOP))

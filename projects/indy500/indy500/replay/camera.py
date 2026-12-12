@@ -14,7 +14,7 @@ from indy500.core.fixed_math import SIGN, WORD, abs16, signed
 
 REFERENCE, TARGET_ALONG, TARGET_LATERAL, TARGET_DIRECTION = 0x2CAE, 0x2E9A, 0x2E9C, 0x2E9E
 LOOK, SLOPE, UP = 0x2EA4, 0x2EA6, 0x2EA8
-OFFSET_PITCH, OFFSET_ROLL = 0x2EA0, 0x2EA2
+OFFSET_ROLL, OFFSET_PITCH = 0x2EA0, 0x2EA2                  # added to the roll and the pitch of the camera
 VIEW, LEADER_CAR = 0x2F4F, 0x2EBA
 BEHIND_LATERAL, BEHIND_AHEAD = 0x2F50, 0x2F52
 LAP, LAP_START = 39600, 6930
@@ -23,9 +23,9 @@ CAMERA = 0x2E78
 WHEEL = 0x96FE
 NEW_X, NEW_Y, NEW_HEIGHT, NEW_DIRECTION = 0x2F62, 0x2F64, 0x2F66, 0x2F68        # the position the camera has just been given, in the plane
 PREVIOUS_X, PREVIOUS_Y, PREVIOUS_HEIGHT = 0x2E7A, 0x2E7C, 0x2E7E            # the position of the frame before
-CAMERA_ROLL, CAMERA_PITCH, CAMERA_DIRECTION = 0x2E82, 0x2E84, 0x2E80         # the angles of the camera record
+CAMERA_DIRECTION, CAMERA_PITCH, CAMERA_ROLL = 0x2E80, 0x2E82, 0x2E84         # the angles of the camera record (copied to 9548-954C)
 CAMERA_ALONG, CAMERA_LATERAL, ROAD_DIRECTION = 0x2E86, 0x2E88, 0x2E8A
-LAST_ALONG, LAST_LATERAL, LAST_ROLL, LAST_DIRECTION = 0x2EAE, 0x2EB0, 0x2EB2, 0x2EB4   # kept from the frame before (the speed of the picture is the change)
+LAST_ALONG, LAST_LATERAL, LAST_PITCH, LAST_DIRECTION = 0x2EAE, 0x2EB0, 0x2EB2, 0x2EB4   # kept from the frame before (the speed of the picture is the change)
 TRACK_ANGLE, ACROSS_SLOPE, ALONG_SLOPE = 0x95CA, 0x95CE, 0x95CC
 
 
@@ -45,7 +45,23 @@ def lap_coordinate(along):
 
 
 def finish(m):
-    """AE61."""
+    """AE61: the record of the camera from the target and the flags: its place, the direction it looks in, its pitch and its roll."""
+    _place(m)
+    m[OFFSET_ROLL] = m[CAMERA_PITCH] = m[CAMERA_ROLL] = 0
+    if m[LOOK] == 1:
+        _look_at_car(m)
+    else:                                                        # the target direction is relative to the road
+        m[TARGET_DIRECTION] = m[TARGET_DIRECTION] + m[TRACK_ANGLE]
+        m[OFFSET_PITCH] = 0
+    if m[SLOPE] == 1:
+        _follow_slope(m)
+    m[CAMERA_DIRECTION] = m[TARGET_DIRECTION]
+    m[CAMERA_PITCH] = m[CAMERA_PITCH] + m[OFFSET_PITCH]
+    m[CAMERA_ROLL] = m[CAMERA_ROLL] + m[OFFSET_ROLL]
+
+
+def _place(m):
+    """The camera at the target (400 higher when it looks up at the car), and the road under it (its direction and slopes in 95CA-95CE)."""
     plane_position(m, m[TARGET_ALONG], m[TARGET_LATERAL])
     m[PREVIOUS_X], m[PREVIOUS_Y], m[PREVIOUS_HEIGHT] = m[NEW_X], m[NEW_Y], m[NEW_HEIGHT]
     if m[UP] == 1:
@@ -55,35 +71,32 @@ def finish(m):
     m[CAMERA_LATERAL] = lateral
     m[CAMERA_ALONG] = along = lap_coordinate(m[TARGET_ALONG])
     track.track_direction(m, along, lateral)
-    if m[LOOK] != 1:
-        m[TARGET_DIRECTION] = m[TARGET_DIRECTION] + m[TRACK_ANGLE]
-        m[OFFSET_ROLL] = 0
-    m[OFFSET_PITCH] = m[CAMERA_PITCH] = m[CAMERA_ROLL] = 0
-    if m[LOOK] == 1:
-        direction = m[TRACK_ANGLE]
-        plane_position(m, m[LAST_ALONG], m[LAST_LATERAL])
-        dx, dy = (m[NEW_X] - m[PREVIOUS_X]) & WORD, (m[NEW_Y] - m[PREVIOUS_Y]) & WORD
-        heading = f.angle_of(dx, dy)
-        m[LAST_DIRECTION] = m[TARGET_DIRECTION]
-        m[TARGET_DIRECTION] = heading
-        pitch = 0
-        if m[UP]:
-            distance = f.length(dx, dy)
-            pitch = f.angle_of(distance, (-(m[NEW_HEIGHT] - m[PREVIOUS_HEIGHT])) & WORD)
-            half = signed(pitch) >> 1
-            pitch = (half + (half >> 1)) & WORD
-        m[LAST_ROLL] = m[OFFSET_ROLL]
-        m[OFFSET_ROLL] = pitch
-        m[TRACK_ANGLE] = direction
-    if m[SLOPE] == 1:
-        cosine, sine = f.cos_sin((m[TARGET_DIRECTION] - m[TRACK_ANGLE]) & WORD)
-        sine = (-sine) & WORD
-        across, slope = m[ACROSS_SLOPE], m[ALONG_SLOPE]
-        m[CAMERA_PITCH] = product(across, cosine) + product((-signed(slope)) & WORD, sine)
-        m[CAMERA_ROLL] = product(slope, cosine) + product(across, sine)
-    m[CAMERA_DIRECTION] = m[TARGET_DIRECTION]
-    m[CAMERA_PITCH] = m[CAMERA_PITCH] + m[OFFSET_PITCH]
-    m[CAMERA_ROLL] = m[CAMERA_ROLL] + m[OFFSET_ROLL]
+
+
+def _look_at_car(m):
+    """The camera turns to the car (at LAST_ALONG, LAST_LATERAL); with UP it also looks down at it, by three quarters of the angle."""
+    direction = m[TRACK_ANGLE]
+    plane_position(m, m[LAST_ALONG], m[LAST_LATERAL])
+    dx, dy = (m[NEW_X] - m[PREVIOUS_X]) & WORD, (m[NEW_Y] - m[PREVIOUS_Y]) & WORD
+    m[LAST_DIRECTION] = m[TARGET_DIRECTION]
+    m[TARGET_DIRECTION] = f.angle_of(dx, dy)
+    pitch = 0
+    if m[UP]:
+        pitch = signed(f.angle_of(f.length(dx, dy), -(m[NEW_HEIGHT] - m[PREVIOUS_HEIGHT]) & WORD)) >> 1
+        pitch = (pitch + (pitch >> 1)) & WORD
+    m[LAST_PITCH] = m[OFFSET_PITCH]
+    m[OFFSET_PITCH] = pitch
+    m[TRACK_ANGLE] = direction
+
+
+def _follow_slope(m):
+    """The pitch and the roll of the road for the direction the camera looks in: the slope along the road and its bank, turned by the angle
+    between the camera and the road."""
+    cosine, sine = f.cos_sin((m[TARGET_DIRECTION] - m[TRACK_ANGLE]) & WORD)
+    sine = -sine & WORD
+    bank, slope = m[ACROSS_SLOPE], m[ALONG_SLOPE]
+    m[CAMERA_ROLL] = product(bank, cosine) + product(-signed(slope) & WORD, sine)
+    m[CAMERA_PITCH] = product(slope, cosine) + product(bank, sine)
 
 
 def in_car(m):                                                   # ACF2
@@ -121,7 +134,7 @@ def track_camera(m, along, lateral):                             # ADA3
     m[TARGET_ALONG], m[TARGET_LATERAL] = lap_coordinate(along), lateral
     m[LOOK] = 1
     finish(m)
-    m[WHEEL] = (((abs16(m[OFFSET_ROLL] - m[LAST_ROLL]) << 1) & WORD)
+    m[WHEEL] = (((abs16(m[OFFSET_PITCH] - m[LAST_PITCH]) << 1) & WORD)
                 + ((abs16(m[TARGET_DIRECTION] - m[LAST_DIRECTION]) << 2) & WORD)) & WORD
 
 
