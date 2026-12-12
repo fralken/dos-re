@@ -10,6 +10,7 @@ from indy500.core.fixed_math import DWORD, SIGN, WORD, signed
 CENTRE_COLUMN, CENTRE_ROW, RIGHT_COLUMN, BOTTOM_ROW = 0x20, 0x1A, 0x22, 0x1C
 MATRIX = {"depth": (0x993C, 0x9942, 0x9948), "side": (0x993E, 0x9944, 0x994A), "up": (0x9940, 0x9946, 0x994C)}
 CAMERA = (0x9924, 0x9926, 0x9928)
+BELOW, LEFT, ABOVE, RIGHT, BEHIND = 0x10, 0x08, 0x04, 0x02, 0x01     # the bits of an outcode
 
 
 class Record:
@@ -86,97 +87,52 @@ def fraction(dx, cx):
     raise ZeroDivisionError("the original raises the divide error here")
 
 
+def _on_plane(m, new, plane, column=None, row=None):
+    """The outcode of a point cut at a plane of the view: all the bits but the one of that plane (the point is on it); if it is in view, its
+    position on the screen, where the plane gives the column or the row."""
+    new.outcode = outcode_full(new) & ~plane
+    if not new.outcode:
+        screen_position(m, new)
+        new.column = new.column if column is None else column
+        new.row = new.row if row is None else row
+    return new
+
+
 def _right(m, si, di):                                          # 6640: the plane depth = side
-    dx = (si.depth - si.side) & WORD
-    t = fraction(dx, dx + di.side - di.depth)
+    gap = (si.depth - si.side) & WORD                           # how far `si` is inside the plane
+    t = fraction(gap, gap + di.side - di.depth)
     new = Record(0, 0, interpolate(di.up, si.up, t))
     new.side = interpolate(di.depth, si.depth, t)
     new.depth = (new.side + 1) & WORD
-    depth, side, up = signed(new.depth), signed(new.side), signed(new.up)
-    negative, code = signed((-depth) & WORD), 0
-    if not negative < up:
-        code += 0x10
-    if negative > side:
-        code += 8
-    if depth < up:
-        code += 4
-    if new.depth & SIGN:
-        code += 1
-    new.outcode = code
-    if not code:
-        new.column = m[RIGHT_COLUMN]
-        new.row = (m[CENTRE_ROW] - divide(up * signed(m[CENTRE_ROW]), depth)) & WORD
-    return new
+    return _on_plane(m, new, RIGHT, column=m[RIGHT_COLUMN])
 
 
 def _left(m, si, di):                                           # 66D9: the plane depth = -side
-    dx = (si.depth + si.side) & WORD
-    t = fraction(dx, dx - di.side - di.depth)
+    gap = (si.depth + si.side) & WORD
+    t = fraction(gap, gap - di.side - di.depth)
     new = Record(0, 0, interpolate(di.up, si.up, t))
     new.depth = interpolate(di.depth, si.depth, t)
     new.side = (-new.depth) & WORD
-    depth, side, up = signed(new.depth), signed(new.side), signed(new.up)
-    code = 0
-    if not signed((-depth) & WORD) < up:
-        code += 0x10
-    if depth < up:
-        code += 4
-    if depth <= side:
-        code += 2
-    if new.depth & SIGN:
-        code += 1
-    new.outcode = code
-    if not code:
-        new.column = 0
-        new.row = (m[CENTRE_ROW] - divide(up * signed(m[CENTRE_ROW]), depth)) & WORD
-    return new
+    return _on_plane(m, new, LEFT, column=0)
 
 
 def _above(m, si, di):                                          # 6770: the plane depth = up
-    dx = (si.depth - si.up) & WORD
-    t = fraction(dx, dx + di.up - di.depth)
+    gap = (si.depth - si.up) & WORD
+    t = fraction(gap, gap + di.up - di.depth)
     new = Record(0, interpolate(di.side, si.side, t), 0)
     new.depth = interpolate(di.depth, si.depth, t)
     new.up = new.depth
-    depth, side, up = signed(new.depth), signed(new.side), signed(new.up)
-    negative, code = signed((-depth) & WORD), 0
-    if not negative < up:
-        code += 0x10
-    if negative > side:
-        code += 8
-    if depth <= side:
-        code += 2
-    if new.depth & SIGN:
-        code += 1
-    new.outcode = code
-    if not code:
-        new.row = 0
-        new.column = (m[CENTRE_COLUMN] + divide(side * signed(m[CENTRE_COLUMN]), depth)) & WORD
-    return new
+    return _on_plane(m, new, ABOVE, row=0)
 
 
 def _below(m, si, di):                                          # 6807: the plane depth = -up
-    dx = (si.depth + si.up) & WORD
-    t = fraction(dx, dx - di.up - di.depth)
+    gap = (si.depth + si.up) & WORD
+    t = fraction(gap, gap - di.up - di.depth)
     new = Record(0, interpolate(di.side, si.side, t), 0)
     on_plane = interpolate(di.depth, si.depth, t)
     new.up = (-on_plane) & WORD
     new.depth = (on_plane + 1) & WORD
-    depth, side, up = signed(new.depth), signed(new.side), signed(new.up)
-    code = 0
-    if signed((-depth) & WORD) > side:
-        code += 8
-    if depth < up:
-        code += 4
-    if depth <= side:
-        code += 2
-    if new.depth & SIGN:
-        code += 1
-    new.outcode = code
-    if not code:
-        new.row = m[BOTTOM_ROW]
-        new.column = (m[CENTRE_COLUMN] + divide(side * signed(m[CENTRE_COLUMN]), depth)) & WORD
-    return new
+    return _on_plane(m, new, BELOW, row=m[BOTTOM_ROW])
 
 
 def near(m, si, di):                                            # 68A4: the near plane, depth = 0
