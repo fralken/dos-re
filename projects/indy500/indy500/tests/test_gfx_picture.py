@@ -14,7 +14,7 @@ from indy500.core import archive, gamefiles
 from indy500.drivers import gfx as g
 from indy500.tests.gfx import GFX_BASE, Driver
 
-ENTRY, STUB = 0x79, 0x70000
+ENTRY, CEREMONY_ENTRY, STUB = 0x79, 0x7C, 0x70000
 SELECT, READ, CLOSE = 0x139, 0x192, 0x14A
 BUFFER = 0x8000                       # the segment of the picture buffer ([0006]) for the test
 
@@ -59,6 +59,20 @@ def main():
                     where = [i for i in range(0x10000) if driver.ega.planes[plane][i] != rebuilt.planes[plane][i]]
                     sys.exit(f"page {page:X} picture {number} plane {plane} differs at {[hex(i) for i in where[:8]]} ({len(where)} bytes)")
             cases += 1
+        for car in (0, 1, 2):                              # entry 7Ch: the six pictures of the ceremony with the colours of each car
+            driver.write(0x348A, struct.pack("<H", car))
+            rebuilt_ceremony = Driver().ega
+            driver.ega.planes = [bytearray(len(plane)) for plane in driver.ega.planes]
+            for number in range(4, 10):
+                driver.ega.write_mode = 0
+                if not driver.call(CEREMONY_ENTRY, ax=number):
+                    sys.exit(f"ceremony picture {number}: the original did not return")
+                g.draw_picture(rebuilt_ceremony, archive.item(files[2], g.CEREMONY_ITEM + number - 4)[:g.CEREMONY_SIZE], number, offset, car)
+            for plane in range(4):
+                if driver.ega.planes[plane] != rebuilt_ceremony.planes[plane]:
+                    where = [i for i in range(0x10000) if driver.ega.planes[plane][i] != rebuilt_ceremony.planes[plane][i]]
+                    sys.exit(f"page {page:X} ceremony, car {car}, plane {plane} differs at {[hex(i) for i in where[:8]]} ({len(where)} bytes)")
+            cases += 6
     print(f"{cases} pictures identical in the four planes (4 bands on both pages)")
 
 

@@ -126,6 +126,26 @@ class Cockpit:
         self.colour, self.needles_for = None, None           # the band replaced the dashboard: the view of the car loads it and draws the needles again
         self.convert()
 
+    def render_ceremony(self, m, screen):
+        """The victory ceremony (BECD): the screen 0, 1 or 2 is two pictures of INDY.2 (entry 7Ch, numbers 4+2s and 5+2s) in the colours of the car `348A`, the band of the
+        TV view (55h) and the bar of the standings (3B89 with bx = 3Ch sets the view 1, 4E4C draws its title and the pieces)."""
+        gfx.initialise_memory(m)
+        for number in (4 + 2 * screen, 5 + 2 * screen):
+            index = gfx.CEREMONY_ITEM + number - 4
+            if index not in self.items:
+                self.items[index] = archive.item(self.data, index)
+            gfx.draw_picture(self.ega, self.items[index][:gfx.CEREMONY_SIZE], number, 0, m[0x348A])
+        gfx.blit_picture(self.ega, gfx.TV_BAND_OFFSET)
+        self.colour, self.needles_for = None, None           # the dashboard is gone from the page, as after the replay
+        status_bar.clear(self.ega)
+        m[status_bar.VIEW] = 1
+        status_bar.draw(self.ega, m, self.code)
+        bar = setup_bar.Bar(self.ega, m, self.code, self.little_car)
+        bar.draw(1)
+        bar.text.colour(0xF)
+        bar.update(1)
+        self.convert()
+
     def begin_wipe(self, m, stack=None):
         """The end of the tape: the picture on the screen is kept, the next frame is drawn into the hidden page and the line of entry 64h will bring it in."""
         old = [bytes(plane[:0x2000]) for plane in self.ega.planes]

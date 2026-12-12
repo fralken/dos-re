@@ -2,7 +2,7 @@
 
 What the rebuild does not do yet or has not checked: the list to come back to for later improvements. (Index of the notes: [notes.md](notes.md).)
 
-Not done yet, planned to complete the work: the image of the victory ceremony.
+Not done yet, planned to complete the work: nothing of the planned list; see the points below.
 
 Menus (connected to the game program on 2026-12-11; details in `menu.md`)
 - The copy-protection question is **not rebuilt on purpose** (user's decision): the credits go straight to the main menu.
@@ -45,3 +45,5 @@ single investigations; move the ones that are needed again to `indy500/live/`. T
 Layout: the project lives in `projects/indy500/` (package, notes, scripts, its own `CLAUDE.md`); `work/`, `games/` and `tools/` are shared at the root of the repository. The generic pieces that a second
 project could reuse (the emulators of the EGA and the OPL2, `core/memory.py`, the reader of the executable in `core/fixed_math.py`, `live/link.py` and `live/sampler.py`, the loading of the original
 code in Unicorn in `tests/machine.py`) stay in the package until a second project needs them; then they go to a shared package.
+
+- The victory ceremony is shown when the player who won leaves the race with Escape: what takes the original there by itself after the finish (a timer, a key) was not read. The ceremony music is assumed to be the title tune.

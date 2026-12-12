@@ -46,6 +46,8 @@ from indy500.frontends.topview.help import FOOTER
 from indy500.frontends.topview.view import TopView
 from indy500.replay import play as replay_play
 
+CEREMONY_FLAG = 0x986F               # bit 2: the player won (3667); the ceremony sets it to 3 (BF41)
+
 
 ZOOM = 3                                    # the size of the cockpit view: the 320x200 screen times this (--zoom N)
 
@@ -64,6 +66,7 @@ class GameView(TopView):
         self.menus = MenuScreen() if menus else None        # the credits and the menus; Esc while driving comes back to them
         self.in_menu = menus
         self.demo = None                                      # the demo of the opening, made when the credits are over
+        self.ceremony = None                                  # the screen (0 to 2) of the victory ceremony that is shown
         if menus and self.audio.available and not no_sound:
             del car.driver.writes[:]                         # the car keeps quiet until its first session: the credits have the music
             self.menus.start_music()
@@ -77,6 +80,9 @@ class GameView(TopView):
 
     def extra_key(self, name):
         """V the view from the cockpit, I the replay, and while the replay runs its own keys."""
+        if self.ceremony is not None:
+            self.ceremony_key()
+            return True
         if self.in_menu:
             self.menu_key(name)
             return True
@@ -88,6 +94,8 @@ class GameView(TopView):
             self.in_menu = True
             self.menus.enable_driving()
             self.menus.open_main(0)
+            if self.car.m.data[CEREMONY_FLAG] & 4:                # the player won the race: the ceremony comes before the menu (B22F, BECD)
+                self.start_ceremony()
             self.draw()
             return True
         if name == "i":
@@ -102,7 +110,32 @@ class GameView(TopView):
         return False
 
     def paused(self):
-        return self.tape is not None or self.in_menu
+        return self.tape is not None or self.in_menu or self.ceremony is not None
+
+    def start_ceremony(self):
+        """BECD: the title music, then three screens of pictures with the bar of the standings, each until a key."""
+        self.ceremony = 0
+        self.menus.start_music()
+        self.audio.source = self.menus
+        self.canvas.itemconfigure("world", state="hidden")
+        self.canvas.delete("cockpit", "car", "panel", "menu")
+
+    def ceremony_key(self):
+        """BF52: a key shows the next screen; after the third the flag is set to 3 (BF41), the music stops (C4CD) and the main menu comes with Instant Replay selected (B239)."""
+        self.ceremony += 1
+        if self.ceremony < 3:
+            return self.draw()
+        self.ceremony = None
+        self.car.m.data[CEREMONY_FLAG] = 3
+        self.menus.stop_music()
+        self.menus.open_main(1)
+        self.draw()
+
+    def draw_ceremony(self):
+        if self.cockpit is None:
+            self.cockpit = Cockpit()
+        self.cockpit.render_ceremony(self.car.m, self.ceremony)
+        self.show_cockpit()
 
     def menu_key(self, name):
         """A key in the menus: what the screen asks the program to do (start a session, choose the car, leave)."""
@@ -210,6 +243,8 @@ class GameView(TopView):
         self.show_cockpit()
 
     def idle(self):
+        if self.ceremony is not None:
+            return self.show_palette()
         if self.in_menu and self.menus.stage == "demo" and self.demo is not None:
             self.advance_timer()
             return self.show_palette()                      # only the colours moved
@@ -220,6 +255,8 @@ class GameView(TopView):
             self.show_palette()                          # only the colours moved
 
     def draw(self):
+        if self.ceremony is not None:
+            return self.draw_ceremony()
         if self.in_menu:
             return self.draw_menu()
         if self.tape is not None:
