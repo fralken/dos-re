@@ -82,28 +82,37 @@ def fill_ring(m, pointer, value):
         m[(pointer + 2 * k) & WORD] = value
 
 
-def update_slot(m, slot, pan, factor, metric):
-    """A270-A2B5 (and A3E2-A434): the slot's ring of the last 8 factors, the step of its pitch and its volume."""
-    ring, index = m[(RING + slot) & WORD], m[(INDEX + slot) & WORD]
+def _start_ring(m, ring, sum_at, pan_at, pan, factor):
+    """A car new to a sound: its ring of the last eight speed factors is filled with the factor, and the pan and the sum start from it."""
+    fill_ring(m, ring, factor)
+    total = (factor << 3) & WORD
+    m[pan_at] = middle(pan * total)
+    m[sum_at] = total
+
+
+def _pitch_step(m, ring, index_at, sum_at, pan_at, pan, factor):
+    """The ring of the last eight speed factors takes the new one in place of the oldest; return the step of the pitch: a quarter of the way from the
+    pitch now to the pan times the sum (half of it for a car on the other side)."""
+    index = m[index_at]
     address = (ring + index) & WORD
-    old = m[address]
-    m[(SUM + slot) & WORD] = m[(SUM + slot) & WORD] - old + factor
+    m[sum_at] = m[sum_at] - m[address] + factor
     m[address] = factor
-    m[(INDEX + slot) & WORD] = (index + 2) & 0xE
-    value = middle(pan * m[(SUM + slot) & WORD])
+    m[index_at] = (index + 2) & 0xE
+    value = middle(pan * m[sum_at])
     if m[CAR_SIDE] & 1:
         value >>= 1
-    value = sar((value - m[(PAN + slot) & WORD]) & WORD, 2)
-    m[(STEP + slot) & WORD] = value
+    return sar((value - m[pan_at]) & WORD, 2)
+
+
+def update_slot(m, slot, pan, factor, metric):
+    """A270-A2B5 (and A3E2-A434): the step of the pitch of the car in a slot, and its volume."""
+    m[(STEP + slot) & WORD] = _pitch_step(m, m[(RING + slot) & WORD], (INDEX + slot) & WORD, (SUM + slot) & WORD, (PAN + slot) & WORD, pan, factor)
     m.data[(VOLUME + slot) & WORD] = volume_of(metric)
 
 
 def new_car(m, slot, pan, factor):
-    """A243-A26B: a car the slot did not have: its ring is filled with the factor, and the pan and the sum start from it."""
-    fill_ring(m, m[(RING + slot) & WORD], factor)
-    total = (factor << 3) & WORD
-    m[(PAN + slot) & WORD] = middle(pan * total)
-    m[(SUM + slot) & WORD] = total
+    """A243-A26B: a car the slot did not have."""
+    _start_ring(m, m[(RING + slot) & WORD], (SUM + slot) & WORD, (PAN + slot) & WORD, pan, factor)
 
 
 def reset(m):
@@ -116,33 +125,29 @@ def reset(m):
         m.data[address] = 0
 
 
+def _following(m, entry, step, first):
+    """The entry after this one in the list (step 0 forward, 2 backward), passing over the reference one; None when the list comes back to `first`."""
+    while True:
+        entry = m[(entry + step) & WORD]
+        if entry == first:
+            return None
+        if entry != m[REFERENCE]:
+            return entry
+
+
 def next_candidate(m, buffer, entry, step, frame):
     """A14F-A189 and A2D2-A307: from the entry `step` (0: the list forward, 2: backward) on, the first entry that is not the reference one and
     whose place on the tape is not the one it has now (a car that does not move gives no sound); None when the list comes round."""
     first = m[NEAREST]
-    if step == 0 and entry != m[REFERENCE]:
-        pass
-    else:
-        entry = m[(entry + step) & WORD]
-        while True:
-            if entry == first:
-                return None
-            if entry == m[REFERENCE]:
-                entry = m[(entry + step) & WORD]
-                continue
-            break
-    while True:
+    if step != 0 or entry == m[REFERENCE]:
+        entry = _following(m, entry, step, first)
+    while entry is not None:
         car_flag(m, entry)
         index = (m[(entry + ENTRY_OFFSET) & WORD] + frame) & WORD
         if m[(entry + ENTRY_PLACE) & WORD] != buffer[index]:
             return entry, index
-        entry = m[(entry + step) & WORD]
-        while True:
-            if entry == first:
-                return None
-            if entry != m[REFERENCE]:
-                break
-            entry = m[(entry + step) & WORD]
+        entry = _following(m, entry, step, first)
+    return None
 
 
 def update(m, buffer):
@@ -150,7 +155,7 @@ def update(m, buffer):
     if m.data[TAPE_END]:
         return reset(m)
     view = m.data[VIEW]
-    base = (m.data[WHEEL_BYTE] - 256 if m.data[WHEEL_BYTE] > 127 else m.data[WHEEL_BYTE]) & WORD
+    base = signed(m.data[WHEEL_BYTE], 8) & WORD
     m[SPEED_BASE] = base if view in (0, 1, 4) else 0
     m.data[(m[SLOT] + VOLUME) & WORD] = 0
     frame = m[FRAME]
@@ -204,20 +209,8 @@ def update(m, buffer):
         m[MOVE_ALONG], m[MOVE_SIDE], m[LATERAL], m[METRIC] = moved, side_move, sar(lateral, 4), metric
         if not m[LEADER_FLAG] & 1:
             m[LEADER_FLAG] = WORD
-            fill_ring(m, LEADER_RING, factor)
-            total = (factor << 3) & WORD
-            m[LEADER_PAN] = middle(pan * total)
-            m[LEADER_SUM] = total
-        position = m[LEADER_INDEX]
-        address = (position + LEADER_RING) & WORD
-        old = m[address]
-        m[LEADER_SUM] = m[LEADER_SUM] - old + factor
-        m[address] = factor
-        m[LEADER_INDEX] = (position + 2) & 0xE
-        value = middle(pan * m[LEADER_SUM])
-        if m[CAR_SIDE] & 1:
-            value >>= 1
-        m[LEADER_STEP] = sar((value - m[LEADER_PAN]) & WORD, 2)
+            _start_ring(m, LEADER_RING, LEADER_SUM, LEADER_PAN, pan, factor)
+        m[LEADER_STEP] = _pitch_step(m, LEADER_RING, LEADER_INDEX, LEADER_SUM, LEADER_PAN, pan, factor)
         m.data[LEADER_VOLUME] = volume_of(metric)
         lap = (-(m[PLACE] - 6930)) & WORD
         if lap & SIGN:
@@ -227,8 +220,8 @@ def update(m, buffer):
         if not off_track(lap, across) and (abs16(m[MOVE_SIDE]) + m[SPEED]) & WORD > 2:
             heading = angle_of(m[MOVE_ALONG], m[MOVE_SIDE])
             turn = abs16((heading - m[(entry + TAPE_HEADING) & WORD]) & WORD)
-            if turn >= 0x4000:
-                turn = (-turn + SIGN) & WORD
+            if turn >= 0x4000:                       # the angle to the line of the car, whichever way it points
+                turn = (SIGN - turn) & WORD
             if turn >= 400:
                 turn -= 400
                 m.data[FAR_CAR] = 127
