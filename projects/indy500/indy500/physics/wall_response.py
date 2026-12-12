@@ -6,7 +6,7 @@ a 64 KB data image. Names are interpretations (see docs/README.md).
 """
 from indy500.core.car_state import (DAMAGE_ENABLED, DAMAGE_FLAGS, HEADING, IMPACT, MOVE_X, MOVE_Y, OPTIONS, SHAKE_A, SHAKE_B, SPEED, STEERING, VELOCITY_ANGLE,
                                     VELOCITY_X, VELOCITY_Y, X, X_FRACTION, Y, Y_FRACTION, YAW_RATE)
-from indy500.core.fixed_math import SIGN, WORD, angle_of, length, polar, signed
+from indy500.core.fixed_math import SIGN, WORD, abs16, angle_of, length, polar, signed
 
 DEPTH, ALONG_SHIFT, WALL_NORMAL = 0x95D8, 0x95DA, 0x95DC
 HEADING_ERROR, TURN_AWAY = 0x95DE, 0x95E0
@@ -15,8 +15,8 @@ LIGHT_TABLE, HEAVY_TABLE = 0x152E, 0x1536   # eight bytes each, one per directio
 LIGHT_IMPACT, HEAVY_IMPACT = 250, 600
 
 
-def absolute(value, sign_of):
-    """The original's cwd / xor / sub idiom: negate value if sign_of is negative."""
+def with_sign_of(value, sign_of):
+    """The original's cwd / xor / sub idiom: the value, negated if sign_of is negative."""
     return (-value if sign_of & SIGN else value) & WORD
 
 
@@ -29,8 +29,8 @@ def respond_to_wall(m):
 
     # 1. The shift along the wall is never larger than the depth.
     shift = m[ALONG_SHIFT]
-    if absolute(shift, shift) >= depth:
-        m[ALONG_SHIFT] = absolute(depth, shift)
+    if abs16(shift) >= depth:
+        m[ALONG_SHIFT] = with_sign_of(depth, shift)
 
     # 2. Push vector: depth along the normal plus half the shift along the wall.
     x, y = polar(depth, normal)
@@ -39,7 +39,7 @@ def respond_to_wall(m):
     m[PUSH_Y] = push_y = (-y - wall_y) & WORD
 
     # 3. Impact strength; the largest value of the frame is kept.
-    impact = (absolute(push_x, push_x) + absolute(push_y, push_y)) << 4 & WORD
+    impact = (abs16(push_x) + abs16(push_y)) << 4 & WORD
     if impact >= m[IMPACT]:
         m[IMPACT] = impact
 
@@ -52,7 +52,7 @@ def respond_to_wall(m):
     gain = (cosine + 512) & WORD
     depth_gain = (256 - (cosine << 1)) & WORD
     for factor, value in ((gain, m[ALONG_SHIFT]),
-                          (depth_gain, absolute(m[DEPTH], m[TURN_AWAY]))):
+                          (depth_gain, with_sign_of(m[DEPTH], m[TURN_AWAY]))):
         turn = signed(signed(factor) * signed(value)) >> 3    # low word of the product
         m.add(YAW_RATE, turn)
         m.add(HEADING, turn)
@@ -67,9 +67,8 @@ def respond_to_wall(m):
         m.data[fraction] = 0
     m[VELOCITY_ANGLE] = angle_of(m[VELOCITY_X], m[VELOCITY_Y])
     m[SPEED] = length(m[VELOCITY_X], m[VELOCITY_Y])
-    for target, source in ((SHAKE_A, HEADING_ERROR), (SHAKE_B, WALL_NORMAL)):
-        low = m[source] & 0xFF
-        m.add(target, (low - 0x100 if low & 0x80 else low) << 2)
+    for target, source in ((SHAKE_A, HEADING_ERROR), (SHAKE_B, WALL_NORMAL)):     # the low bytes of the angles shake the view
+        m.add(target, signed(m[source], 8) << 2)
 
     # 6. Damage, only when the option bit is set and the impact is strong enough.
     events = []
