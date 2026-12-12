@@ -1,6 +1,6 @@
 """The full game: the car on the track seen from above, from the cockpit (the 3D scene of the game) and in the Instant Replay.
 
-Usage: python3 -m indy500.frontends.game [SETTINGS_FILE] [--no-sound] [--no-menu] [--zoom=N]      (DEFSET.1 to 3 or SETTING.1 to 3)
+Usage: python3 -m indy500.frontends.game [SETTINGS_FILE] [--no-sound] [--no-menu] [--won] [--zoom=N]      (DEFSET.1 to 3 or SETTING.1 to 3)
 
 Only the rebuilt logic runs: no emulator and no original code. The tables are read from the
 user's own copy of the unpacked executable, and the setup of the car from a settings file of
@@ -12,7 +12,7 @@ Keys:  H shows the list of all the keys over the window. Arrows or A/D steer, Up
        rest), C hold speed, T practice from the pit, Q qualifying, R start the session
        again, P practice standing on the main straight, G damage on/off, PageUp/PageDown
        zoom, V the view from the cockpit (the scene of the game, 320x200), K the car (red, blue or
-       yellow: its dashboard and its engine), Esc the menus (the credits and the main menu, as in the game; --no-menu starts driving at once).
+       yellow: its dashboard and its engine), Esc the menus (the credits and the main menu, as in the game; --no-menu starts driving at once; --won pretends that the player has won, two seconds into every session, to see the ceremony: Esc).
 Sessions: as in the game. E starts a race with the 32 other cars; L chooses its length: 10,
        30 (yellow flags), 60 or 200 laps (yellow flags and damage). Practice starts in the
        pit box with cold tyres and no damage; qualifying starts moving before the line, with
@@ -34,7 +34,7 @@ from indy500.core.memory import Memory
 from indy500.engine.demo import Demo
 from indy500.replay import demo as replay_demo
 from indy500.replay import file as replay_file
-from indy500.engine.game import TAPE_SEGMENT, starting_state
+from indy500.engine.game import STEPS_PER_SECOND, TAPE_SEGMENT, starting_state
 from indy500.frontends.game.cockpit import Cockpit
 from indy500.frontends.game.menu_screen import MenuScreen
 from indy500.menus import screens
@@ -66,6 +66,7 @@ class GameView(TopView):
         self.menus = MenuScreen() if menus else None        # the credits and the menus; Esc while driving comes back to them
         self.in_menu = menus
         self.demo = None                                      # the demo of the opening, made when the credits are over
+        self.pretend_win = False                              # --won
         self.menus_music = False                              # the title music is playing (the winner's, until the ceremony ends)
         self.ceremony = None                                  # the screen (0 to 2) of the victory ceremony that is shown
         if menus and self.audio.available and not no_sound:
@@ -263,6 +264,9 @@ class GameView(TopView):
             self.menus_music = True
 
     def draw(self):
+        if self.pretend_win and self.car.steps == 2 * STEPS_PER_SECOND and not self.in_menu and self.car.m[s.SESSION] == s.RACE:
+            self.car.m.data[CEREMONY_FLAG] |= 4                    # the test shortcut: the winner's flag and effect as at a win (3667)
+            self.car.won = True
         if self.car.won:
             self.car.won = False
             self.start_winner_music()
@@ -410,11 +414,12 @@ class GameView(TopView):
 
 
 def main():
-    arguments = [a for a in sys.argv[1:] if a not in ("--no-sound", "--no-menu") and not a.startswith("--zoom")]
+    arguments = [a for a in sys.argv[1:] if a not in ("--no-sound", "--no-menu", "--won") and not a.startswith("--zoom")]
     if len(arguments) > 1:
         sys.exit(__doc__)
     view = GameView(Car(starting_state(arguments[0] if arguments else "DEFSET.1")), no_sound="--no-sound" in sys.argv,
                     menus="--no-menu" not in sys.argv)
+    view.pretend_win = "--won" in sys.argv
     for argument in sys.argv:
         if argument.startswith("--zoom="):
             view.zoom = max(1, min(int(argument[7:]), 4))
