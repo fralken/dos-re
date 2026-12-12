@@ -45,7 +45,7 @@ STYLE_SKY, STYLE_GREY, STYLE_OTHER = 0x236, 0x234, 0x232    # off-screen part of
 PATTERN = 0x223                                  # the dither of the row: 55h or AAh
 
 
-STYLE_BASE = 0x230
+STYLE_BASE = 0x230                               # the shift of the crowd textures (timer.TEXTURE_SHIFT), moved by the timer; the bases of the styles follow it
 
 
 class Style:

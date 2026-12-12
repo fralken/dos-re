@@ -14,12 +14,10 @@ from indy500.field.cars import COLOURS, LAP_GAP, NUMBER, TIME_GAP
 from indy500.field.special import REASON
 
 # variables of the data segment used here (the names that start with VAR_ are variables whose role is not studied)
-VAR_17DC = 0x17DC
-VAR_1892 = 0x1892
-COMPOUND = 0x9648
-VAR_966C = 0x966C
-VAR_9690 = 0x9690
-VAR_96B4 = 0x96B4
+REASON_TEXTS = 0x17DC                   # the texts of the reasons of a retirement, by the reason byte
+LINE_STARTS = 0x1892                    # the text that starts each of the three lines of the standings in the race
+COMPOUNDS = (0x9648, 0x966C, 0x9690, 0x96B4)        # the compound in the records of the four wheels (24h bytes apart)
+PRESSURES = (0x9662, 0x9686, 0x96AA, 0x96CE)        # the pressure in the same records
 
 SESSION, IN_BOX = 0x9560, 0x9855
 QUALIFYING_SPEED = 0x3E                     # in a car record (race/laps.py)
@@ -73,11 +71,11 @@ class Bar:
 
     def tyres_from_front(self, side):
         m = self.m
-        panel.front_tyres(self.ega, side, m[VAR_9690], m[VAR_96B4], 0xB, 0xB, self.page)
+        panel.front_tyres(self.ega, side, m[COMPOUNDS[2]], m[COMPOUNDS[3]], 0xB, 0xB, self.page)
 
     def tyres_from_behind(self, side):
         m = self.m
-        panel.rear_tyres(self.ega, side, m[COMPOUND], m[VAR_966C], 0xC, 0xC, self.page)
+        panel.rear_tyres(self.ega, side, m[COMPOUNDS[0]], m[COMPOUNDS[1]], 0xC, 0xC, self.page)
 
     def lit(self, value, side, bit):
         """584F: the pressure of a tyre (blank, as zero, while its light is on)."""
@@ -117,10 +115,10 @@ class Bar:
         if m[SESSION] != 2:
             text.number(0x1E, row, QUALIFYING_MASK, m[car + QUALIFYING_SPEED])
             return
-        text.run(m[VAR_1892 + 2 * row])
+        text.run(m[LINE_STARTS + 2 * row])
         status = data[car + REASON]                # why the car retired, if it did
         if status:
-            text.run(m[VAR_17DC + status])
+            text.run(m[REASON_TEXTS + status])
         elif place == 1:
             average(text, m, 0x1D, row, car)
         else:
@@ -158,8 +156,8 @@ class Bar:
             self.dim()
             text.run(0x1BF1)
             panel.compounds_key(ega, page)
-            title, side, behind, word = {8: (0x1C29, 0, False, 0x9690), 5: (0x1C57, 1, False, 0x96B4),
-                                         7: (0x1C85, 1, True, 0x9648), 6: (0x1CB3, 0, True, 0x966C)}[view]
+            title, side, behind, word = {8: (0x1C29, 0, False, COMPOUNDS[2]), 5: (0x1C57, 1, False, COMPOUNDS[3]),
+                                         7: (0x1C85, 1, True, COMPOUNDS[0]), 6: (0x1CB3, 0, True, COMPOUNDS[1])}[view]
             text.run(title)
             (self.tyres_from_behind if behind else self.tyres_from_front)(side)
             compound = m[word]
@@ -177,12 +175,12 @@ class Bar:
             shift >>= 1
             left = 0xC + shift + carry if value < 0 else 0xC - shift - carry
             right = 0xC - shift if value < 0 else 0xC + shift
-            panel.rear_tyres(ega, 0, m[COMPOUND], m[VAR_966C], left, right, page)
+            panel.rear_tyres(ega, 0, m[COMPOUNDS[0]], m[COMPOUNDS[1]], left, right, page)
         elif view in (10, 11, 12, 13):                        # 578E: pressures
             self.dim()
             text.run(0x1D6A)
-            title, side, behind, pressure, bit = {13: (0x1DAB, 0, False, 0x96AA, 4), 10: (0x1DDC, 1, False, 0x96CE, 8),
-                                                  12: (0x1E0A, 1, True, 0x9662, 1), 11: (0x1E3B, 0, True, 0x9686, 2)}[view]
+            title, side, behind, pressure, bit = {13: (0x1DAB, 0, False, PRESSURES[2], 4), 10: (0x1DDC, 1, False, PRESSURES[3], 8),
+                                                  12: (0x1E0A, 1, True, PRESSURES[0], 1), 11: (0x1E3B, 0, True, PRESSURES[1], 2)}[view]
             text.run(title)
             (self.tyres_from_behind if behind else self.tyres_from_front)(side)
             self.lit(m[pressure], side, bit)

@@ -11,11 +11,10 @@ from indy500.core.fixed_math import WORD
 from indy500.field.cars import FLAGS, LAP_GAP, LAPS_LEFT, LINE_CLOCK, LINE_TIME
 
 # variables of the data segment used here (the names that start with VAR_ are variables whose role is not studied)
-VAR_15DE = 0x15DE
-VAR_18A5 = 0x18A5
-VAR_18AD = 0x18AD
-VAR_18EA = 0x18EA
-VAR_18EC = 0x18EC
+FLAG_SHOWN = 0x15DE                   # byte: the state of the flags last shown
+FLASH_PHASES, FLASH_FRAMES = 0x18EA, 0x18EC   # the flashing of the flag: phases left (9), frames left in the phase (5)
+GAP_LAPS_TEXT, GAP_TIME_TEXT = 0x18A4, 0x18AD    # the texts of the gap in laps and in time; the sign is at 18A5h and at 18ADh
+GAP_LAPS_SIGN, GAP_TIME_SIGN = 0x18A5, 0x18AD
 FLAG_STATE = 0x985A
 GAP_AHEAD = 0x9A48
 GAP_BEHIND = 0x9A4A
@@ -126,24 +125,24 @@ def gap(text, m):
             mask = 0x17AE if count > 0x63 else 0x17AA if count > 9 else 0x17A6
             text.number(0x13, 2, mask, count)
             minutes_text(m, m[GAP_BEHIND], 0x18A6)
-            m.data[VAR_18A5] = 0x2B
-            text.run(0x18A4)
-            m.data[VAR_18A5] = 0x2D
+            m.data[GAP_LAPS_SIGN] = ord("+")                    # behind: shown with a plus, then the minus again
+            text.run(GAP_LAPS_TEXT)
+            m.data[GAP_LAPS_SIGN] = ord("-")
         else:
             minutes_text(m, m[GAP_BEHIND], 0x18AE)
-            m.data[VAR_18AD] = 0x2B
-            text.run(0x18AD)
-            m.data[VAR_18AD] = 0x2D
+            m.data[GAP_TIME_SIGN] = ord("+")
+            text.run(GAP_TIME_TEXT)
+            m.data[GAP_TIME_SIGN] = ord("-")
         return
     ahead = m.data[GAP_AHEAD_LAPS]
     if ahead:
         mask = 0x17AE if ahead > 0x63 else 0x17A2 if ahead > 9 else 0x179E
         text.number(0x13, 2, mask, ahead)
         minutes_text(m, m[GAP_AHEAD], 0x18A6)
-        text.run(0x18A4)
+        text.run(GAP_LAPS_TEXT)
     else:
         minutes_text(m, m[GAP_AHEAD], 0x18AE)
-        text.run(0x18AD)
+        text.run(GAP_TIME_TEXT)
 
 
 def lead(text, m):
@@ -193,7 +192,7 @@ def race(text, m):
 
 
 BLANK_FLAG = 0x21E3                      # the list that blanks the three cells of the flag
-FLAG_COUNTERS = (0x15DE, 0x18EA, 0x18EC)
+FLAG_COUNTERS = (FLAG_SHOWN, FLASH_PHASES, FLASH_FRAMES)
 
 
 def flag_state(m, shown):
@@ -201,22 +200,22 @@ def flag_state(m, shown):
     'blank' for the dark phase of the flashing that bit 4 starts (nine phases of five frames); `shown` if nothing changes."""
     state = m.data[FLAG_STATE]
     m.data[FLAG_STATE] &= 0xEF
-    if m[VAR_18EA] == 0 and state == m.data[VAR_15DE]:
+    if m[FLASH_PHASES] == 0 and state == m.data[FLAG_SHOWN]:
         return shown
-    m.data[VAR_15DE] = state
+    m.data[FLAG_SHOWN] = state
     if state & 0x10:
-        m[VAR_18EC], m[VAR_18EA] = 5, 9
+        m[FLASH_FRAMES], m[FLASH_PHASES] = 5, 9
     if state & 2:
         picture = 5 if state & 8 else 4 if state & 4 else 1
     else:
         picture = 3 if state & 8 else 2 if state & 4 else 0
-    if m[VAR_18EA] != 0:
-        m[VAR_18EC] = m[VAR_18EC] - 1
-        if m[VAR_18EC] != 0:
+    if m[FLASH_PHASES] != 0:
+        m[FLASH_FRAMES] = m[FLASH_FRAMES] - 1
+        if m[FLASH_FRAMES] != 0:
             return shown
-        m[VAR_18EA] = m[VAR_18EA] - 1
-        m[VAR_18EC] = 5
-        if m[VAR_18EA] & 1:
+        m[FLASH_PHASES] = m[FLASH_PHASES] - 1
+        m[FLASH_FRAMES] = 5
+        if m[FLASH_PHASES] & 1:
             return "blank"
     return picture
 

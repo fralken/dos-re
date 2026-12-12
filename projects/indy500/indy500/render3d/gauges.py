@@ -23,7 +23,7 @@ RPM = 0x977A
 MIXTURE = 0x977C
 GEAR = 0x978A
 TEMPERATURE = 0x978C
-VAR_9794 = 0x9794
+FUEL_LEFT = 0x9794
 WARNING = 0x97B4
 FRONT_BAR = 0x9805
 REAR_BAR = 0x9811
@@ -71,14 +71,14 @@ def update(m):
     """C693: the values of the gauges from the car."""
     entry = lambda index: RECORD + SECTION_BYTES * index + NEW
     m[entry(4)] = m[GEAR] + 1
-    m[entry(5)] = ((m[VAR_9794] + 0x10) & WORD) >> 5
+    m[entry(5)] = ((m[FUEL_LEFT] + 0x10) & WORD) >> 5
     m[entry(0)] = m[RPM] << 1
     m[entry(2)] = (m[TEMPERATURE] >> 5) - 0x1CB
     m[entry(3)] = (m[MIXTURE] * 0x35) >> 16
     speed = m[REAR_AVERAGE]
     m[entry(1)] = 0 if speed & SIGN else (speed * 0x369) >> 16
     blink = 0
-    if m[VAR_9794] <= 0xA0:
+    if m[FUEL_LEFT] <= 0xA0:
         counter = (m.data[BLINKS] - 1) & 0xFF or 8
         m.data[BLINKS] = counter
         blink = 0 if counter > 4 else 1
