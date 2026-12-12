@@ -4,7 +4,7 @@
 Once a car has finished, or has to go into the pits, it leaves the lanes and follows the road
 to the pit lane (8C8F), queueing behind the cars ahead of it (8C35 and the queue of 8F0A).
 After a failure the car retires (8F3A). The behaviour of the player's record is 8918.
-Names are interpretations (see docs/notes.md).
+Names are interpretations (see docs/README.md).
 
 Left out: the crash behaviour 9614 and its start 9C68.
 """

@@ -7,7 +7,7 @@ Goal: understand and rebuild the **game logic** (physics, opponents, race rules,
 data formats). Recovering the original source or matching bytes is not a goal.
 Personal study only: never publish code or data from the game.
 
-- Facts and findings: `docs/notes.md` (the index; the topics are in the files next to it, `open-points.md` lists what is not done or not checked).
+- Facts and findings: `docs/README.md` (the index; the topics are in the files next to it, `open-points.md` lists what is not done or not checked).
 - Original files in `games/` are read-only. Work in `work/indy500/` of the repository root (shared `work/`, ignored by Git).
 - Never commit game files, memory dumps, listings or generated overrides.
 - Mostly assembly: do not assume C calling conventions; check registers and flags.
@@ -24,13 +24,15 @@ Personal study only: never publish code or data from the game.
 - `indy500/track/`: the geometry of the oval (`track`, `plane`, `track_limits`). `indy500/physics/`: the player's car (`physics` one step, `air`, `controls`, `engine`, `motion`,
   `suspension`, `tyre_forces`, `tyres`, `wheel_slip`, `wall_response`, `barriers`). `indy500/field/`: the other cars (`cars`, `behaviour`, `special`, `crash`, `field`, `start`, `player`: what a contact with a car does to the player's).
   `indy500/race/`: the session (`settings`, `laps`, `session`, `car_choice`). `indy500/gameplay/`: the rules of the race (`rules`: the race director), `world` (the player's step), `effects` (sparks, debris and crashes), `recording` (the tape of the replay).
-  `indy500/engine/`: the game without a screen or a sound: `game.py` (`Game`: the state of a session and `step`, the order of the original's loop) and `boot.py` (the state before the first session).
+  `indy500/engine/`: the game without a screen or a sound: `game.py` (`Game`: the state of a session and `step`, the order of the original's loop) `boot.py` (the state before the first session) and `demo.py` (the demo of the opening: a race simulated while it is shown).
+  `indy500/menus/`: the menu engine (`menu.py`), the credits script (`opening.py`) and the descriptions of the menus and their messages (`screens.py`); they draw through the graphics driver, and
+  the program in `frontends/game/menu_screen.py` drives them.
   `core/car_state.py` holds the addresses of the variables of the player's car that every part uses; `track/tables.py` the tables of the track.
 - Dependencies between the packages go one way (core, hardware, drivers; track, physics, race, field, gameplay; engine; render3d; replay; then `frontends/`); `scripts/check_layers.py` checks it
   (and `scripts/test_indy500.sh` runs it first). `scripts/test_indy500.sh [--quick]` runs all the comparison tests.
 - `indy500/render3d/`: the 3D scene: `scene` (display lists and their object processors), `clip` and `edges` (the cutting of lines and polygons as the original does it), `camera`,
   `car_sprites`, `views` (cockpit, high camera, sky), `common`, and the instruments of the cockpit (`gauges`, `status_bar`). `indy500/replay/`: the Instant Replay: `camera`, `cars`, `play`,
-  `screen`, `draw`. Nothing in these packages needs Unicorn or a window.
+  `screen`, `draw`, `demo` (the demo as a replay), `file` (the instant replay file). Nothing in these packages needs Unicorn or a window.
 - The packages above are the rebuilt game logic (the old `sim/` is gone); they import nothing from `live`, `tests` or `frontends`.
 - `indy500/live/`: comparisons with the original running in Spice86 (MCP port 8081). They run
   with the system `python3` (no Unicorn): `python3 -m indy500.live.live_laps LOG.jsonl`.
@@ -45,8 +47,8 @@ Personal study only: never publish code or data from the game.
 - `indy500/frontends/`: the programs, built on the packages above (they depend on them, never the other way round):
   - `topview/`: the stylised view from above (`python3 -m indy500.frontends.topview [SETTINGS_FILE] [--no-sound]`): physics, gameplay and the sound, without the 3D scene and the replay
     (`car.py` the `Car`: a `Game` with the panel and the messages, `setup.py` the settings panel and its keys, `help.py` the list of the keys (key H in the programs), `view.py` the window; `check_layers.py` forbids `render3d` and `replay` here).
-  - `game/`: the full game (`python3 -m indy500.frontends.game [SETTINGS_FILE] [--no-sound] [--zoom=N]`): the view from above plus the view from the cockpit (key V, `cockpit.py`: the 3D scene
-    with the dashboard, the needles and the status bar) and the Instant Replay (key I: six views, the TV band, the rolling line at the end of the tape, the sound), and the credits and the menus first (`menu_screen.py`, on the engine of `menus/`; `--no-menu` skips them).
+  - `game/`: the full game (`python3 -m indy500.frontends.game [SETTINGS_FILE] [--no-sound] [--no-menu] [--won] [--zoom]`): the view from above plus the view from the cockpit (key V, `cockpit.py`: the 3D scene
+    with the dashboard, the needles and the status bar) and the Instant Replay (key I: six views, the TV band, the rolling line at the end of the tape, the sound), and the credits and the menus first (`menu_screen.py`, on the engine of `menus/`; `--no-menu` skips them and starts in the view from above; `--zoom` enlarges the graphic screen to the window; `--won` shows the victory ceremony without winning).
   - `platform/`: what depends on the computer: `audio.py` (real-time sound: the rebuilt AdLib driver feeding the software chip, piped to aplay or pw-play; M mutes), `music.py`
     (`python3 -m indy500.frontends.platform.music [SECONDS]` plays the music; needs numpy and aplay or pw-play), `viewer.py` (browses the pictures of the archives:
     `python3 -m indy500.frontends.platform.viewer`; `--shapes` and `--planar` write the car drawings and the planar pictures: crowd, dashboards, TV band).

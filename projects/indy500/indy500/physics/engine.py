@@ -3,7 +3,7 @@
 Computes the engine speed and gear from the rear wheel speed, the drive force given to the
 two rear wheels and, once every 15 steps, fuel use, car mass, engine temperature and
 engine damage. It works on game variables in the data segment, so it is rebuilt as a
-function on a 64 KB data image. Names are interpretations (see docs/notes.md).
+function on a 64 KB data image. Names are interpretations (see docs/README.md).
 """
 from indy500.core.fixed_math import signed
 from indy500.physics.motion import MASS

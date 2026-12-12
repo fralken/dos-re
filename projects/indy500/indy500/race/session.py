@@ -4,7 +4,7 @@ The position comes from the player's car record: practice, qualifying and race d
 where it lies, in the speed the car already has, in the temperature of the new tyres and in
 whether collisions do damage. Left out: finding the position and the plane coordinates
 (7B25, called just before) and the panel opened at the end. Names are interpretations (see
-docs/notes.md).
+docs/README.md).
 """
 from indy500.race import settings as s
 from indy500.physics.controls import HOLD_SPEED, INPUT_MODE, PIT_FLAGS, PREVIOUS_HOLD, REDRAW_MARK, STEERING_CENTRING, STEERING_STEP

@@ -1,5 +1,5 @@
 """The variables of the player's car in the data segment of the game, with the addresses that every part of the rebuild uses: the position, the velocity, the heading,
-the damage and options flags, the position on the track. (Names are interpretations: see docs/notes.md.)"""
+the damage and options flags, the position on the track. (Names are interpretations: see docs/README.md.)"""
 TRACK_ANGLE, ALONG_LAP, LATERAL = 0x95CA, 0x9592, 0x9594
 MOVE_X, MOVE_Y = 0x95E6, 0x95E8
 IMPACT = 0x95F6

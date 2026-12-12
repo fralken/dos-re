@@ -4,7 +4,7 @@
 Every car has three lanes and a target lateral position taken from the lane it follows. The
 routine looks at the cars around it, notes which lanes are blocked and how hard it is pressed
 from behind, and returns the lateral position to steer toward (cars.steer). Names are
-interpretations (see docs/notes.md).
+interpretations (see docs/README.md).
 
 Left out: what follows an incident (the original jumps to 9614 through 9C68).
 """

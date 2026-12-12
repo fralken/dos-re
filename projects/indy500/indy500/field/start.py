@@ -4,7 +4,7 @@ and 9CBF-9D15).
 Every car record is prepared (its own acceleration and drag, its stall in the pit lane), then
 the cars take their places: alone in qualifying, with random traffic in practice, or in rows of
 three in the order of the qualifying in a race. Names are interpretations (see
-docs/notes.md).
+docs/README.md).
 """
 from indy500.field import cars as c
 from indy500.field import special as s

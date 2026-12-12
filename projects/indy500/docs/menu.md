@@ -1,6 +1,6 @@
 # Menus and the opening sequence
 
-Work in progress. Status of everything here: `hypothesized` (read in the code; nothing rebuilt or compared yet). (Index of the notes: [notes.md](notes.md).)
+The command line, the opening (credits, title music, demo), the menu engine and the menus, the instant replay file and the victory ceremony: what the original does and how it is rebuilt. Status words are in each section; the sections are in the order of the work, and where an early one says "not yet", a later one supersedes it. (Index of the notes: [README.md](README.md).)
 
 ## Scope decisions (user, 2026-12-11)
 - In scope: the opening sequence (credits with the logo and the title music, then the demo with the TV view) and the main menu.

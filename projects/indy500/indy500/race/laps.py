@@ -5,7 +5,7 @@ Every step the clock advances and the car is checked for crossing the finish lin
 standing in its pit box. A qualifying attempt is the average of four laps, which places the
 player among the 32 other cars. The routines work on game variables in the data segment, so
 they are rebuilt as functions on a 64 KB data image. Names are interpretations (see
-docs/notes.md).
+docs/README.md).
 
 Times are in hundredths of a second, speeds in hundredths of a mile per hour.
 """

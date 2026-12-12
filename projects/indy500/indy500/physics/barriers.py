@@ -4,7 +4,7 @@ After the position on the track is known, the car is tested against the two late
 and then, on the main straight only, against a few shapes made of segments. A contact is
 handed to the wall response, which moves the car, and everything starts again from the
 position until there is no contact. The shapes are read from the data segment image; no game
-data is stored here. Names are interpretations (see docs/notes.md).
+data is stored here. Names are interpretations (see docs/README.md).
 """
 from indy500.core.fixed_math import angle_of, length, polar, signed
 from indy500.core.car_state import ALONG_LAP, LATERAL, TRACK_ANGLE

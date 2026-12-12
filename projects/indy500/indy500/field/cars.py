@@ -4,7 +4,7 @@ car towards the line it wants (original 0000:8655-888A and 89BF-8A65).
 Every car, the player included, has a record of 44h bytes. The records form a circular list
 in the order of the distance round the lap and a second, open list in the order of the
 race. The other cars have no tyre physics: they have a speed, a position across the track
-and their rates of change. Names are interpretations (see docs/notes.md).
+and their rates of change. Names are interpretations (see docs/README.md).
 
 Left out: 92DB, called before, and everything 8732 calls after the ordering.
 """

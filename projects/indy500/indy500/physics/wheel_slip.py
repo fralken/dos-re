@@ -3,7 +3,7 @@
 Derives the velocity of the four wheels from the motion of the car, splits it along and
 across each wheel, looks up the sideways grip for that slip angle, and applies rolling
 resistance and brakes. It works on game variables in the data segment, so it is rebuilt as
-a function on a 64 KB data image. Names are interpretations (see docs/notes.md).
+a function on a 64 KB data image. Names are interpretations (see docs/README.md).
 
 Wheels are always in the order rear left, rear right, front left, front right.
 """

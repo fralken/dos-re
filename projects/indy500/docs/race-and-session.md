@@ -1,6 +1,6 @@
 # Race, session and settings
 
-Laps and pit box, the start of a session and the rules of a race, the settings files and the initial state, the car settings and the pit changes, the choice of the car. (Index of the notes: [notes.md](notes.md).)
+Laps and pit box, the start of a session and the rules of a race, the settings files and the initial state, the car settings and the pit changes, the choice of the car. (Index of the notes: [README.md](README.md).)
 
 ## Laps, pit box, qualifying and session start (`indy500/race/laps.py`, `session.py`), status `verified` except as noted
 Times in hundredths of a second, speeds in hundredths of a mile per hour.

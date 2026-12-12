@@ -1,6 +1,6 @@
 # The track, the walls and the lateral limits
 
-Track geometry, the lateral limit check, the barriers and what a wall does to the car, with the live sessions that compared them. (Index of the notes: [notes.md](notes.md).)
+Track geometry, the lateral limit check, the barriers and what a wall does to the car, with the live sessions that compared them. (Index of the notes: [README.md](README.md).)
 
 ## Live test with breakpoints (session `live1`)
 Breakpoints on 017D:4747 and 017D:4777 while the user drove and was asked to hit a wall:

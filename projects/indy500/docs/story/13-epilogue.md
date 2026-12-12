@@ -7,7 +7,7 @@ After twelve instalments the question is: what exists now, how much of it can be
 **What was built.** A set of Python packages that reproduce the logic of the game, a software model of the two chips it drives (video and sound), and two programs on top of them: a stylised view from above, and the full game with the view from the cockpit and the Instant Replay.
 At the time of writing the rebuilt logic is about 12,500 lines of Python in 13 packages; the comparisons with the original are about 6,800 lines in 61 test programs, plus about 2,000 lines of scripts for the live comparisons. Everything reads the user's own copy of the game; nothing of it is in the repository.
 
-**What is not done yet, and planned:** the menus, the opening screen with its music, and the picture of the victory ceremony. They are part of the work to complete, not outside it. The rest of a race, from the setup to the Instant Replay, runs.
+**What was added after the instalments were written:** the opening (credits and title music), the demo (a race simulated while it is shown, compared with the running game's tape), the menus with the File items (settings and instant replay files), and the victory ceremony; the full game program starts with them and drives from the cockpit. They are in [menu.md](../menu.md); they have no instalment of their own yet. Nothing of the planned list is left.
 
 ## The algorithm
 ### The architecture
@@ -63,4 +63,4 @@ The names of variables and routines are interpretations everywhere.
 
 If you want to run it: the README of the repository sets up the tools, the `CLAUDE.md` of the project says how to prepare your own copy of the game, and `indy500/README.md` lists the packages and the commands.
 
-**In the code:** `scripts/check_layers.py` (the dependencies), `scripts/test_indy500.sh` (all the comparisons), `indy500/README.md` (the packages). **In the notes:** [open-points.md](../open-points.md), [notes.md](../notes.md).
+**In the code:** `scripts/check_layers.py` (the dependencies), `scripts/test_indy500.sh` (all the comparisons), `indy500/README.md` (the packages). **In the notes:** [open-points.md](../open-points.md), [README.md](../README.md).

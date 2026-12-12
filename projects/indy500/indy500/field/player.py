@@ -4,7 +4,7 @@
 The contact tests work on the car records, the player's included (crash.py). After one, the
 speeds of the player's record become the velocity of the real car, the steering and the yaw
 get a random jolt, and a hard hit may damage the car. Names are interpretations (see
-docs/notes.md).
+docs/README.md).
 """
 from indy500.field.behaviour import distance, random
 from indy500.field.crash import CLOSING_SPEED, DIRECTION_ALONG, DIRECTION_SIDE, SEARCH, collide, collide_near, pair_known

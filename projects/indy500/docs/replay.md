@@ -1,6 +1,6 @@
 # The Instant Replay
 
-The recording, the playback, the cameras, the keys, the end of the tape, the sound, and the live comparisons of the replay with the game. (Index of the notes: [notes.md](notes.md).) The sections are in the order of the work: where one says "not yet" or "not rebuilt", a later section of the same file supersedes it.
+The recording, the playback, the cameras, the keys, the end of the tape, the sound, and the live comparisons of the replay with the game. (Index of the notes: [README.md](README.md).) The sections are in the order of the work: where one says "not yet" or "not rebuilt", a later section of the same file supersedes it.
 
 ## State of the port
 

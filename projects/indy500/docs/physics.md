@@ -1,6 +1,6 @@
 # The physics of the player's car
 
-First reading of the code of the car (one step of the physics) and the routines rebuilt from it: controls, engine, wheels, tyres, suspension, air. (Index of the notes: [notes.md](notes.md).)
+First reading of the code of the car (one step of the physics) and the routines rebuilt from it: controls, engine, wheels, tyres, suspension, air. (Index of the notes: [README.md](README.md).)
 
 *First reading of the code, all hypotheses unless marked.*
 

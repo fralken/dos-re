@@ -1,6 +1,6 @@
 # Graphics: the EGA driver, the 3D scene and the cockpit
 
-The pictures in the archives, the EGA graphics driver, the scene engine of the game (display lists, clipping, polygon edges, the sky), the cars in the scene, the dashboard and its instruments. (Index of the notes: [notes.md](notes.md).) The sections are in the order of the work: where one says "not yet" or "not rebuilt", a later section of the same file supersedes it.
+The pictures in the archives, the EGA graphics driver, the scene engine of the game (display lists, clipping, polygon edges, the sky), the cars in the scene, the dashboard and its instruments. (Index of the notes: [README.md](README.md).) The sections are in the order of the work: where one says "not yet" or "not rebuilt", a later section of the same file supersedes it.
 
 ## The pictures in the archives (`indy500/core/bitmap.py`, `indy500/frontends/platform/viewer.py`), status `hypothesized`
 - 175 of the 193 items of INDY.1 and INDY.2 are bitmaps of one layout: four words (width, height,

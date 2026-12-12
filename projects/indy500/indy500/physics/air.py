@@ -4,7 +4,7 @@ Gravity on the slope of the road pushes the car, its weight is shared between th
 air adds downforce, drag and a turning moment that grow with the square of the speed, and
 the grip factor of each wheel is derived from its load. It works on game variables in the
 data segment, so it is rebuilt as a function on a 64 KB data image. Names are
-interpretations (see docs/notes.md).
+interpretations (see docs/README.md).
 
 Wheels are always in the order rear left, rear right, front left, front right.
 """

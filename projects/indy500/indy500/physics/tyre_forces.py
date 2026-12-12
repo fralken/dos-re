@@ -3,7 +3,7 @@
 Turns the slip of each wheel and the drive or brake demand into the two forces that the
 motion step integrates, and computes the work done by each tyre. It works on game
 variables in the data segment, so it is rebuilt as a function on a 64 KB data image.
-Names are interpretations (see docs/notes.md).
+Names are interpretations (see docs/README.md).
 
 Wheels are always in the order rear left, rear right, front left, front right; the arrays
 hold one word per wheel.

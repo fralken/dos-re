@@ -1,6 +1,6 @@
 # The effects of a crash
 
-Sparks, debris and the full crash: how they are created, how they move and how they are drawn. (Index of the notes: [notes.md](notes.md).)
+Sparks, debris and the full crash: how they are created, how they move and how they are drawn. (Index of the notes: [README.md](README.md).)
 
 ## The effects of a crash: creation (`gameplay/effects.py`)
 - C8D1 makes an effect for a hit from six words pushed by the caller: along the track, lateral place, two words of the closing velocity, the colours of the two

@@ -62,7 +62,7 @@ One folder for each program, `projects/<name>/`. A shape that has worked (adapt 
 projects/<name>/
   CLAUDE.md            the goal and what is allowed, the layout of the code, how to prepare the files, the rules of this project
   docs/
-    notes.md           the index of the notes: the status words, one line for each topic file
+    README.md          the index of the documentation: the status words, one line for each topic file and folder
     open-points.md     what is not done and what is not checked yet: the list to come back to
     <topic>.md         one file for each topic (the files and the layout of the executable, a subsystem, a data format...)
   scripts/             prepare the files of the program, run the tests, check the dependencies, analyse a session

@@ -4,7 +4,7 @@ The keys of the game select a setting (F3 to F10, or the pit board) and change i
 allow it at that moment, a change is stored and then applied to the car. The
 routines work on game variables in the data segment, so they are rebuilt as functions on a
 64 KB data image; the tyre compound tables are read from the user's own copy of the unpacked
-executable. Names are interpretations (see docs/notes.md).
+executable. Names are interpretations (see docs/README.md).
 
 Wheels are in the order rear left, rear right, front left, front right.
 """

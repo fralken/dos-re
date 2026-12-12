@@ -4,7 +4,7 @@ track_position turns the position of the car on the plane into distance along th
 lateral position and the two lateral limits. track_direction gives, for a distance and a
 lateral position, the direction of the track, the angles of the road and its height. The
 tables are read from the user's own copy of the unpacked executable; no game data is stored
-here. Names are interpretations (see docs/notes.md).
+here. Names are interpretations (see docs/README.md).
 
 The lap is made of two long straights, two short straights ("chutes") and four quarter
 circles. The distance along the lap starts on one long straight.

@@ -1,8 +1,8 @@
 """Rebuilt logic: lateral track limit (wall) check, original 0000:2EAE-2F35.
 
-Status: verified against the original (evidence and gaps in docs/notes.md).
+Status: verified against the original (evidence and gaps in docs/README.md).
 All values are raw 16-bit words, as stored by the game; arithmetic wraps like the original.
-Names are interpretations (see docs/notes.md).
+Names are interpretations (see docs/README.md).
 """
 from dataclasses import dataclass
 

@@ -10,7 +10,7 @@ spaces, given by two bytes (the low 8 bits of the position, then its high 4 bits
 upper half and the length less 3 in the lower half). The writing starts at 4078 in the ring.
 
 The files are the user's own; nothing of them is kept here. Names are interpretations (see
-docs/notes.md).
+docs/README.md).
 """
 import struct
 from pathlib import Path

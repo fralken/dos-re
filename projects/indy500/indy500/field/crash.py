@@ -4,7 +4,7 @@
 Two cars that touch exchange speed along and across the track; a hard hit also sends one of
 them into the crash behaviour (9614). The graphical effect of a hit (C8D1) is not rebuilt: the
 routines return the arguments it is called with. Names are interpretations (see
-docs/notes.md).
+docs/README.md).
 
 The player's record is a car like the others here; what the game does to the player's own car
 after a contact (985E and 9949) is not part of this module.

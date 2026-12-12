@@ -5,7 +5,7 @@ The cars are placed by distance round the lap and lateral position; this gives t
 coordinates (the inverse of the position routine 2D01 in track.py), the height and the
 direction of the road. It is used to place the cars at the start of a session. The results
 are left in the game variables 9996 (x), 9998 (y), 999A (height) and 999C (direction).
-Names are interpretations (see docs/notes.md).
+Names are interpretations (see docs/README.md).
 """
 from indy500.track.tables import stack_word
 from indy500.core.fixed_math import signed

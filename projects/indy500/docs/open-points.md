@@ -1,13 +1,16 @@
 # Open points
 
-What the rebuild does not do yet or has not checked: the list to come back to for later improvements. (Index of the notes: [notes.md](notes.md).)
+What the rebuild does not do yet or has not checked: the list to come back to for later improvements. (Index of the notes: [README.md](README.md).)
 
-Not done yet, planned to complete the work: nothing of the planned list; see the points below.
+Not done yet, planned to complete the work: nothing of the planned list (the menus, the opening, the demo and the victory ceremony are rebuilt); see the points below.
 
 Menus (connected to the game program on 2026-12-11; details in `menu.md`)
 - The copy-protection question is **not rebuilt on purpose** (user's decision): the credits go straight to the main menu.
 - The File items of the instant replay are rebuilt from the code but not compared with the running game (a file written by the original was not made); the Teams, Setup and Race items act as described in `menu.md` but what the original does after each Enter (confirmations, where it returns) was not read: the rebuild's choices are marked there. The graphics detail of Setup has no effect.
 - Which items are dim at the start (Resume Driving, Instant Replay) and when they become available is assumed, not read.
+- The demo: at the counter 798 three dark dashes of the effects of the crash differ from a screenshot of the game (579 pixels, not studied); what happens when the demo restarts after 900 frames was not compared.
+- The instant replay file was never compared with one written by the original; the ceremony flow and its music are the rebuild's reading (the pictures are compared).
+- The nearby cars' sound variables equal the original's in a live race (28 samples, `live_car_sound`), but the user reports a wrong Doppler effect in a race: not found (the rate of the steps is the suspect).
 - The credits, the main menu and its submenus are compared with the running game for the drawing only (`live_menu`, `live_opening`); the keys, the flips of the pages and the sequence in the program are not.
 
 Gameplay and physics
@@ -34,7 +37,7 @@ Not checked
 Housekeeping: see the end of this file.
 
 ## Housekeeping
-Done: the sources are in packages by context (`core`, `hardware`, `drivers`, `track`, `physics`, `race`, `field`, `gameplay`, `engine`, `sound`, `render3d`, `replay`, `frontends`) and
+Done: the sources are in packages by context (`core`, `hardware`, `drivers`, `track`, `physics`, `race`, `field`, `gameplay`, `engine`, `sound`, `render3d`, `replay`, `menus`, `frontends`) and
 `scripts/check_layers.py` keeps their dependencies one way; `scripts/test_indy500.sh` runs all the tests; the notes are split by topic; the programs list their keys (key H); the comparison tools
 for the replay frames and the end of the tape are in `indy500/live/` (`replay_frames.py`, `replay_wipe.py`); `indy500/README.md` describes the packages; the build output of `bench/rebuild/` is ignored.
 

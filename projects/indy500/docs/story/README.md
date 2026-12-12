@@ -1,7 +1,7 @@
 # Rebuilding a 1989 racing simulator: the story in instalments
 
 How the game logic of *Indianapolis 500: The Simulation* was recovered from its DOS executable, and how its algorithms work. For a reader who can program but knows neither x86 assembly nor DOS.
-The [notes](../notes.md) say what is known; these instalments say how it was found and why it works.
+The [documentation](../README.md) says what is known (its index lists the topic files); these instalments say how it was found and why it works.
 
 | # | Instalment | Status |
 |---|---|---|

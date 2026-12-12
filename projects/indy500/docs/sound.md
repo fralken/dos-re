@@ -1,6 +1,6 @@
 # Sound
 
-The sound devices and the launch options, and the sound system of the game (the driver of the AdLib card, the layer over it, the engine sounds). (Index of the notes: [notes.md](notes.md).)
+The sound devices and the launch options, and the sound system of the game (the driver of the AdLib card, the layer over it, the engine sounds). (Index of the notes: [README.md](README.md).)
 
 ## Sound devices and the launch options (read in the code, status `hypothesized`)
 - The command line is read at 0741-07D3 (the PSP at 80h); each letter after `/` (any case)

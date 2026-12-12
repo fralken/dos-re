@@ -4,7 +4,7 @@ Turns the keys held down, or the analogue inputs already read by the game, into 
 angle and the throttle and brake values. It works on game variables in the data segment, so
 it is rebuilt as a function on a 64 KB data image; the keys come from the key table in the
 code segment and are passed as a set of scancodes. Names are interpretations (see
-docs/notes.md).
+docs/README.md).
 """
 from indy500.core.fixed_math import signed
 from indy500.physics.tyre_forces import BRAKE, REVERSE, absolute, apply_sign

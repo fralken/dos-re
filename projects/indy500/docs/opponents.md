@@ -1,6 +1,6 @@
 # The other cars (the field)
 
-Movement and order of the cars, how they choose where to drive, their special behaviours, contacts and crashes, and the step of the whole field. (Index of the notes: [notes.md](notes.md).) The sections are in the order of the work: where one says "not yet" or "not rebuilt", a later section of the same file supersedes it.
+Movement and order of the cars, how they choose where to drive, their special behaviours, contacts and crashes, and the step of the whole field. (Index of the notes: [README.md](README.md).) The sections are in the order of the work: where one says "not yet" or "not rebuilt", a later section of the same file supersedes it.
 
 ## The other cars 0000:8732 (`indy500/field/cars.py`), movement and order status `verified` within the limits below
 Records of 44h bytes from `9A5A` (the player) for 33 cars. +0/+2 circular list by distance,

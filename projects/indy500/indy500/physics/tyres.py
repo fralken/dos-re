@@ -4,7 +4,7 @@ Every few steps each tyre is heated by its work and cooled by the air, loses wea
 far from its working temperature, and its pressure follows the temperature. Temperature and
 pressure change the grip factor and the pressure sets the rolling resistance. It works on
 game variables in the data segment, so it is rebuilt as a function on a 64 KB data image.
-Names are interpretations (see docs/notes.md).
+Names are interpretations (see docs/README.md).
 
 Wheels are always in the order rear left, rear right, front left, front right.
 """

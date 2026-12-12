@@ -1,8 +1,8 @@
 """Rebuilt logic: what a wall contact does to the car (original 0000:44E0-4644).
 
-Status: verified against the original (evidence and gaps in docs/notes.md).
+Status: verified against the original (evidence and gaps in docs/README.md).
 The routine works on game variables in the data segment, so it is rebuilt as a function on
-a 64 KB data image. Names are interpretations (see docs/notes.md).
+a 64 KB data image. Names are interpretations (see docs/README.md).
 """
 from indy500.core.car_state import (DAMAGE_ENABLED, DAMAGE_FLAGS, HEADING, IMPACT, MOVE_X, MOVE_Y, OPTIONS, SHAKE_A, SHAKE_B, SPEED, STEERING, VELOCITY_ANGLE,
                                     VELOCITY_X, VELOCITY_Y, X, X_FRACTION, Y, Y_FRACTION, YAW_RATE)

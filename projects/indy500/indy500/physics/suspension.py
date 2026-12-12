@@ -4,7 +4,7 @@ Places the four wheels on the track, looks at the surface under each (grass, ker
 moves the weight between the wheels according to the forces on the car, and derives body
 tilt, wheel loads and wheel angles. It works on game variables in the data segment, so it
 is rebuilt as a function on a 64 KB data image. Names are interpretations (see
-docs/notes.md).
+docs/README.md).
 
 Wheels are always in the order rear left, rear right, front left, front right.
 """

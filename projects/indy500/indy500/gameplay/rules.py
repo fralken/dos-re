@@ -4,7 +4,7 @@ An accident brings the yellow flag after a pause (when the race has the rule): t
 behind the leader, the player's throttle is limited so as to keep the place in the line, the
 crashed cars are towed away, and the green flag comes back when the leader reaches the
 stretch of the finish line. The finish and the last lap are also flagged here. Names are
-interpretations (see docs/notes.md).
+interpretations (see docs/README.md).
 """
 from indy500.field import cars as c
 from indy500.field import special as s

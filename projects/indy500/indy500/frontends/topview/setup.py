@@ -1,7 +1,7 @@
 """The car settings in the driving program: what the keys do and what the panel shows.
 
 The changes themselves are the rebuilt ones (settings.py). The units shown are readings of
-the values (see docs/notes.md); positions without a known unit are counted from 0.
+the values (see docs/README.md); positions without a known unit are counted from 0.
 """
 from indy500.physics import engine as e
 from indy500.race import settings as s

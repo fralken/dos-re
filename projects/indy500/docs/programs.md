@@ -1,6 +1,6 @@
 # The programs
 
-The driving programs built on the rebuild: the stylised view from above and the full game. (Index of the notes: [notes.md](notes.md).)
+The driving programs built on the rebuild: the stylised view from above and the full game. (Index of the notes: [README.md](README.md).)
 
 ## Driving program with the other cars (`indy500/frontends/topview/view.py` and `car.py`)
 `E` starts a race and `L` chooses its length (10, 30, 60 or 200 laps: the yellow flag from 30 laps, damage from 60), with the
@@ -46,3 +46,12 @@ main straight, which agrees with the report; `959C` counts the laps and the cros
 is interpolated. `drive.py` draws the line there. Next to it,
 32D1-32F6: standing with lateral below 75 and `along` 6931-7079 is the pit box
 (`9855` = FFh).
+
+## The full game (`indy500/frontends/game/view.py`, `cockpit.py`, `menu_screen.py`)
+`python3 -m indy500.frontends.game [SETTINGS_FILE] [--no-sound] [--no-menu] [--won] [--zoom]`: the program starts as the original does, with the credits and the title music, then the demo (a simulated race shown with
+the cameras of the replay; Esc ends it) and the main menu. Practice, Qualify and Race start the sessions in the **view from the cockpit** (the 3D scene with the dashboard and the status bar); the key V
+toggles to the view from above, I starts the Instant Replay, Esc opens the menus again (the engine sound stops at once), H lists the keys.
+- The File menu loads and saves the car settings and the instant replay (`REPLAY`); when the player wins a race the title music starts at the finish and Esc shows the three screens of the victory ceremony before the menu.
+- `--no-menu` skips the credits and the menus and starts in the view from above; `--won` pretends that the player has won, two seconds into every session, to see the ceremony; `--zoom` makes the graphic
+  screen as large as the window allows (without it, 3 times the 320x200 screen; a larger picture takes longer to make, and the game may stutter on a slow machine).
+- Details of what each part does and how it was compared: [menu.md](menu.md), [replay.md](replay.md), [graphics.md](graphics.md) and [sound.md](sound.md).

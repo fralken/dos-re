@@ -1,6 +1,6 @@
 # Overview: the files, the layout of the executable, the first sessions
 
-What the game is made of, how it starts, the units and the rate of the simulation, the manual. (Index of the notes: [notes.md](notes.md).)
+What the game is made of, how it starts, the units and the rate of the simulation, the manual. (Index of the notes: [README.md](README.md).)
 
 ## Files
 - `INDY.EXE`: 159511 bytes, 16-bit MZ, EXEPACK. SHA-256 starts with `8f068e0a31cbccb5`.

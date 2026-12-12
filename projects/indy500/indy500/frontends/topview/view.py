@@ -6,7 +6,7 @@ Only the rebuilt logic runs: no emulator and no original code. The tables are re
 user's own copy of the unpacked executable, and the setup of the car from a settings file of
 the game (DEFSET.1 by default), both in work/indy500/run (see CLAUDE.md), so nothing from the
 game is stored here. The simulation advances 15 times a second, as the original does (see
-docs/notes.md).
+docs/README.md).
 
 Keys:  H shows the list of all the keys over the window. Arrows or A/D steer, Up/W/N throttle, Space/B/S brake, Down/X reverse (pedals at
        rest), C hold speed, T practice from the pit, Q qualifying, R start the session
