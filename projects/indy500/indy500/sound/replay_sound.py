@@ -6,6 +6,7 @@ For each car: how far it moved along the lap since the frame before and sideways
 camera (`2E88`), the pan that this gives (a division of what the car's motion adds up to by its distance) and a factor taken from a table by its speed (`2F6A`);
 the engine sound steps follow the average of that factor over the last 8 frames (a ring of 8 words).
 """
+from indy500.sound.layer import CAR_LEVELS, ENGINE_LEVEL, POSITION as FREQUENCIES, SPEED as STEPS_AND_OTHERS, SQUEAL_LEVEL, SQUEAL_STEP
 from indy500.core.fixed_math import DWORD, MAX_SIGNED, SIGN, WORD, abs16, angle_of, signed
 from indy500.field.behaviour import distance_between as distance
 from indy500.field.cars import GAP_SIGN
@@ -116,12 +117,12 @@ def new_car(m, slot, pan, factor):
 
 
 def reset(m):
-    for address in (0xA864, 0xA866, 0xA868):
+    for address in FREQUENCIES:
         m[address] = 2048
     m[DISTANCE_SCALE] = 0x2000
-    for address in (SLOT, 0xA86A, 0xA86C, 0xA86E, 0xA870, 0xA872, 0xA874):
+    for address in (SLOT, *STEPS_AND_OTHERS):
         m[address] = 0
-    for address in (0xA87D, 0xA87C, 0xA87E, 0xA880, 0xA87F):
+    for address in (ENGINE_LEVEL, *CAR_LEVELS, SQUEAL_STEP, SQUEAL_LEVEL):
         m.data[address] = 0
 
 

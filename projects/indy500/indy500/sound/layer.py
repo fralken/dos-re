@@ -19,13 +19,15 @@ MUSIC_SEGMENT, DISPATCH = 0xA820, 0xA822
 POSITION = (0xA864, 0xA866, 0xA868)           # three word values the frequencies come from
 SPEED = (0xA86A, 0xA86C, 0xA86E, 0xA870, 0xA872, 0xA874)   # their steps, and others the game sets
 WANDER_COUNT, WANDER, WANDER_BASE = 0xA881, 0xA878, 0xA876
-LEVELS = {"A87C": 0xA87C, "A87D": 0xA87D, "A87E": 0xA87E, "A87F": 0xA87F, "A880": 0xA880}
+ENGINE_LEVEL, CAR_LEVELS = 0xA87D, (0xA87C, 0xA87E)   # bytes: the engine (the bass) and the two cars near (car_sound: SLOT_LEVEL + slot)
+SQUEAL_LEVEL, SQUEAL_STEP = 0xA87F, 0xA880          # bytes: the fourth voice (the tyres; the far car in the replay) and the step added at each tick
 CRASH, EFFECT_7, EFFECT_8, EFFECT_9 = 0xA882, 0xA885, 0xA883, 0xA884
 FLAGS, WAITING, COUNTDOWN = 0xA886, 0xA887, 0xA888   # bit 0 engine muted, 1, 2 music running, 3 music wanted
 IDLE, MUSIC_TICK, CAR_SOUND = 0xC2E6, 0xC3B4, 0xC3B9
 DEFAULT_POSITION, DEFAULT_WANDER_BASE = 0x800, 0x2000
-CLEARED_WORDS = (0xA87A, 0xA86A, 0xA86C, 0xA86E, 0xA870, 0xA872, 0xA874, 0xA878)
-CLEARED_BYTES = (0xA87D, 0xA87F, 0xA880, 0xA87C, 0xA87E, 0xA882, 0xA884, 0xA883, 0xA885)
+SLOT = 0xA87A                                       # the slot of the car being worked out (car_sound.ACTIVE, replay_sound.SLOT)
+CLEARED_WORDS = (SLOT, *SPEED, WANDER)
+CLEARED_BYTES = (ENGINE_LEVEL, SQUEAL_LEVEL, SQUEAL_STEP, *CAR_LEVELS, CRASH, EFFECT_9, EFFECT_8, EFFECT_7)
 STOP_ENGINE_LIMITS = (0x1C00, 0x2400)
 
 
@@ -51,12 +53,12 @@ class SoundLayer:
         m = self.m
         for position, step in zip(POSITION, SPEED):
             m[position] = m[position] + m[step]
-        total = self.byte(0xA880) + self.byte(0xA87F)
+        total = self.byte(SQUEAL_STEP) + self.byte(SQUEAL_LEVEL)
         result = total & 0xFF
         if result & 0x80:                        # negative: saturate by the overflow
-            overflow = signed(self.byte(0xA880), 8) + signed(self.byte(0xA87F), 8) > 127
+            overflow = signed(self.byte(SQUEAL_STEP), 8) + signed(self.byte(SQUEAL_LEVEL), 8) > 127
             result = 127 if overflow else 0
-        self.set_byte(0xA87F, result)
+        self.set_byte(SQUEAL_LEVEL, result)
         self.set_byte(WANDER_COUNT, self.byte(WANDER_COUNT) - 1)
         if self.byte(WANDER_COUNT) == 0:
             self.set_byte(WANDER_COUNT, 30)
@@ -68,10 +70,10 @@ class SoundLayer:
             if value & SIGN:
                 value = MAX_SIGNED
             values.append(max(value, 2048))
-        bass = 0 if self.byte(FLAGS) & 1 else self.byte(0xA87D)
+        bass = 0 if self.byte(FLAGS) & 1 else self.byte(ENGINE_LEVEL)
         top = min(max(signed(m[WANDER] + m[WANDER_BASE]), 7168), 9216)
         self.driver.update(values[0], values[1], values[2], top & WORD, bass,
-                           self.byte(0xA87C), self.byte(0xA87E), self.byte(0xA87F))
+                           self.byte(CAR_LEVELS[0]), self.byte(CAR_LEVELS[1]), self.byte(SQUEAL_LEVEL))
         for address, effect in ((CRASH, "crash"), (EFFECT_9, "effect 9"),
                                 (EFFECT_8, "effect 8"), (EFFECT_7, "effect 7")):
             strength, self.m.data[address] = self.byte(address), 0
