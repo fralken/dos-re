@@ -5,9 +5,10 @@ All values are raw 16-bit words, as stored by the game; arithmetic wraps like th
 Names are interpretations (see docs/README.md).
 """
 from dataclasses import dataclass
+from indy500.core.fixed_math import MAX_SIGNED, SIGN, WORD
 
-LAP_LENGTH = 0x9AB0     # 39600; `along` runs from 0 to LAP_LENGTH - 1
-SEAM_HIGH = 0x99E8      # LAP_LENGTH - 200
+LAP_LENGTH = 39600     # 39600; `along` runs from 0 to LAP_LENGTH - 1
+SEAM_HIGH = 39400      # LAP_LENGTH - 200
 SEAM_LOW = 200
 QUARTER_TURN = 0x4000   # a full turn is 0x10000
 INNER, OUTER = 0xFFFF, 0x0000   # sign mask the original keeps in DX
@@ -33,8 +34,8 @@ class Hit:
 
 
 def signed(value):
-    value &= 0xFFFF
-    return value - 0x10000 if value & 0x8000 else value
+    value &= WORD
+    return value - 0x10000 if value & SIGN else value
 
 
 def lap_delta(previous, current):
@@ -44,7 +45,7 @@ def lap_delta(previous, current):
             current -= LAP_LENGTH
     elif previous >= SEAM_HIGH and current < SEAM_LOW:
         previous -= LAP_LENGTH
-    return (previous - current) & 0xFFFF
+    return (previous - current) & WORD
 
 
 def check_limits(s):
@@ -53,24 +54,24 @@ def check_limits(s):
     Raises ZeroDivisionError or OverflowError where the original would get a divide fault.
     """
     if signed(s.lateral) < signed(s.inner_limit):
-        side, excess = INNER, (s.inner_limit - s.lateral) & 0xFFFF
-        angle = (s.track_angle - QUARTER_TURN) & 0xFFFF
+        side, excess = INNER, (s.inner_limit - s.lateral) & WORD
+        angle = (s.track_angle - QUARTER_TURN) & WORD
     elif signed(s.lateral) > signed(s.outer_limit):
-        side, excess = OUTER, (s.lateral - s.outer_limit) & 0xFFFF
-        angle = (s.track_angle + QUARTER_TURN) & 0xFFFF
+        side, excess = OUTER, (s.lateral - s.outer_limit) & WORD
+        angle = (s.track_angle + QUARTER_TURN) & WORD
     else:
         return None
-    depth = (excess + 2) & 0xFFFF
+    depth = (excess + 2) & WORD
 
     # Scale the movement along the lap by depth / lateral movement.
-    moved = abs(signed(s.prev_lateral - s.lateral)) & 0xFFFF
+    moved = abs(signed(s.prev_lateral - s.lateral)) & WORD
     divisor = moved if signed(moved) >= signed(depth) else depth >> 1
     product = signed(depth << 1) * signed(lap_delta(s.prev_along, s.along))
     divisor = signed(divisor)
     quotient = abs(product) // abs(divisor)             # idiv truncates toward zero
     if (product < 0) != (divisor < 0):
         quotient = -quotient
-    if not -0x8000 <= quotient <= 0x7FFF:
+    if not -SIGN <= quotient <= MAX_SIGNED:
         raise OverflowError("divide fault: quotient does not fit in 16 bits")
-    along_shift = ((quotient ^ side) - side) & 0xFFFF   # negated on the inner side
+    along_shift = ((quotient ^ side) - side) & WORD   # negated on the inner side
     return Hit(depth, angle, along_shift, side)
