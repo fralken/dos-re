@@ -7,6 +7,7 @@ from indy500.core.fixed_math import signed
 from indy500.engine.game import Game, STEPS_PER_SECOND
 from indy500.field.cars import RACE_PLACE
 from indy500.frontends.platform import audio
+from indy500.gameplay import rules
 from indy500.frontends.topview.setup import Setup, bar_position, boost_level
 from indy500.physics import controls as c, engine as e
 from indy500.race import laps as g, settings as s
@@ -33,6 +34,7 @@ class Car(Game):
         self.setup = Setup()
         self.driver = self.layer = None            # the sound, once the program wants it
         self.message, self.message_until, self.result, self.flags = "", 0, None, 0
+        self.won = False                           # the player's car won the race (the winner effect C4AF): the program starts the music
         super().__init__(image, s.PRACTICE, 10)
 
     def carry_settings(self, old, new):
@@ -60,6 +62,8 @@ class Car(Game):
         for kind, number in calls:
             if kind == "event" and number in EVENTS:
                 self.say(EVENTS[number])
+            elif (kind, number) == rules.EFFECT_WINNER:
+                self.won = True
             elif (kind, number) == c.PIT_BOARD:
                 self.setup.open_pit(m)
             elif (kind, number) == g.LAP_INFO and m.data[g.LAP_FLAG] and m[g.LAPS] > 1:

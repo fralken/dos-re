@@ -66,6 +66,7 @@ class GameView(TopView):
         self.menus = MenuScreen() if menus else None        # the credits and the menus; Esc while driving comes back to them
         self.in_menu = menus
         self.demo = None                                      # the demo of the opening, made when the credits are over
+        self.menus_music = False                              # the title music is playing (the winner's, until the ceremony ends)
         self.ceremony = None                                  # the screen (0 to 2) of the victory ceremony that is shown
         if menus and self.audio.available and not no_sound:
             del car.driver.writes[:]                         # the car keeps quiet until its first session: the credits have the music
@@ -115,8 +116,7 @@ class GameView(TopView):
     def start_ceremony(self):
         """BECD: the title music, then three screens of pictures with the bar of the standings, each until a key."""
         self.ceremony = 0
-        self.menus.start_music()
-        self.audio.source = self.menus
+        self.start_winner_music()                              # (C4C2 starts it only if it is not playing)
         self.canvas.itemconfigure("world", state="hidden")
         self.canvas.delete("cockpit", "car", "panel", "menu")
 
@@ -128,6 +128,7 @@ class GameView(TopView):
         self.ceremony = None
         self.car.m.data[CEREMONY_FLAG] = 3
         self.menus.stop_music()
+        self.menus_music = False
         self.menus.open_main(1)
         self.draw()
 
@@ -254,7 +255,21 @@ class GameView(TopView):
             self.advance_timer()
             self.show_palette()                          # only the colours moved
 
+    def start_winner_music(self):
+        """C4AF at the finish of a race won by the player: the title music starts at once (it goes on through the ceremony, C4C2 does not start it again)."""
+        if self.menus is not None and not self.menus_music:
+            self.menus.start_music()
+            self.audio.source = self.menus
+            self.menus_music = True
+
     def draw(self):
+        if self.car.won:
+            self.car.won = False
+            self.start_winner_music()
+        elif self.menus_music and self.ceremony is None and not self.in_menu and not self.car.m.data[CEREMONY_FLAG] & 4:
+            self.menus.stop_music()                              # a new session cleared the winner's flag: the music ends
+            self.menus_music = False
+            self.audio.use_car()
         if self.ceremony is not None:
             return self.draw_ceremony()
         if self.in_menu:
