@@ -2,6 +2,7 @@
 from indy500.field.behaviour import distance
 from indy500.track import plane
 from indy500.core.fixed_math import DWORD, SIGN, WORD, signed
+from indy500.render3d.camera import SPRITE_UP
 from indy500.render3d.common import MATRIX
 
 # variables of the data segment used here
@@ -14,7 +15,6 @@ EYE_Y = 0x9926
 EYE_Z = 0x9928
 VISIBLE_CARS = 0xA31E                   # the list of the cars to draw, right after the 33 records (replay/cars.LIST)
 PIT_STRETCH = 0xA51E                    # byte: FFh when the car being placed is on the stretch of the pits (set by 8223 and 826E): not in the mirrors
-UP_SCALED = (0x994E, 0x9950, 0x9952)          # the up row of the camera matrix at the other scale (camera.py writes it with 9940-994C)
 
 
 # --- the other cars (7F8B builds the list, 83B3 and 8440 draw one car) -----------------------------------------
@@ -67,7 +67,7 @@ def visible_cars(m):
 
 def listed_cars(m):
     """The cars as a list at A31E that something else made (the replay's AFBF): (distance, car, along, lateral, angle), the farthest first."""
-    count, address, entries = m[VISIBLE_CARS], 0xA320, []
+    count, address, entries = m[VISIBLE_CARS], VISIBLE_CARS + 2, []
     for _ in range(count):
         entries.append(tuple(m[address + 2 * k] for k in range(5)))
         address += 10
@@ -92,7 +92,7 @@ def _camera_numbers(m, x, y, z):
     def combine(addresses, shift):
         return signed(sum(signed(m[a]) * v for a, v in zip(addresses, offset)) >> shift)
 
-    return combine(MATRIX["side"], 14), combine(UP_SCALED, 13), combine(MATRIX["depth"], 14)
+    return combine(MATRIX["side"], 14), combine(SPRITE_UP, 13), combine(MATRIX["depth"], 14)
 
 
 def car_point(m, x, y, z):

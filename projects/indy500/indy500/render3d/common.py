@@ -1,15 +1,15 @@
 """What the modules of the 3D scene share: the offsets of the point records, the camera variables, the ids of the object processors, the levels."""
 from indy500.core.fixed_math import signed
+from indy500.render3d.camera import DEPTH, EYE_X, EYE_Y, EYE_Z, SIDE, UP
 
 
 CACHE, X, Y, Z = 0, 2, 4, 6
 
 
-CAMERA = (0x9924, 0x9926, 0x9928)
+CAMERA = (EYE_X, EYE_Y, EYE_Z)
 
 
-MATRIX = {"depth": (0x993C, 0x9942, 0x9948), "side": (0x993E, 0x9944, 0x994A),
-          "up": (0x9940, 0x9946, 0x994C)}
+MATRIX = {"depth": DEPTH, "side": SIDE, "up": UP}
 
 
 CENTRE_COLUMN, CENTRE_ROW, ROWS, COLUMNS = 0x20, 0x1A, 0x7C, 0x140      # the driver's variables 20h and 1Ah

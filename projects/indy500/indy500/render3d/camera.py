@@ -2,7 +2,7 @@
 from indy500.core.fixed_math import WORD, signed
 
 # Variables of the data segment. The camera block 9922-9952 holds the camera position and angles, the sines and cosines kept while the matrix is
-# made, the nine elements of the matrix (MATRIX_*) and three pairs of scaled values (SCALED_*); the names with an address stand for elements whose role was not studied.
+# made, four products of them, the matrix (a row for each axis of the view, a column for x, y and z) and the up row again at the scale of the sprites.
 ALONG_LAP = 0x9592
 LATERAL = 0x9594
 ROAD_HEIGHT = 0x95C8
@@ -23,22 +23,16 @@ SIN_PITCH = 0x992C
 SIN_ROLL = 0x992E
 COS_HEADING = 0x9930
 COS_ROLL = 0x9932
-MATRIX_9934 = 0x9934
-MATRIX_9936 = 0x9936
-MATRIX_9938 = 0x9938
-MATRIX_993A = 0x993A
-MATRIX_993C = 0x993C
-MATRIX_993E = 0x993E
-SCALED_9940 = 0x9940
-MATRIX_9942 = 0x9942
-MATRIX_9944 = 0x9944
-SCALED_9946 = 0x9946
-COS_PITCH = 0x9948
-MATRIX_994A = 0x994A
-SCALED_994C = 0x994C
-SCALED_994E = 0x994E
-SCALED_9950 = 0x9950
-SCALED_9952 = 0x9952
+COS_ROLL_SIN_HEADING, COS_ROLL_COS_HEADING = 0x9934, 0x9936      # each times -cos pitch
+SIN_ROLL_SIN_HEADING, SIN_ROLL_COS_HEADING = 0x9938, 0x993A
+DEPTH_X, SIDE_X, UP_X = 0x993C, 0x993E, 0x9940
+DEPTH_Y, SIDE_Y, UP_Y = 0x9942, 0x9944, 0x9946
+COS_PITCH, SIDE_Z, UP_Z = 0x9948, 0x994A, 0x994C                 # the cosine of the pitch is the depth of z
+DEPTH_Z = COS_PITCH
+SPRITE_UP_X, SPRITE_UP_Y, SPRITE_UP_Z = 0x994E, 0x9950, 0x9952   # the up row at the EGA scale whatever the mode (car_sprites)
+DEPTH, SIDE, UP, SPRITE_UP = (DEPTH_X, DEPTH_Y, DEPTH_Z), (SIDE_X, SIDE_Y, SIDE_Z), (UP_X, UP_Y, UP_Z), (SPRITE_UP_X, SPRITE_UP_Y, SPRITE_UP_Z)
+NEXT_CAMERA, FRAME_CAMERA = 0x9586, 0x9542                         # the record of the camera, and where the frame copies it (0CC9)
+CAMERA_FIELDS = ("x", "y", "height", "heading", "pitch", "roll", "along", "lateral", "direction")   # a word each
 
 
 # --- the camera (607C, with the sines and cosines of 4955) -----------------------------------------------
@@ -75,34 +69,34 @@ def set_camera(m, x, y, z, heading, pitch, roll):
     s = lambda address: signed(m[address])
     negative = -s(COS_PITCH)
     first = product(negative, s(COS_ROLL))
-    m[MATRIX_9934] = product(first, s(SIN_HEADING))
-    m[MATRIX_9936] = product(first, s(COS_HEADING))
+    m[COS_ROLL_SIN_HEADING] = product(first, s(SIN_HEADING))
+    m[COS_ROLL_COS_HEADING] = product(first, s(COS_HEADING))
     second = product(negative, s(SIN_ROLL))
-    m[MATRIX_9938] = product(second, s(SIN_HEADING))
-    m[MATRIX_993A] = product(second, s(COS_HEADING))
-    m[MATRIX_993C] = product(s(SIN_HEADING), s(SIN_PITCH))
-    m[MATRIX_9942] = product(s(COS_HEADING), s(SIN_PITCH))
-    m[MATRIX_993E] = signed(-product(s(COS_HEADING), s(SIN_ROLL)) + s(MATRIX_9934))
-    m[MATRIX_9944] = signed(product(s(SIN_HEADING), s(SIN_ROLL)) + s(MATRIX_9936))
-    m[MATRIX_994A] = product(s(SIN_PITCH), s(COS_ROLL))
+    m[SIN_ROLL_SIN_HEADING] = product(second, s(SIN_HEADING))
+    m[SIN_ROLL_COS_HEADING] = product(second, s(COS_HEADING))
+    m[DEPTH_X] = product(s(SIN_HEADING), s(SIN_PITCH))
+    m[DEPTH_Y] = product(s(COS_HEADING), s(SIN_PITCH))
+    m[SIDE_X] = signed(-product(s(COS_HEADING), s(SIN_ROLL)) + s(COS_ROLL_SIN_HEADING))
+    m[SIDE_Y] = signed(product(s(SIN_HEADING), s(SIN_ROLL)) + s(COS_ROLL_COS_HEADING))
+    m[SIDE_Z] = product(s(SIN_PITCH), s(COS_ROLL))
 
     def scaled(value):
         """The value times 44D1h in the first copy, and in the second times 44D1h or 5AC7h by the mode."""
         copy = product(value, EGA_SCALE)
         return copy, copy if m.data[VIDEO_MODE] == EGA_MODE else product(value, OTHER_SCALE)
 
-    value = signed(product(s(COS_HEADING), s(COS_ROLL)) + s(MATRIX_9938))
-    m[SCALED_994E], m[SCALED_9940] = scaled(value)
-    value = signed(-product(s(SIN_HEADING), s(COS_ROLL)) + s(MATRIX_993A))
-    m[SCALED_9950], m[SCALED_9946] = scaled(value)
+    value = signed(product(s(COS_HEADING), s(COS_ROLL)) + s(SIN_ROLL_SIN_HEADING))
+    m[SPRITE_UP_X], m[UP_X] = scaled(value)
+    value = signed(-product(s(SIN_HEADING), s(COS_ROLL)) + s(SIN_ROLL_COS_HEADING))
+    m[SPRITE_UP_Y], m[UP_Y] = scaled(value)
     value = product(s(SIN_PITCH), s(SIN_ROLL))
-    m[SCALED_9952], m[SCALED_994C] = scaled(value)
+    m[SPRITE_UP_Z], m[UP_Z] = scaled(value)
     old_pitch = signed(pitch)
     m[EYE_PITCH] = 0
     if abs(old_pitch) >= WIDE_ANGLE:
         m[EYE_PITCH] = WORD
-        for address in (0x993C, 0x993E, 0x9940, 0x994E, 0x9942, 0x9944, 0x9946, 0x9950, 0x9948,
-                        0x994A, 0x994C, 0x9952):
+        for address in (DEPTH_X, SIDE_X, UP_X, SPRITE_UP_X, DEPTH_Y, SIDE_Y, UP_Y, SPRITE_UP_Y, DEPTH_Z,
+                        SIDE_Z, UP_Z, SPRITE_UP_Z):
             m[address] = signed(m[address]) >> 1
 
 
@@ -117,9 +111,8 @@ def camera_record(m):
     across, slope = signed(m[SLOPE_ACROSS]), signed(m[SLOPE_ALONG])
     roll = (product(across, cosine) + product(-slope, sine) + signed(m[SHAKE_B])) & WORD
     pitch = (product(slope, cosine) + product(across, sine) + signed(m[SHAKE_A])) & WORD
-    record = {0x9586: x, 0x9588: y, 0x958A: height, 0x958C: heading, 0x958E: pitch, 0x9590: roll,
-              0x9592: along, 0x9594: lateral, 0x9596: direction}
-    for address, value in record.items():
-        m[address] = value
-        m[address - 0x44] = value               # the block 9540 as the frame copies it
+    record = dict(zip(CAMERA_FIELDS, (x, y, height, heading, pitch, roll, along, lateral, direction)))
+    for index, value in enumerate(record.values()):
+        m[NEXT_CAMERA + 2 * index] = value
+        m[FRAME_CAMERA + 2 * index] = value     # the block 9540 as the frame copies it
     return record
