@@ -157,50 +157,52 @@ def remember(m, entry, centre, tip):
 
 # the routines of the needles: each gives the table of the tip, the centre and the pair (AX, BX) of the original, which are the
 # thickness in rows and in columns of the parallelogram ([4C54h], [4C52h])
+TACH_TIPS, MPH_TIPS, TEMPERATURE_TIPS = 0x65A8, 0x6B0C, 0x64A4          # the tables of the tips in the code segment, by the value shown
+MANIFOLD_TIPS, PRESSURE_TIPS, BLUE_TEMPERATURE_TIPS = 0x70AC, 0x6400, 0x7290
 def tach_red(value):                                   # 35AE
     ax = max(min(value, 0x2B1F), 0x3E8)
-    table = 0x65A8 + ((ax >> 5) << 2)
+    table = TACH_TIPS + ((ax >> 5) << 2)
     pair = (1, 0) if value <= 0x5DC else (0, 1) if value <= 0x1194 else (1, 0) if value <= 0x1D4C else (0, 1)
     return table, (0xC1, 0x92), pair
 
 
 def mph_red(value):                                    # 3663
     ax = max(min(value, 0xEA) - 0x37, 0)
-    table = 0x6B0C + (ax << 3)
+    table = MPH_TIPS + (ax << 3)
     pair = (0, 1) if 0x4B <= value <= 0x7D or value > 0xAF else (1, 0)
     return table, (0x7F, 0x90), pair
 
 
 def temperature_red(value):                            # 36B8
     ax = min((value - 0xAE) & WORD, 0x40)
-    table = 0x64A4 + (ax << 2)
+    table = TEMPERATURE_TIPS + (ax << 2)
     rest = (value - 0xAE) & WORD
     pair = (1, 0) if rest > 0x30 else (0, 1) if rest > 0x10 else (1, 0)
     return table, (0xF9, 0x93), pair
 
 
 def manifold(value, centre):                           # 3707 (red) and 3AB3 (blue)
-    table = 0x70AC + (((value - 0xA) & WORD) << 4)
+    table = MANIFOLD_TIPS + (((value - 0xA) & WORD) << 4)
     pair = (0, 1) if 0x19 <= value <= 0x23 else (1, 0)
     return table, centre, pair
 
 
 def pressure_red(value):                               # 37A8
-    table = 0x6400 + ((value << 2) & WORD)
+    table = PRESSURE_TIPS + ((value << 2) & WORD)
     pair = (1, 0) if value <= 0xA else (0, 1) if value <= 0x1E else (1, 0)
     return table, (0xF9, 0x99), pair
 
 
 def tach_blue(value):                                  # 39F3
     ax = max(min(value, 0x32EF) - 0x7D0, 0)
-    table = 0x65A8 + ((ax >> 5) << 2)
+    table = TACH_TIPS + ((ax >> 5) << 2)
     pair = (1, 0) if value <= 0xDAC else (0, 1) if value <= 0x1964 else (1, 0) if value <= 0x251C else (0, 1)
     return table, (0x9F, 0x8C), pair
 
 
 def temperature_blue(value):                           # 3A5C
     ax = min((value if value > 0xC8 else 0xC8) - 0xC8, 0x20)
-    table = 0x7290 + (ax << 3)
+    table = BLUE_TEMPERATURE_TIPS + (ax << 3)
     pair = (0, 1) if 0xD7 < value <= 0xE1 else (1, 0)
     return table, (0xDB, 0x94), pair
 
@@ -278,10 +280,13 @@ def box(m, entry, x, row, columns, rows):
     m[entry + OLD] = m[entry + NEW]
 
 
+GEAR_CELL = 0x1BA4                                      # on the screen page
+
+
 def gear(ega, m, code, entry, value, page):             # 374A
     box(m, entry, 0, 0x80, 1, 1)
     if 1 <= value <= 4:
-        blit(ega, piece(value - 1), 0x1BA4, 3, 0x18, page)
+        blit(ega, piece(value - 1), GEAR_CELL, 3, 0x18, page)
 
 
 BAR_LIMITS = (0x400, 0x780, 0xB00, 0xE80, 0x1200, 0x1580, 0x1900, 0x1C80)
@@ -365,8 +370,12 @@ def revolutions_bar(ega, m, code, entry, new, page):
     g.set_colour(ega, 0x0F00)
 
 
+BIG_DIGITS, SMALL_DIGITS, BOOST_GLYPHS = 0x49A2, 0x4970, 0x49F2      # glyphs in the code segment: 8 bytes apart (7 rows), 5 apart (5 rows), 4 apart (4 rows)
+REVOLUTIONS_DIGITS, SPEED_DIGITS, BOOST_CELL = 0x1BEA, 0x1BE4, 0x1CF1     # on the screen page: the last digit of the numbers, the boost setting
+
+
 def digital_revolutions(ega, m, code, entry, value, page):          # 3C7C
-    glyph_digits(ega, code, value, 0x1BEA, 5, 0x49A2, 8, 7, page, cleanup=False)
+    glyph_digits(ega, code, value, REVOLUTIONS_DIGITS, 5, BIG_DIGITS, 8, 7, page, cleanup=False)
     if value < BAR_LAST_LIMIT:
         g.set_colour(ega, 0x0F00)
     else:
@@ -374,7 +383,7 @@ def digital_revolutions(ega, m, code, entry, value, page):          # 3C7C
 
 
 def digital_speed(ega, m, code, entry, value, page):                # 3D08
-    glyph_digits(ega, code, value, 0x1BE4, 3, 0x49A2, 8, 7, page, cleanup=False)
+    glyph_digits(ega, code, value, SPEED_DIGITS, 3, BIG_DIGITS, 8, 7, page, cleanup=False)
     if value < BAR_LAST_LIMIT:
         g.set_colour(ega, 0x0F00)
     else:
@@ -383,21 +392,21 @@ def digital_speed(ega, m, code, entry, value, page):                # 3D08
 
 def small_numbers(destination, count):                              # 3D16, 3D8D, 3D99
     def routine(ega, m, code, entry, value, page):
-        glyph_digits(ega, code, value, destination, count, 0x4970, 5, 5, page, cleanup=True)
+        glyph_digits(ega, code, value, destination, count, SMALL_DIGITS, 5, 5, page, cleanup=True)
     return routine
 
 
 def boost_digit(ega, m, code, entry, value, page):                  # 3DA6
     """Three pixels of the display are cleared (mask 70h, colour 0), then the glyph of the setting `value` (4 rows from 49F2h)
     in colour 0Bh."""
-    start = 0x1CF1
+    start = BOOST_CELL
     g.set_colour(ega, 0)
     ega.bit_mask = 0x70
     for row in range(4):
         ega.read((page + start + row * g.ROW_BYTES) & WORD)
         ega.write((page + start + row * g.ROW_BYTES) & WORD, 0x70)
     g.set_colour(ega, 0x0B00)
-    glyph = 0x49F2 + 4 * ((value - 1) & WORD)
+    glyph = BOOST_GLYPHS + 4 * ((value - 1) & WORD)
     for row in range(4):
         ega.bit_mask = code[(glyph + row) & WORD]
         ega.read((page + start + row * g.ROW_BYTES) & WORD)
