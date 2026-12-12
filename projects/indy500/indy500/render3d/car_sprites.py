@@ -1,8 +1,7 @@
 """The cars in the scene: which are near the player (7F8B), where they are on the screen (64F3) and which sprite of the near, the far and the mirror sets draws each one."""
 from indy500.field.behaviour import distance
 from indy500.track import plane
-from indy500.render3d.common import signed
-from indy500.core.fixed_math import DWORD, SIGN, WORD
+from indy500.core.fixed_math import DWORD, SIGN, WORD, signed
 
 # variables of the data segment used here (the names that start with VAR_ are variables whose role is not studied)
 CAMERA_PITCH = 0x954A

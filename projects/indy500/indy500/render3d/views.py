@@ -2,8 +2,8 @@
 from indy500.drivers import gfx as g
 from indy500.render3d.camera import camera_record, set_camera
 from indy500.render3d.car_sprites import MirrorSprite, PIT_ALONG, car_sprite, far_sprite, listed_cars, predicate, sort_cars, visible_cars
-from indy500.render3d.common import LEVEL, signed
-from indy500.core.fixed_math import WORD
+from indy500.render3d.common import LEVEL
+from indy500.core.fixed_math import WORD, signed
 
 # variables of the data segment used here (the names that start with VAR_ are variables whose role is not studied)
 CAMERA_X = 0x9542

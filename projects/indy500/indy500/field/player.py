@@ -26,10 +26,6 @@ EVENTS = (("event", 0x20), ("event", 0x24))
 STEERING_LIMIT = 3200
 
 
-def s16(value):
-    return signed(value & WORD)
-
-
 def jolt(m, limit, size, scale):
     """99CF-9A0E: a random signed amount, at most the word at limit shifted left by scale."""
     value = ((random(m) & size) - (size + 1) // 2) & WORD
@@ -55,7 +51,7 @@ def response(m, car):
     x, y = polar(speed, angle)
     m[VELOCITY_X], m[VELOCITY_Y] = x, (-y) & WORD
     if m.data[OPTIONS] & DAMAGE_ENABLED:
-        side = angle_of((-m[DIRECTION_ALONG]) & WORD, s16(m[DIRECTION_SIDE]) >> 4)
+        side = angle_of((-m[DIRECTION_ALONG]) & WORD, signed(m[DIRECTION_SIDE]) >> 4)
         side = (side + m[TRACK_ANGLE] - m[HEADING]) & WORD
         octant = (((side >> 8) + 15) & 0xFF) >> 5
         closing = m[CLOSING_SPEED]
@@ -69,9 +65,9 @@ def response(m, car):
     for target in CAMERA_SHAKE:
         m[target] = jolt(m, CLOSING_SPEED, 1023, 1)
     m.add(STEERING, jolt(m, CLOSING_SPEED, 4095, 3))
-    if s16(m[STEERING]) > STEERING_LIMIT:
+    if signed(m[STEERING]) > STEERING_LIMIT:
         m[STEERING] = STEERING_LIMIT
-    if s16(m[STEERING]) < s16(0xF380):
+    if signed(m[STEERING]) < signed(0xF380):
         m[STEERING] = 0xF380
     m.add(YAW_RATE, (m[car + ANGLE_RATE] << 1) & WORD)
     m[PREVIOUS_YAW_RATE] = m[YAW_RATE]
@@ -103,14 +99,14 @@ def contacts(m):
         if touching:
             calls.extend(response(m, car))
 
-    if s16(m[RECORD_SPEED_ALONG]) >= 0:
+    if signed(m[RECORD_SPEED_ALONG]) >= 0:
         other = car
         while True:
             other = m[other + NEXT]
             if other == car:
                 break
             value = (-distance(m, car, other)) & WORD
-            if value & SIGN or s16(value) >= SEARCH:
+            if value & SIGN or signed(value) >= SEARCH:
                 break
             touch(collide, other, value)
         other = car
@@ -122,7 +118,7 @@ def contacts(m):
             if ahead & SIGN:
                 break
             value = (-ahead) & WORD
-            if s16(value) <= -SEARCH:
+            if signed(value) <= -SEARCH:
                 break
             touch(collide, other, value)
         return calls, effects
@@ -133,10 +129,10 @@ def contacts(m):
         if other == car:
             break
         value = (-distance(m, car, other)) & WORD
-        if value & SIGN or s16(value) >= 80:
+        if value & SIGN or signed(value) >= 80:
             break
         changed, value = _bias(m, car, other, value)
-        if not changed and s16(value) >= SEARCH:
+        if not changed and signed(value) >= SEARCH:
             break
         touch(collide_near, other, value)
     other = car
@@ -148,10 +144,10 @@ def contacts(m):
         if ahead & SIGN:
             break
         value = (-ahead) & WORD
-        if s16(value) <= -80:
+        if signed(value) <= -80:
             break
         changed, value = _bias(m, car, other, value)
-        if not changed and s16(value) <= -SEARCH:
+        if not changed and signed(value) <= -SEARCH:
             break
         touch(collide_near, other, value)
     m[car + RECORD_SPEED] = 0
@@ -173,7 +169,7 @@ def sync_record(m):
     side = (m[TRACK_LATERAL] << 4) & WORD
     gap = (side - m[car + LATERAL]) & WORD
     m[car + LATERAL_SPEED] = gap
-    if s16(gap) > 2000 or s16(gap) < s16(0xF830):
+    if signed(gap) > 2000 or signed(gap) < signed(0xF830):
         wanted = m[car + LATERAL]
     else:
         wanted = ((gap << 3) + m[car + LATERAL]) & WORD

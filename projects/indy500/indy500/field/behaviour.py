@@ -9,7 +9,7 @@ interpretations (see docs/README.md).
 Left out: what follows an incident (the original jumps to 9614 through 9C68).
 """
 from indy500.field.cars import BEHAVIOUR, CHANCE_COUNTER, ACCELERATION, ALONG, CHANGING, COUNTDOWN, LATERAL, NEXT, PREVIOUS, SPEED, TARGET, _BANKED
-from indy500.core.fixed_math import SIGN, WORD, signed
+from indy500.core.fixed_math import SIGN, WORD, abs16, signed
 from indy500.track.tables import stack_word
 
 LANE, WANTED_LANE = 0x21, 0x20          # bytes: 0, 2 or 4
@@ -57,12 +57,6 @@ def distance_between(first, second):
         value = (value - 19800) & WORD
     value = ((value ^ mask) - mask) & WORD
     return (value << 1) & WORD
-
-
-def abs16(value):
-    """cwd / xor / sub."""
-    mask = WORD if value & SIGN else 0
-    return ((value ^ mask) - mask) & WORD
 
 
 def _next(m):

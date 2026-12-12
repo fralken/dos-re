@@ -11,7 +11,7 @@ distance. Not studied: the meaning of the constants, only what they compute.
 from indy500.field import cars as c
 from indy500.physics import engine
 from indy500.race.laps import PLAYER
-from indy500.core.fixed_math import DATA_SEGMENT, MAX_SIGNED, SIGN, WORD, _table
+from indy500.core.fixed_math import DATA_SEGMENT, MAX_SIGNED, SIGN, WORD, _table, signed
 
 RPM = engine.RPM
 OPTIONS_WORD, ENGINE_LEVEL = 0x9853, 0x9844
@@ -25,11 +25,6 @@ HEARD_SIDE, SPEED_BYTE = 0x985C, 0x9864
 REFERENCE = 0x99A0
 RETIRED, GAP_SIGN = 0x34, 0x43
 AHEAD_LIMIT, BEHIND_LIMIT = 2000, -2000
-
-
-def signed(value, bits=16):
-    value &= (1 << bits) - 1
-    return value - (1 << bits) if value >> (bits - 1) else value
 
 
 def divide(dividend, divisor):

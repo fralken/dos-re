@@ -6,7 +6,7 @@ For each car: how far it moved along the lap since the frame before and sideways
 camera (`2E88`), the pan that this gives (a division of what the car's motion adds up to by its distance) and a factor taken from a table by its speed (`2F6A`);
 the engine sound steps follow the average of that factor over the last 8 frames (a ring of 8 words).
 """
-from indy500.core.fixed_math import DWORD, MAX_SIGNED, SIGN, WORD, angle_of, signed
+from indy500.core.fixed_math import DWORD, MAX_SIGNED, SIGN, WORD, abs16, angle_of, signed
 from indy500.field.behaviour import distance_between as distance
 from indy500.field.cars import GAP_SIGN
 from indy500.physics.suspension import BUMP_PHASE, off_track
@@ -21,10 +21,6 @@ CAMERA_LATERAL, CAR_SIDE, FAR_CAR = 0x2E88, 0x985C, 0x3089
 SLOT, OWNER, PAN, STEP, VOLUME, SUM, INDEX, RING = 0xA87A, 0xA870, 0xA866, 0xA86C, 0xA87C, 0xA824, 0xA828, 0xA82C
 LEADER_STEP, LEADER_PAN, LEADER_VOLUME, LEADER_SUM, LEADER_INDEX, LEADER_RING, LEADER_FLAG = 0xA86A, 0xA864, 0xA87D, 0xA850, 0xA852, 0xA854, 0xA874
 SMOOTH_IN, SMOOTH_OUT, DISTANCE_SCALE = 0xA87F, 0xA880, 0xA876
-
-
-def abs16(value):
-    return abs(signed(value & WORD)) & WORD
 
 
 def sar(value, count):

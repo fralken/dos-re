@@ -1,6 +1,5 @@
 """The camera (607C, with the sines and cosines of 4955): the matrix of the view from the position and the angles, and the record of the camera of the player's car."""
-from indy500.render3d.common import signed
-from indy500.core.fixed_math import WORD
+from indy500.core.fixed_math import WORD, signed
 
 # Variables of the data segment. The camera block 9922-9952 holds the camera position and angles, the sines and cosines kept while the matrix is
 # made, the nine elements of the matrix (MATRIX_*) and three pairs of scaled values (SCALED_*); the names with an address stand for elements whose role was not studied.

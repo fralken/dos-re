@@ -55,10 +55,6 @@ def word(code, offset):
     return code[offset] | code[(offset + 1) & WORD] << 8
 
 
-def signed(value):
-    return value - 0x10000 if value & SIGN else value
-
-
 def initialise(m):
     """C619: the types of the 11 gauges for the car, the old values 'nothing drawn yet'."""
     base = TYPE_BASE[m.data[CAR]] if m.data[CAR] < 3 else 0

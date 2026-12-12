@@ -13,7 +13,7 @@ of the sound options (C32D-C39F, which waits with the event routine 4F52).
 """
 from indy500.core.memory import Memory
 from indy500.field import behaviour
-from indy500.core.fixed_math import MAX_SIGNED, SIGN, WORD
+from indy500.core.fixed_math import MAX_SIGNED, SIGN, WORD, signed
 
 MUSIC_SEGMENT, DISPATCH = 0xA820, 0xA822
 POSITION = (0xA864, 0xA866, 0xA868)           # three word values the frequencies come from
@@ -27,11 +27,6 @@ DEFAULT_POSITION, DEFAULT_WANDER_BASE = 0x800, 0x2000
 CLEARED_WORDS = (0xA87A, 0xA86A, 0xA86C, 0xA86E, 0xA870, 0xA872, 0xA874, 0xA878)
 CLEARED_BYTES = (0xA87D, 0xA87F, 0xA880, 0xA87C, 0xA87E, 0xA882, 0xA884, 0xA883, 0xA885)
 STOP_ENGINE_LIMITS = (0x1C00, 0x2400)
-
-
-def signed(value, bits=16):
-    value &= (1 << bits) - 1
-    return value - (1 << bits) if value >> (bits - 1) else value
 
 
 class SoundLayer:

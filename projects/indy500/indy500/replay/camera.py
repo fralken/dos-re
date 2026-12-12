@@ -10,7 +10,7 @@ The reference car is the first entry of the cars of the replay (`2CA6`: along `2
 from indy500.render3d.camera import product
 from indy500.core import fixed_math as f
 from indy500.track import plane, track
-from indy500.core.fixed_math import SIGN, WORD, signed
+from indy500.core.fixed_math import SIGN, WORD, abs16, signed
 
 REFERENCE, TARGET_ALONG, TARGET_LATERAL, TARGET_DIRECTION = 0x2CAE, 0x2E9A, 0x2E9C, 0x2E9E
 LOOK, SLOPE, UP = 0x2EA4, 0x2EA6, 0x2EA8
@@ -84,11 +84,6 @@ def finish(m):
     m[CAMERA_DIRECTION] = m[TARGET_DIRECTION]
     m[CAMERA_PITCH] = (m[CAMERA_PITCH] + m[OFFSET_PITCH]) & WORD
     m[CAMERA_ROLL] = (m[CAMERA_ROLL] + m[OFFSET_ROLL]) & WORD
-
-
-def abs16(value):
-    value = signed(value & WORD)
-    return abs(value) & WORD
 
 
 def in_car(m):                                                   # ACF2

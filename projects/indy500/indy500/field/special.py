@@ -8,9 +8,9 @@ Names are interpretations (see docs/README.md).
 
 Left out: the crash behaviour 9614 and its start 9C68.
 """
-from indy500.field.behaviour import LANE, WANTED_LANE, abs16, distance, distance_between, drive, follow_lanes, random
+from indy500.field.behaviour import LANE, WANTED_LANE, distance, distance_between, drive, follow_lanes, random
 from indy500.field.cars import ANGLE, ANGLE_RATE, ACCELERATION, ALONG, BEHAVIOUR, CHANGING, COUNTDOWN, FLAGS, LATERAL, LATERAL_SPEED, NEXT, PREVIOUS, SPEED, TARGET, _ROLL_DRAG, steer
-from indy500.core.fixed_math import DWORD, SIGN, WORD, signed
+from indy500.core.fixed_math import DWORD, SIGN, WORD, abs16, signed
 from indy500.race.settings import SESSION, PRACTICE
 from indy500.track.track_limits import LAP_LENGTH
 

@@ -1,8 +1,8 @@
 """The scene of the Instant Replay: the camera of the replay and the cars of its list (the part of 9F9C that sets up the camera, then the drawing of the scene)."""
 from indy500.render3d.camera import set_camera
-from indy500.render3d.common import signed
 from indy500.render3d.views import HIGH_CAMERA, draw_far_cars, draw_in_car, draw_sections_and_cars, draw_sky
 from indy500.replay import cars as replay_cars
+from indy500.core.fixed_math import signed
 CAMERA, FRAME_COUNT, CAMERA_BLOCK = 0x2E78, 0x9584, 0x9540                       # the camera record of the replay; the game's frame count and camera block
 DRAW_MODE, DRAW_FLAGS, SCENE_FLAGS = 0x9568, 0x957C, 0x957B                      # state of the scene (read in 9F9C; the meaning is not studied)
 CAMERA_X, CAMERA_Y, CAMERA_HEIGHT, CAMERA_HEADING, CAMERA_PITCH, CAMERA_ROLL = 0x9542, 0x9544, 0x9546, 0x9548, 0x954A, 0x954C

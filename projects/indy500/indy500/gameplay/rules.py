@@ -8,10 +8,10 @@ interpretations (see docs/README.md).
 """
 from indy500.field import cars as c
 from indy500.field import special as s
-from indy500.field.behaviour import abs16, distance, random
+from indy500.field.behaviour import distance, random
 from indy500.field.crash import CRASHED, CRASHED_NEXT
 from indy500.field.player import REPLAY_FLAG
-from indy500.core.fixed_math import SIGN, WORD, signed
+from indy500.core.fixed_math import SIGN, WORD, abs16, signed
 from indy500.race.laps import FLAG_STATE, LAP_FLAG, PLAYER, STANDINGS
 from indy500.field.special import gap, join_queue, leave_queue, player_route
 from indy500.core.car_state import OPTIONS
@@ -30,10 +30,6 @@ GONE = 0xD8F0                   # lateral position of a car taken away
 REDRAW = 0x9854
 EVENT_FINISH, EVENT_WINNER = ("event", 0x18), ("event", 0x28)
 EFFECT_WINNER = ("effect", 0xC4AF)
-
-
-def s16(value):
-    return signed(value & WORD)
 
 
 def caution_start(m):
@@ -147,7 +143,7 @@ def caution_player(m, car):
     closing = (m[car + c.SPEED] - m[ahead + c.SPEED]) & WORD
     if not closing & SIGN:
         closing = (closing << 2) & WORD
-    closing = s16(closing) >> 1 & WORD
+    closing = signed(closing) >> 1 & WORD
     along = (along - 540 - closing) & WORD
     if not along & SIGN:
         along = 0

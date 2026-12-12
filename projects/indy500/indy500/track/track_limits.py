@@ -5,7 +5,7 @@ All values are raw 16-bit words, as stored by the game; arithmetic wraps like th
 Names are interpretations (see docs/README.md).
 """
 from dataclasses import dataclass
-from indy500.core.fixed_math import MAX_SIGNED, SIGN, WORD
+from indy500.core.fixed_math import MAX_SIGNED, SIGN, WORD, signed
 
 LAP_LENGTH = 39600     # 39600; `along` runs from 0 to LAP_LENGTH - 1
 SEAM_HIGH = 39400      # LAP_LENGTH - 200
@@ -31,11 +31,6 @@ class Hit:
     angle: int          # 95DC, direction normal to the wall
     along_shift: int    # 95DA
     side: int           # INNER or OUTER
-
-
-def signed(value):
-    value &= WORD
-    return value - 0x10000 if value & SIGN else value
 
 
 def lap_delta(previous, current):

@@ -9,10 +9,10 @@ docs/README.md).
 The player's record is a car like the others here; what the game does to the player's own car
 after a contact (985E and 9949) is not part of this module.
 """
-from indy500.field.behaviour import abs16, distance
+from indy500.field.behaviour import distance
 from indy500.track.tables import stack_word
 from indy500.field.cars import ANGLE, BEHAVIOUR, ANGLE_RATE, ALONG, DRAG, LATERAL, LATERAL_ACCELERATION, LATERAL_SPEED, NEXT, PREVIOUS, SPEED, TARGET, _BANKED, _BANK_PULL, _ROLL_DRAG
-from indy500.core.fixed_math import DWORD, MAX_SIGNED, SIGN, WORD, polar, signed
+from indy500.core.fixed_math import DWORD, MAX_SIGNED, SIGN, WORD, abs16, polar, signed
 from indy500.race.laps import PLAYER
 from indy500.field.special import CRASH, ON_ROUTE, REASON, leave_queue
 
@@ -30,10 +30,6 @@ HARD_HIT = 160
 SIDE_LIMIT = 624
 CRASH_REASON = 0x18
 SEARCH = 40
-
-
-def s16(value):
-    return signed(value & WORD)
 
 
 def pair_known(m, first, second):
@@ -73,14 +69,14 @@ def crash_start(m, other, car):
 
 def _times(first, second):
     """imul: the 32-bit product of two signed words as (high, low) words."""
-    product = s16(first) * s16(second) & DWORD
+    product = signed(first) * signed(second) & DWORD
     return product >> 16, product & WORD
 
 
 def _divide(high, divisor):
     """idiv of high:0 by a word."""
-    dividend = s16(high) << 16
-    divisor = s16(divisor)
+    dividend = signed(high) << 16
+    divisor = signed(divisor)
     quotient = abs(dividend) // abs(divisor)
     if (dividend < 0) != (divisor < 0):
         quotient = -quotient
@@ -112,8 +108,8 @@ def collide_near(m, car, other, distance_value):
         return False, effects
     m[DIRECTION_SIDE], m[DIRECTION_ALONG] = side, distance_value
     lateral_difference = (m[other + LATERAL_SPEED] - m[car + LATERAL_SPEED]) & WORD
-    slower = ((s16(m[other + SPEED]) >> 1) - (s16(m[car + SPEED]) >> 1)) & WORD
-    along_difference = s16(slower) >> 2 & WORD
+    slower = ((signed(m[other + SPEED]) >> 1) - (signed(m[car + SPEED]) >> 1)) & WORD
+    along_difference = signed(slower) >> 2 & WORD
     closing = (abs16(along_difference) + abs16(lateral_difference)) & WORD
     m[CLOSING_SPEED] = closing
     if closing < HARD_HIT:
@@ -121,28 +117,28 @@ def collide_near(m, car, other, distance_value):
         return True, effects
     effects.append((m[other + ALONG], m[other + LATERAL],
                     ((along_difference << 2) + m[car + SPEED]) & WORD,
-                    ((s16(lateral_difference) >> 1) + m[car + LATERAL_SPEED]) & WORD,
+                    ((signed(lateral_difference) >> 1) + m[car + LATERAL_SPEED]) & WORD,
                     m.data[car + REAR_WEIGHT] | m.data[other + FRONT_WEIGHT] << 8, closing))
-    speed_part = s16(along_difference) >> 3
-    side_part = s16(lateral_difference) >> 3
-    low = (s16(m[DIRECTION_ALONG]) * side_part) & WORD
-    high = (s16(m[DIRECTION_SIDE]) >> 5) * speed_part & WORD
+    speed_part = signed(along_difference) >> 3
+    side_part = signed(lateral_difference) >> 3
+    low = (signed(m[DIRECTION_ALONG]) * side_part) & WORD
+    high = (signed(m[DIRECTION_SIDE]) >> 5) * speed_part & WORD
     twist = (low + high) & WORD
     m.add(car + ANGLE_RATE, twist)
     m.add(other + ANGLE_RATE, twist)
-    m[SHARE_ALONG] = _divide(s16(m[DIRECTION_ALONG]) >> 1, 41)
-    m[SHARE_ACROSS] = _divide(s16(-s16(m[DIRECTION_SIDE])) >> 1, 625)
+    m[SHARE_ALONG] = _divide(signed(m[DIRECTION_ALONG]) >> 1, 41)
+    m[SHARE_ACROSS] = _divide(signed(-signed(m[DIRECTION_SIDE])) >> 1, 625)
     along_weight = (MAX_SIGNED - abs16(m[SHARE_ALONG])) & WORD
     across_gap = (m[other + LATERAL_SPEED] - m[car + LATERAL_SPEED]) & WORD
     high, _ = _times(along_weight, across_gap)
     cx = high
-    speed_gap = ((s16(m[other + SPEED]) >> 1) - (s16(m[car + SPEED]) >> 1)) & WORD
+    speed_gap = ((signed(m[other + SPEED]) >> 1) - (signed(m[car + SPEED]) >> 1)) & WORD
     bx = speed_gap
-    high, _ = _times(abs16(s16(speed_gap) >> 2 & WORD), m[SHARE_ACROSS])
+    high, _ = _times(abs16(signed(speed_gap) >> 2 & WORD), m[SHARE_ACROSS])
     cx = (cx + high) & WORD
     m.add(car + LATERAL_SPEED, cx)
     m.add(other + LATERAL_SPEED, -cx)
-    scaled = abs16((s16(across_gap) << 3) & WORD)
+    scaled = abs16((signed(across_gap) << 3) & WORD)
     high, _ = _times(scaled, m[SHARE_ALONG])
     cx = high
     weight = (MAX_SIGNED - abs16(m[SHARE_ACROSS])) & WORD
@@ -173,7 +169,7 @@ def _soft(m, car, other):
         if m[other + SPEED] & SIGN and other != PLAYER:
             m[other + SPEED] = 0
     for each in (car, other):
-        value = s16(m[each + ANGLE_RATE]) >> 1 & WORD
+        value = signed(m[each + ANGLE_RATE]) >> 1 & WORD
         if value:
             value = (value + 1) & WORD
         m[each + ANGLE_RATE] = value
@@ -188,7 +184,7 @@ def crashed_contacts(m, car):
         if other == car:
             break
         value = (-distance(m, car, other)) & WORD
-        if value & SIGN or s16(value) >= SEARCH:
+        if value & SIGN or signed(value) >= SEARCH:
             break
         if pair_known(m, car, other):
             continue
@@ -202,7 +198,7 @@ def crashed_contacts(m, car):
         if ahead & SIGN:
             break
         value = (-ahead) & WORD
-        if s16(value) <= -SEARCH:
+        if signed(value) <= -SEARCH:
             break
         if pair_known(m, car, other):
             continue
@@ -284,12 +280,12 @@ def crashed_wall(m, car):
         bp = m[car + SPEED]
     inner, outer = wall_limits(m, m[car + ALONG], previous)
     lateral = m[car + LATERAL]
-    if s16(inner) - s16(lateral) > 0:                   # past the inner limit
+    if signed(inner) - signed(lateral) > 0:                   # past the inner limit
         inside = (inner - lateral) & WORD
         m.add(car + LATERAL, inside)
         m.add(car + LATERAL_SPEED, inside)
         scaled = (inside << 2) & WORD
-        if s16(m[car + SPEED]) - s16(scaled) < 0:
+        if signed(m[car + SPEED]) - signed(scaled) < 0:
             m[car + SPEED] = 0
         else:
             m.add(car + SPEED, -scaled)
@@ -297,12 +293,12 @@ def crashed_wall(m, car):
         m.add(car + ANGLE_RATE, -(((scaled ^ sign) - sign) & WORD))
         m[car + LATERAL_ACCELERATION] = 0
         effects.append(_effect(m, car, scaled))
-    elif s16(outer) - s16(lateral) < 0:                 # past the outer limit
+    elif signed(outer) - signed(lateral) < 0:                 # past the outer limit
         beyond = (outer - lateral) & WORD
         m.add(car + LATERAL, beyond)
         m.add(car + LATERAL_SPEED, beyond)
         scaled = (beyond << 2) & WORD
-        if s16(m[car + SPEED]) + s16(scaled) < 0:
+        if signed(m[car + SPEED]) + signed(scaled) < 0:
             m[car + SPEED] = 0
         else:
             m.add(car + SPEED, scaled)
@@ -339,7 +335,7 @@ def _pit_wall(m, car, bp):
         return []
     effects = []
     if m[car + SPEED]:
-        total = (abs16(m[car + LATERAL_SPEED]) + (s16(m[car + SPEED]) >> 3)) & WORD
+        total = (abs16(m[car + LATERAL_SPEED]) + (signed(m[car + SPEED]) >> 3)) & WORD
         effects.append((m[car + ALONG], m[car + LATERAL], 0, 0, m[car + EFFECT_WORD], total))
     for field in (SPEED, LATERAL_SPEED, LATERAL_ACCELERATION):
         m[car + field] = 0

@@ -15,9 +15,15 @@ WORD, DWORD = 0xFFFF, 0xFFFFFFFF                # masks of a 16-bit and a 32-bit
 SIGN, MAX_SIGNED = 0x8000, 0x7FFF               # the sign bit of a word, the largest positive word
 
 
-def signed(value):
-    value &= WORD
-    return value - 0x10000 if value & SIGN else value
+def signed(value, bits=16):
+    """The value of the low `bits` bits read as a two's complement number."""
+    value &= (1 << bits) - 1
+    return value - (1 << bits) if value >> (bits - 1) else value
+
+
+def abs16(value):
+    """The absolute value of a word, as a word (8000h stays 8000h, as with neg)."""
+    return abs(signed(value)) & WORD
 
 
 def _table(segment, offset, count, code):

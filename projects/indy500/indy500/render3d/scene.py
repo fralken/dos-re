@@ -2,8 +2,8 @@
 from indy500.drivers import gfx as g
 from indy500.render3d import clip, edges
 from indy500.render3d.car_sprites import divide_toward_zero
-from indy500.render3d.common import BACKDROP, BACKDROP_LINES, CAMERA, CAMERA_FLAGS, CENTRE_COLUMN, CENTRE_ROW, COLUMNS, DASHES, DEFER_LIST, DEFER_OBJECT, LEVEL, LINES, MATRIX, PATTERN, POINT, ROWS, SECTION, SOLID, SOLID_IF_NOT_TV, STRIPS, TEXTURED, TEXTURED_IN_CAR, X, Y, Z, signed
-from indy500.core.fixed_math import SIGN, WORD
+from indy500.render3d.common import BACKDROP, BACKDROP_LINES, CAMERA, CAMERA_FLAGS, CENTRE_COLUMN, CENTRE_ROW, COLUMNS, DASHES, DEFER_LIST, DEFER_OBJECT, LEVEL, LINES, MATRIX, PATTERN, POINT, ROWS, SECTION, SOLID, SOLID_IF_NOT_TV, STRIPS, TEXTURED, TEXTURED_IN_CAR, X, Y, Z
+from indy500.core.fixed_math import SIGN, WORD, signed
 
 # variables of the data segment used here (the names that start with VAR_ are variables whose role is not studied)
 VAR_220C = 0x220C

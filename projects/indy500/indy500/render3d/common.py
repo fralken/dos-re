@@ -1,4 +1,5 @@
 """What the modules of the 3D scene share: the offsets of the point records, the camera variables, the ids of the object processors, the levels."""
+from indy500.core.fixed_math import signed
 
 
 CACHE, X, Y, Z = 0, 2, 4, 6
@@ -25,11 +26,6 @@ LINES, BACKDROP_LINES, STRIPS = 0x6912, 0x69E7, 0x6B9B
 
 
 DASHES, DEFER_OBJECT, DEFER_LIST, NOTHING = 0x6ABC, 0x8329, 0x8367, 0xCDF2
-
-
-def signed(value, bits=16):
-    value &= (1 << bits) - 1
-    return value - (1 << bits) if value >> (bits - 1) else value
 
 
 CAMERA_FLAGS = 0x9922
