@@ -5,7 +5,7 @@ from indy500.render3d.car_sprites import MirrorSprite, PIT_ALONG, car_sprite, fa
 from indy500.render3d.common import LEVEL
 from indy500.core.fixed_math import WORD, signed
 
-# variables of the data segment used here (the names that start with VAR_ are variables whose role is not studied)
+# variables of the data segment used here
 CAMERA_X = 0x9542
 CAMERA_Y = 0x9544
 CAMERA_HEIGHT = 0x9546

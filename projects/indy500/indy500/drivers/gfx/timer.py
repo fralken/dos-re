@@ -1,6 +1,6 @@
 from indy500.core.fixed_math import SIGN, WORD
 
-# variables of the data segment used here (the names that start with VAR_ are variables whose role is not studied)
+# variables of the data segment used here
 COLOUR_PHASE = 0x0226                 # the step of the cycle of the colours 1-3 (3, 2, 1)
 TEXTURE_COUNTDOWN = 0x022E            # steps until the textures of the crowd move (6)
 TEXTURE_SHIFT = 0x0230                # the shift of the textures of the crowd (fill.py adds it to the base of a style)

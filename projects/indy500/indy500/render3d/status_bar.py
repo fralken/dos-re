@@ -10,7 +10,7 @@ from indy500.render3d import gauges
 from indy500.core.fixed_math import WORD
 from indy500.field.cars import FLAGS, LAP_GAP, LAPS_LEFT, LINE_CLOCK, LINE_TIME
 
-# variables of the data segment used here (the names that start with VAR_ are variables whose role is not studied)
+# variables of the data segment used here
 FLAG_SHOWN = 0x15DE                   # byte: the state of the flags last shown
 FLASH_PHASES, FLASH_FRAMES = 0x18EA, 0x18EC   # the flashing of the flag: phases left (9), frames left in the phase (5)
 GAP_LAPS_TEXT, GAP_TIME_TEXT = 0x18A4, 0x18AD    # the texts of the gap in laps and in time; the sign is at 18A5h and at 18ADh

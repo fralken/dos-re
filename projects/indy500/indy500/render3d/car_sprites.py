@@ -4,7 +4,7 @@ from indy500.track import plane
 from indy500.core.fixed_math import DWORD, SIGN, WORD, signed
 from indy500.render3d.common import MATRIX
 
-# variables of the data segment used here (the names that start with VAR_ are variables whose role is not studied)
+# variables of the data segment used here
 CAMERA_PITCH = 0x954A
 CAMERA_LATERAL = 0x9550
 SCENE_FLAGS = 0x957B

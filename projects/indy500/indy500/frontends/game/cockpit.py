@@ -19,7 +19,7 @@ from indy500.replay import screen as replay_screen
 from indy500.core.memory import Memory
 from indy500.hardware.ega import Ega
 
-# variables of the data segment used here (the names that start with VAR_ are variables whose role is not studied)
+# variables of the data segment used here
 CAR = 0x348A
 
 WIDTH, HEIGHT = 320, 200

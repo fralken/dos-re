@@ -6,7 +6,7 @@ from indy500.render3d.common import BACKDROP, BACKDROP_LINES, CAMERA, CAMERA_FLA
 from indy500.core.fixed_math import SIGN, WORD, signed
 from indy500.render3d.clip import BOTTOM_ROW, RIGHT_COLUMN
 
-# variables of the data segment used here (the names that start with VAR_ are variables whose role is not studied)
+# variables of the data segment used here
 DOT_PATTERNS = 0x220C                   # the patterns of a point by its size: solid (FFFFh), then sparser
 CAMERA_SECTION = 0x9558                 # the section of the track the camera is in (render3d/views.py)
 DRAW_FLAGS = 0x957C

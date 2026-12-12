@@ -4,7 +4,7 @@ from .lines import line_to, move_to
 from indy500.core import archive, bitmap
 from indy500.core.fixed_math import WORD
 
-# variables of the data segment used here (the names that start with VAR_ are variables whose role is not studied)
+# variables of the data segment used here
 STEERING = 0x9598
 TYRE_ROWS = 0x959A                      # two bytes: the rows of the two tyres, from the travel of the wheels 2 and 3 (physics/suspension)
 DAMAGE_FLAGS = 0x9853

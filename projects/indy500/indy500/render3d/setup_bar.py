@@ -13,7 +13,7 @@ from indy500.render3d.status_bar import average, minutes_text
 from indy500.field.cars import COLOURS, LAP_GAP, NUMBER, TIME_GAP
 from indy500.field.special import REASON
 
-# variables of the data segment used here (the names that start with VAR_ are variables whose role is not studied)
+# variables of the data segment used here
 REASON_TEXTS = 0x17DC                   # the texts of the reasons of a retirement, by the reason byte
 LINE_STARTS = 0x1892                    # the text that starts each of the three lines of the standings in the race
 COMPOUNDS = (0x9648, 0x966C, 0x9690, 0x96B4)        # the compound in the records of the four wheels (24h bytes apart)

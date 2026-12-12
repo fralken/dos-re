@@ -16,7 +16,7 @@ from indy500.drivers import gfx as g
 from indy500.core import archive, bitmap
 from indy500.core.fixed_math import SIGN, WORD
 
-# variables of the data segment used here (the names that start with VAR_ are variables whose role is not studied)
+# variables of the data segment used here
 CAR = 0x348A
 REAR_AVERAGE = 0x9708
 RPM = 0x977A

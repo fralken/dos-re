@@ -47,7 +47,7 @@ from indy500.frontends.topview.help import FOOTER
 from indy500.frontends.topview.view import TopView
 from indy500.replay import play as replay_play
 
-# variables of the data segment used here (the names that start with VAR_ are variables whose role is not studied)
+# variables of the data segment used here
 TAPE_POINTER = 0x2C20
 VIEW = 0x2F4F
 
