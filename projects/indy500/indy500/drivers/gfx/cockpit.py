@@ -6,8 +6,7 @@ from indy500.core.fixed_math import WORD
 
 # variables of the data segment used here (the names that start with VAR_ are variables whose role is not studied)
 STEERING = 0x9598
-GAUGE = 0x959A
-VAR_959B = 0x959B
+TYRE_ROWS = 0x959A                      # two bytes: the rows of the two tyres, from the travel of the wheels 2 and 3 (physics/suspension)
 DAMAGE_FLAGS = 0x9853
 
 
@@ -110,13 +109,13 @@ def blit_sprite(ega, sprite, column, row, page=0):
 
 def draw_tyres(ega, m, sprites, state, fascia=0, page=0):
     """Entry 4Fh (140C): the two tyres and the upper edge of the dashboard. The turn of the steering
-    (9598) chooses the pair of sprites, the weight on each front wheel (959A, 959B) the row, and a hit
+    (9598) chooses the pair of sprites, the travel of the suspension of the wheels 2 and 3 (959A, 959B) the row, and a hit
     tyre (bits 4 and 8 of 9853) shows the sprites 1Ah/1Bh the first frame and 1Ch/1Dh after.
     `state` keeps the two words the driver remembers (739A, 739C)."""
     turn = ((m[STEERING] + 0x80) >> 8) & 0xFF
     turn = turn - 256 if turn & 0x80 else turn
     index = 0x0C - (turn & ~1)
-    rows = (m.data[GAUGE] + 0x76) & 0xFF, (m.data[VAR_959B] + 0x76) & 0xFF
+    rows = (m.data[TYRE_ROWS] + 0x76) & 0xFF, (m.data[TYRE_ROWS + 1] + 0x76) & 0xFF
     flags = m.data[DAMAGE_FLAGS]
     for side, (column, hit_flag, remembered, first, second) in enumerate(
             ((0, 4, "left", 0x1A, 0x1C), (0x108, 8, "right", 0x1B, 0x1D))):

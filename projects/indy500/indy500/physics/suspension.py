@@ -29,7 +29,7 @@ ROLL_DAMPING, PITCH_DAMPING = 0x981F, 0x9821
 TILT_PITCH, TILT_ROLL = 0x960C, 0x960E           # body tilt
 WHEEL_ANGLE, WHEEL_ANGLE_BASE = 0x97E3, 0x97EB   # base: every second word
 SPRING = (0x980A, 0x980F, 0x97FE, 0x9803)        # divisors, one per wheel
-GAUGE = 0x959A                                   # two bytes
+TYRE_ROWS = 0x959A                               # two bytes: the travel of the wheels 2 and 3, the rows of the tyres of the cockpit
 
 
 def shift_right(value, places=1):
@@ -181,8 +181,8 @@ def wheel_angles(m, roll_part, pitch_part):
         travel.append(0 if value & SIGN else min(value, 574))
     for wheel, value in enumerate(travel):
         m[WHEEL_ANGLE + 2 * wheel] = value
-    m.data[GAUGE] = (travel[2] << 3) >> 8 & 0xFF
-    m.data[GAUGE + 1] = (travel[3] << 3) >> 8 & 0xFF
+    m.data[TYRE_ROWS] = (travel[2] << 3) >> 8 & 0xFF
+    m.data[TYRE_ROWS + 1] = (travel[3] << 3) >> 8 & 0xFF
     for wheel, sign in enumerate((1, -1, 1, -1)):
         m.add(WHEEL_ANGLE + 2 * wheel,
               m[WHEEL_ANGLE_BASE + 4 * wheel] + sign * m[TILT_ROLL])

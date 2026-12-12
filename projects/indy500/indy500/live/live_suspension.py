@@ -24,7 +24,7 @@ live.BLOCKS = ((0x9580, 0x300), (0xA870, 0x20), (q.BUMP_TABLE, 0x200))
 live.MAX_CYCLES = 8000
 live.REBUILD = q.suspension
 WRITTEN = live.WRITTEN = {address + i for address in WORDS for i in (0, 1)}
-live.WRITTEN |= {t.SURFACE_FLAGS, q.GAUGE, q.GAUGE + 1}
+live.WRITTEN |= {t.SURFACE_FLAGS, q.TYRE_ROWS, q.TYRE_ROWS + 1}
 
 if __name__ == "__main__":
     live.main()
