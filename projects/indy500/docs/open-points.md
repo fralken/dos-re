@@ -46,4 +46,4 @@ Layout: the project lives in `projects/indy500/` (package, notes, scripts, its o
 project could reuse (the emulators of the EGA and the OPL2, `core/memory.py`, the reader of the executable in `core/fixed_math.py`, `live/link.py` and `live/sampler.py`, the loading of the original
 code in Unicorn in `tests/machine.py`) stay in the package until a second project needs them; then they go to a shared package.
 
-- The victory ceremony is shown when the player who won leaves the race with Escape: what takes the original there by itself after the finish (a timer, a key) was not read. The ceremony music is assumed to be the title tune.
+- The ceremony music is assumed to be the title tune (not heard).
