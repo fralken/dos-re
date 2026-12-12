@@ -16,7 +16,9 @@ from indy500.physics.controls import PIT_FLAGS
 from indy500.physics.engine import BOOST, FUEL, GEAR, RATIO, RATIOS
 from indy500.core.fixed_math import DATA_SEGMENT, SIGN, WORD, _table, signed
 from indy500.physics.motion import MASS
-from indy500.core.car_state import DAMAGE_FLAGS
+from indy500.core.car_state import CAMBER_SETTINGS, DAMAGE_FLAGS, FRONT_WING_SETTING, REAR_WING_SETTING, SHOCK_SETTINGS
+from indy500.physics.air import FRONT_DOWNFORCE, REAR_DOWNFORCE
+from indy500.physics.suspension import WHEEL_ANGLE_BASE
 
 SESSION = 0x9560                            # 0 practice, 1 qualifying, 2 race
 PRACTICE, QUALIFYING, RACE = 0, 1, 2
@@ -65,20 +67,18 @@ class Setting:
 
 
 def _settings():
-    table = {FRONT_WING: Setting(0x9630, 0x962E, 383, 7672, 13800),
-             REAR_WING: Setting(0x962C, 0x962A, 795, 12280, 25000),
+    table = {FRONT_WING: Setting(FRONT_WING_SETTING, FRONT_DOWNFORCE, 383, 7672, 13800),
+             REAR_WING: Setting(REAR_WING_SETTING, REAR_DOWNFORCE, 795, 12280, 25000),
              STAGGER_ITEM: Setting(STAGGER_SETTING, 0, 100, -1000, 1000),
              GEARS: Setting(GEAR_SETTING, 0, 10, 280, 490)}
     for item, wheel in zip(PRESSURES, ITEM_WHEELS):
         address = y.record(wheel, PRESSURE_SETTING)
         table[item] = Setting(address, 0, 512, 10240, 0x5000)
-    for item, stored, applied in zip(SHOCKS, (0x9800, 0x980C, 0x9807, 0x97FB),
-                                     (0x9802, 0x980E, 0x9809, 0x97FD)):
-        table[item] = Setting(stored, applied, 256, 2047, 4095)
-    for item, stored, applied, step in zip(CAMBER, (0x97F9, 0x97F1, 0x97ED, 0x97F5),
-                                           (0x97F7, 0x97EF, 0x97EB, 0x97F3),
-                                           (-32, 32, -32, 32)):
-        table[item] = Setting(stored, applied, step, -640, 128)
+    springs = (SPRING_LEFT_REAR, SPRING_RIGHT_REAR, SPRING_LEFT_FRONT, SPRING_RIGHT_FRONT)
+    for item, wheel in zip(SHOCKS, ITEM_WHEELS):
+        table[item] = Setting(SHOCK_SETTINGS[wheel], springs[wheel], 256, 2047, 4095)
+    for item, wheel, step in zip(CAMBER, ITEM_WHEELS, (-32, 32, -32, 32)):
+        table[item] = Setting(CAMBER_SETTINGS[wheel], WHEEL_ANGLE_BASE + 4 * wheel, step, -640, 128)
     return table
 
 

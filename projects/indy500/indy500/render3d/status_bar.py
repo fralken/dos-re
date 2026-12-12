@@ -13,8 +13,11 @@ from indy500.field.cars import FLAGS, LAP_GAP, LAPS_LEFT, LINE_CLOCK, LINE_TIME
 # variables of the data segment used here
 FLAG_SHOWN = 0x15DE                   # byte: the state of the flags last shown
 FLASH_PHASES, FLASH_FRAMES = 0x18EA, 0x18EC   # the flashing of the flag: phases left (9), frames left in the phase (5)
-GAP_LAPS_TEXT, GAP_TIME_TEXT = 0x18A4, 0x18AD    # the texts of the gap in laps and in time; the sign is at 18A5h and at 18ADh
-GAP_LAPS_SIGN, GAP_TIME_SIGN = 0x18A5, 0x18AD
+GAP_POSITION = 0x18C6                 # a text that only moves to where the gap is printed
+GAP_LAPS_TEXT, GAP_TIME_TEXT = 0x18A4, 0x18AD    # " -0:00.0" after a gap in laps, "-0:00.0" alone; minutes_text writes the digits
+GAP_LAPS_SIGN, GAP_LAPS_DIGITS = GAP_LAPS_TEXT + 1, GAP_LAPS_TEXT + 2
+GAP_TIME_SIGN, GAP_TIME_DIGITS = GAP_TIME_TEXT, GAP_TIME_TEXT + 1
+LAPS_DOWN_TEXT, LEAD_LAP_TEXT, FLAGGED_TEXT = 0x18DA, 0x18CA, 0x1AD8     # "    DOWN", "LEAD LAP", "FLAGGED"
 FLAG_STATE = 0x985A
 GAP_AHEAD = 0x9A48
 GAP_BEHIND = 0x9A4A
@@ -27,6 +30,10 @@ PLAYER = 0x9A5A
 TITLES = 0x1682                       # the three lists of the title, a word each
 PRACTICE_LAP_INFO, QUALIFYING_LAP_INFO, RACE_LAP_INFO, RACE_FLAGGED = 0x18EE, 0x1972, 0x19F8, 0x1A64
 TIME_MASK, SPEED_MASK, COUNT_MASK = 0x1760, 0x1760, 0x1776
+PLACE_MASK, AVERAGE_MASK = 0x1748, 0x1767           # the masks of text.number are read backwards: "*#" and "**#.##"
+LAPS_MINUS_ONE, LAPS_MINUS_TWO, LAPS_PLUS_ONE, LAPS_PLUS_TWO, LAPS_THREE = 0x179E, 0x17A2, 0x17A6, 0x17AA, 0x17AE   # "-#", "-##", "+#", "+##", "###"
+LONGEST_GAP = 1799                    # tenths of a second: 2:59.9
+SPEED_NUMERATOR = 9000000             # the average speed is this over the tenths of a second of a lap
 CURRENT, BEST, LAST, AVERAGE = 0x95B0, 0x95B5, 0x95BA, 0x95BF
 LAST_SPEED, BEST_SPEED, AVERAGE_SPEED, LAPS = 0x95A0, 0x95A2, 0x95A4, 0x959C
 CARS = 0xA518
@@ -66,7 +73,7 @@ def update(text, m, session):
     if session != 2:
         text.time(0x14, 2, CURRENT)
     elif not m.data[PLAYER + FLAGS] & 1:
-        text.number(0x26, 2, 0x1748, m[RACE_PLACE])
+        text.number(0x26, 2, PLACE_MASK, m[RACE_PLACE])
 
 
 def practice(text, m):
@@ -91,16 +98,25 @@ def qualifying(text, m):
     text.number(0x24, 2, COUNT_MASK, m[LAPS])
 
 
+def laps_mask(laps, plus):
+    """The mask of a gap in laps: the sign and one or two digits, or three digits and no sign."""
+    if laps > 99:
+        return LAPS_THREE
+    if plus:
+        return LAPS_PLUS_TWO if laps > 9 else LAPS_PLUS_ONE
+    return LAPS_MINUS_TWO if laps > 9 else LAPS_MINUS_ONE
+
+
 def minutes_text(m, value, address):
     """5588: the time in tenths of a second (at most 1799) as m:ss.t at `address` + 0, 2, 3, 5."""
-    value = min(value, 0x707)
-    m.data[address + 5] = 0x30 + value % 10
+    value = min(value, LONGEST_GAP)
+    m.data[address + 5] = ord("0") + value % 10
     value //= 10
-    m.data[address + 3] = 0x30 + value % 10
+    m.data[address + 3] = ord("0") + value % 10
     value //= 10
-    m.data[address + 2] = 0x30 + value % 6
+    m.data[address + 2] = ord("0") + value % 6
     value //= 6
-    m.data[address] = (value + 0x30) & 0xFF
+    m.data[address] = (value + ord("0")) & 0xFF
 
 
 def average(text, m, column, row, car=PLAYER):
@@ -111,8 +127,8 @@ def average(text, m, column, row, car=PLAYER):
     if 0 < remaining < 0x100 and remaining > high:
         quotient = ((high << 16 | low) // remaining) & WORD
         if quotient:
-            value = ((0x89 << 16 | 0x5440) // quotient) & WORD
-    text.number(column, row, 0x1767, value)
+            value = (SPEED_NUMERATOR // quotient) & WORD
+    text.number(column, row, AVERAGE_MASK, value)
     text.run(MILES_PER_HOUR_TEXT)
 
 
@@ -122,32 +138,30 @@ def gap(text, m):
     if behind or m[GAP_BEHIND]:
         count = behind
         if count:
-            mask = 0x17AE if count > 0x63 else 0x17AA if count > 9 else 0x17A6
-            text.number(0x13, 2, mask, count)
-            minutes_text(m, m[GAP_BEHIND], 0x18A6)
+            text.number(0x13, 2, laps_mask(count, plus=True), count)
+            minutes_text(m, m[GAP_BEHIND], GAP_LAPS_DIGITS)
             m.data[GAP_LAPS_SIGN] = ord("+")                    # behind: shown with a plus, then the minus again
             text.run(GAP_LAPS_TEXT)
             m.data[GAP_LAPS_SIGN] = ord("-")
         else:
-            minutes_text(m, m[GAP_BEHIND], 0x18AE)
+            minutes_text(m, m[GAP_BEHIND], GAP_TIME_DIGITS)
             m.data[GAP_TIME_SIGN] = ord("+")
             text.run(GAP_TIME_TEXT)
             m.data[GAP_TIME_SIGN] = ord("-")
         return
     ahead = m.data[GAP_AHEAD_LAPS]
     if ahead:
-        mask = 0x17AE if ahead > 0x63 else 0x17A2 if ahead > 9 else 0x179E
-        text.number(0x13, 2, mask, ahead)
-        minutes_text(m, m[GAP_AHEAD], 0x18A6)
+        text.number(0x13, 2, laps_mask(ahead, plus=False), ahead)
+        minutes_text(m, m[GAP_AHEAD], GAP_LAPS_DIGITS)
         text.run(GAP_LAPS_TEXT)
     else:
-        minutes_text(m, m[GAP_AHEAD], 0x18AE)
+        minutes_text(m, m[GAP_AHEAD], GAP_TIME_DIGITS)
         text.run(GAP_TIME_TEXT)
 
 
 def lead(text, m):
     """530A: the gap to the car ahead, after its label."""
-    text.run(0x18C6)
+    text.run(GAP_POSITION)
     gap(text, m)
 
 
@@ -156,25 +170,25 @@ def race(text, m):
     otherwise the last lap; then the cars, the laps done, the laps behind the leader and the gap."""
     if m.data[PLAYER + FLAGS] & 1:
         text.run(RACE_FLAGGED)
-        text.number(0x26, 2, 0x1748, m[RACE_PLACE])
+        text.number(0x26, 2, PLACE_MASK, m[RACE_PLACE])
         text.move(0x14, 1)
         text.colour(0xF)
         if m.data[PLAYER + LAPS_LEFT] == 0 and m[PLAYER + LINE_CLOCK] < 10:
             seconds = ((m[PLAYER + LINE_CLOCK] << 16) | m[PLAYER + LINE_TIME]) // 10
             digits = FLAGGED_TIME
-            m.data[digits + 6] = 0x30 + seconds % 10
+            m.data[digits + 6] = ord("0") + seconds % 10
             seconds //= 10
-            m.data[digits + 5] = 0x30 + seconds % 6
+            m.data[digits + 5] = ord("0") + seconds % 6
             seconds //= 6
-            m.data[digits + 3] = 0x30 + seconds % 10
+            m.data[digits + 3] = ord("0") + seconds % 10
             seconds //= 10
-            m.data[digits + 2] = 0x30 + seconds % 6
+            m.data[digits + 2] = ord("0") + seconds % 6
             seconds //= 6
-            m.data[digits] = 0x30 + seconds % 10
+            m.data[digits] = ord("0") + seconds % 10
             text.run(digits)
             average(text, m, 0x1D, 1)
         else:
-            text.run(0x1AD8)
+            text.run(FLAGGED_TEXT)
         text.colour(0xF)
     else:
         text.run(RACE_LAP_INFO)
@@ -184,10 +198,10 @@ def race(text, m):
     text.number(0x19, 0, COUNT_MASK, (m.data[CARS] - 1) & WORD)
     text.number(0x12, 0, COUNT_MASK, (m.data[CARS] - m.data[PLAYER + LAPS_LEFT]) & WORD)
     if m.data[PLAYER + LAP_GAP]:
-        text.run(0x18DA)
+        text.run(LAPS_DOWN_TEXT)
         text.number(0x20, 0, COUNT_MASK, m.data[PLAYER + LAP_GAP])
     else:
-        text.run(0x18CA)
+        text.run(LEAD_LAP_TEXT)
     lead(text, m)
 
 

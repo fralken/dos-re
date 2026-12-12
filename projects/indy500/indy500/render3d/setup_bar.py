@@ -9,15 +9,17 @@ from indy500.core import bitmap
 from indy500.core.fixed_math import SIGN, WORD, signed
 from indy500.drivers.gfx import panel
 from indy500.drivers.text import CURSOR, FIRST_CHARACTER, FONT, GLYPH_ROWS, ROW_BYTES, Text
-from indy500.render3d.status_bar import average, minutes_text
+from indy500.render3d.status_bar import average, laps_mask, minutes_text
+from indy500.core.car_state import (CAMBER_SETTINGS, FRONT_LEFT, FRONT_RIGHT, FRONT_WING_SETTING, REAR_LEFT, REAR_RIGHT,
+                                    REAR_WING_SETTING, SHOCK_SETTINGS, tyre_field)
 from indy500.field.cars import COLOURS, LAP_GAP, NUMBER, TIME_GAP
 from indy500.field.special import REASON
 
 # variables of the data segment used here
 REASON_TEXTS = 0x17DC                   # the texts of the reasons of a retirement, by the reason byte
 LINE_STARTS = 0x1892                    # the text that starts each of the three lines of the standings in the race
-COMPOUNDS = (0x9648, 0x966C, 0x9690, 0x96B4)        # the compound in the records of the four wheels (24h bytes apart)
-PRESSURES = (0x9662, 0x9686, 0x96AA, 0x96CE)        # the pressure in the same records
+# the fields of the record of a tyre that the bar shows (physics/tyres.py)
+COMPOUND, WEAR_LEFT, PRESSURE, TEMPERATURES = -0x02, 0x06, 0x18, 0x1C      # the compound is the word before the record; the high word of the wear; inside, middle, outside
 
 SESSION, IN_BOX = 0x9560, 0x9855
 QUALIFYING_SPEED = 0x3E                     # in a car record (race/laps.py)
@@ -26,9 +28,36 @@ RANK_MASK, NUMBER_MASK, QUALIFYING_MASK, TYRE_MASK = 0x1748, 0x174B, 0x1760, 0x1
 LEFT_STAGGER, RIGHT_STAGGER, CAMBER_MASK, CAMBER_NEGATIVE, GEAR_MASK = 0x1780, 0x1786, 0x178C, 0x1792, 0x1798
 POSITIONS_TIMER, PRACTICE_ORDER, RACE_ORDER, FIRST_PLACE = 0x15DA, 0x9A4E, 0x9A50, 0x9857
 FUEL, FUEL_LEFT, FUEL_USED, MILES = 0x9796, 0x9794, 0x9708, 0x9798
-FRONT_WING, REAR_WING, STAGGER, LIT = 0x9630, 0x962C, 0x984F, 0x9853
+STAGGER, LIT = 0x984F, 0x9853
 GEARS = (0x9788, 0x9786, 0x9784, 0x9782)
 CAR_ITEM = 20                                               # the little car of the standings
+
+# the texts that the bar runs (Text.run); the four wheels of a view are in the order of the game
+STANDINGS_TEXT, NO_LAPS_DOWN, STANDING_GAP_TEXT = 0x1AE0, 0x18C2, 0x18B9   # the title and the three MPH; blanks; " -0:00.0"
+STANDING_GAP_DIGITS = STANDING_GAP_TEXT + 2
+FUEL_TEXT = 0x1B2D
+WINGS_TEXT, WINGS_FRONT_LIT, WINGS_REAR_LIT = 0x1B92, 0x1BC5, 0x1BDB     # the labels FRONT and REAR, the one chosen in white
+RUBBER_TEXT, COMPOUND_TITLES = 0x1BF1, (0x1C85, 0x1CB3, 0x1C29, 0x1C57)  # SOFT, MEDIUM, HARD; LEFT REAR... with "@F"
+COMPOUND_MARKS = (0x1CE1, 0x1CEC, 0x1CF7)                                # the mark beside SOFT, MEDIUM or HARD
+STAGGER_TEXT = 0x1D02
+PRESSURES_TEXT, PRESSURE_TITLES = 0x1D6A, (0x1E0A, 0x1E3B, 0x1DAB, 0x1DDC)   # the key of the temperatures; LEFT REAR... with "PSI"
+SHOCKS_TEXT, SHOCK_TITLES = 0x1E6C, (0x1F08, 0x1F35, 0x1EAD, 0x1EDC)
+CAMBERS_TEXT, CAMBER_TITLES = 0x1F61, (0x2001, 0x2032, 0x1FA2, 0x1FD3)
+GEARS_TEXT, IN_PIT_TEXT = 0x2064, 0x20C9
+PIT_ITEM_TEXTS = {23: 0x20D8, 24: 0x2104, 25: 0x2132, 26: 0x2160, 27: 0x218E}   # FUEL and the four tyres, the chosen one in white
+PIT_KEYS_TEXT = 0x21BA                                                         # SPACE: CHOOSE, ENTER: CHANGE
+TYRE_VIEWS = {5: "compounds", 10: "pressures", 14: "shocks", 18: "cambers"}    # the first view of each group of four
+VIEW_WHEELS = (FRONT_RIGHT, REAR_RIGHT, REAR_LEFT, FRONT_LEFT)                 # the wheel of each view of a group (race/settings.ITEM_WHEELS)
+WEAR_FRONT, WEAR_FRONT_STEP, WEAR_REAR, WEAR_REAR_STEP = 850, 77, 700, 58      # the full wear and a step of the board's bars
+
+
+def view_wheel(view):
+    """The wheel of a view of the tyres (5-8, 10-21), whether the picture is from behind and the side of the car the wheel is on."""
+    first = max(first for first in TYRE_VIEWS if first <= view)
+    wheel = VIEW_WHEELS[view - first]
+    behind = wheel in (REAR_LEFT, REAR_RIGHT)
+    side = int(wheel in (FRONT_RIGHT, REAR_LEFT))           # seen from behind, the left wheel is on the right
+    return wheel, behind, side
 
 
 def load(ega, indy2, car_colour=panel.CAR_COLOUR):
@@ -71,20 +100,23 @@ class Bar:
 
     def tyres_from_front(self, side):
         m = self.m
-        panel.front_tyres(self.ega, side, m[COMPOUNDS[2]], m[COMPOUNDS[3]], 0xB, 0xB, self.page)
+        panel.front_tyres(self.ega, side, m[tyre_field(FRONT_LEFT, COMPOUND)], m[tyre_field(FRONT_RIGHT, COMPOUND)], 0xB, 0xB, self.page)
 
     def tyres_from_behind(self, side):
         m = self.m
-        panel.rear_tyres(self.ega, side, m[COMPOUNDS[0]], m[COMPOUNDS[1]], 0xC, 0xC, self.page)
+        panel.rear_tyres(self.ega, side, m[tyre_field(REAR_LEFT, COMPOUND)], m[tyre_field(REAR_RIGHT, COMPOUND)], 0xC, 0xC, self.page)
 
-    def lit(self, value, side, bit):
-        """584F: the pressure of a tyre (blank, as zero, while its light is on)."""
-        value = 0 if self.m.data[LIT] & bit else value
+    def tyres(self, behind, side):
+        (self.tyres_from_behind if behind else self.tyres_from_front)(side)
+
+    def lit(self, wheel, side):
+        """584F: the pressure of a tyre (blank, as zero, while its light is on: one bit for each wheel)."""
+        value = 0 if self.m.data[LIT] & 1 << wheel else self.m[tyre_field(wheel, PRESSURE)]
         self.text.colour(0xF)
-        self.text.number(0xD if side else 0x14, 2, TYRE_MASK, value // 0x2A8)
+        self.text.number(0xD if side else 0x14, 2, TYRE_MASK, value // 680)                # 680 units for a PSI
 
     def temperature(self, column, row, value):
-        self.text.number(column, row, COUNT_MASK, ((value >> 5) - 0x1CB) & WORD)
+        self.text.number(column, row, COUNT_MASK, ((value >> 5) - 459) & WORD)
 
     # --- the standings (view 1) -----------------------------------------------------------------------------------------
     def standings(self):
@@ -124,47 +156,45 @@ class Bar:
         else:
             laps = data[car + LAP_GAP]
             if laps:
-                mask = 0x17AE if laps > 0x63 else 0x17A2 if laps > 9 else 0x179E
-                text.number(0x1D, row, mask, laps)
+                text.number(0x1D, row, laps_mask(laps, plus=False), laps)
             else:
-                text.run(0x18C2)
-            minutes_text(m, m[car + TIME_GAP], 0x18BB)
-            text.run(0x18B9)
+                text.run(NO_LAPS_DOWN)
+            minutes_text(m, m[car + TIME_GAP], STANDING_GAP_DIGITS)
+            text.run(STANDING_GAP_TEXT)
 
     # --- the drawing of each view -----------------------------------------------------------------------------------------
     def draw(self, view):
         ega, m, text, page = self.ega, self.m, self.text, self.page
         if view == 1:
-            text.run(0x1AE0)
+            text.run(STANDINGS_TEXT)
             panel.positions(ega, page)
             self.standings()
             m[POSITIONS_TIMER] = 0x1E
         elif view == 2:                                       # 55B9: fuel
             self.dim()
-            text.run(0x1B2D)
+            text.run(FUEL_TEXT)
             text.colour(0xF)
             text.number(0x26, 0, FUEL_MASK, ((m[FUEL] + 0x10) & WORD) >> 5)
         elif view in (3, 4):                                  # 55E2: wings
             self.dim()
-            text.run(0x1B92)
-            text.run(0x1BC5 if view == 3 else 0x1BDB)
+            text.run(WINGS_TEXT)
+            text.run(WINGS_FRONT_LIT if view == 3 else WINGS_REAR_LIT)
             panel.side_car(ega, page)
-            panel.wing(ega, 0, m[FRONT_WING], view != 3, page)
-            panel.wing(ega, 1, m[REAR_WING], view == 3, page)
-            panel.aerofoils(ega, m, m[FRONT_WING], m[REAR_WING], page)
+            front, rear = m[FRONT_WING_SETTING], m[REAR_WING_SETTING]
+            panel.wing(ega, 0, front, view != 3, page)
+            panel.wing(ega, 1, rear, view == 3, page)
+            panel.aerofoils(ega, m, front, rear, page)
         elif view in (5, 6, 7, 8):                            # 5646: compounds
             self.dim()
-            text.run(0x1BF1)
+            text.run(RUBBER_TEXT)
             panel.compounds_key(ega, page)
-            title, side, behind, word = {8: (0x1C29, 0, False, COMPOUNDS[2]), 5: (0x1C57, 1, False, COMPOUNDS[3]),
-                                         7: (0x1C85, 1, True, COMPOUNDS[0]), 6: (0x1CB3, 0, True, COMPOUNDS[1])}[view]
-            text.run(title)
-            (self.tyres_from_behind if behind else self.tyres_from_front)(side)
-            compound = m[word]
-            text.run(0x1CE1 if compound == 0 else 0x1CEC if compound == 1 else 0x1CF7)
+            wheel, behind, side = view_wheel(view)
+            text.run(COMPOUND_TITLES[wheel])
+            self.tyres(behind, side)
+            text.run(COMPOUND_MARKS[min(m[tyre_field(wheel, COMPOUND)], 2)])
         elif view == 9:                                       # 5718: stagger
             self.dim()
-            text.run(0x1D02)
+            text.run(STAGGER_TEXT)
             value = signed(m[STAGGER])
             mask = RIGHT_STAGGER if value < 0 else LEFT_STAGGER
             shown = (abs(value) // 10) & 0xFF
@@ -175,47 +205,44 @@ class Bar:
             shift >>= 1
             left = 0xC + shift + carry if value < 0 else 0xC - shift - carry
             right = 0xC - shift if value < 0 else 0xC + shift
-            panel.rear_tyres(ega, 0, m[COMPOUNDS[0]], m[COMPOUNDS[1]], left, right, page)
+            panel.rear_tyres(ega, 0, m[tyre_field(REAR_LEFT, COMPOUND)], m[tyre_field(REAR_RIGHT, COMPOUND)], left, right, page)
         elif view in (10, 11, 12, 13):                        # 578E: pressures
             self.dim()
-            text.run(0x1D6A)
-            title, side, behind, pressure, bit = {13: (0x1DAB, 0, False, PRESSURES[2], 4), 10: (0x1DDC, 1, False, PRESSURES[3], 8),
-                                                  12: (0x1E0A, 1, True, PRESSURES[0], 1), 11: (0x1E3B, 0, True, PRESSURES[1], 2)}[view]
-            text.run(title)
-            (self.tyres_from_behind if behind else self.tyres_from_front)(side)
-            self.lit(m[pressure], side, bit)
+            text.run(PRESSURES_TEXT)
+            wheel, behind, side = view_wheel(view)
+            text.run(PRESSURE_TITLES[wheel])
+            self.tyres(behind, side)
+            self.lit(wheel, side)
         elif view in (14, 15, 16, 17):                        # 587F: shock absorbers
             self.dim(race_too=True)
-            text.run(0x1E6C)
+            text.run(SHOCKS_TEXT)
             panel.shock(ega, page)
-            title, side, behind, setting = {17: (0x1EAD, 0, False, 0x97FB), 14: (0x1EDC, 1, False, 0x9800),
-                                            16: (0x1F08, 1, True, 0x9807), 15: (0x1F35, 0, True, 0x980C)}[view]
-            text.run(title)
-            (self.tyres_from_behind if behind else self.tyres_from_front)(side)
-            panel.shock_mark(ega, m[setting], page)
+            wheel, behind, side = view_wheel(view)
+            text.run(SHOCK_TITLES[wheel])
+            self.tyres(behind, side)
+            panel.shock_mark(ega, m[SHOCK_SETTINGS[wheel]], page)
         elif view in (18, 19, 20, 21):                        # 593E: camber
             self.dim(race_too=True)
-            text.run(0x1F61)
-            title, side, behind, setting = {21: (0x1FA2, 0, False, 0x97F5), 18: (0x1FD3, 1, False, 0x97F9),
-                                            20: (0x2001, 1, True, 0x97ED), 19: (0x2032, 0, True, 0x97F1)}[view]
-            text.run(title)
-            (self.tyres_from_behind if behind else self.tyres_from_front)(side)
+            text.run(CAMBERS_TEXT)
+            wheel, behind, side = view_wheel(view)
+            text.run(CAMBER_TITLES[wheel])
+            self.tyres(behind, side)
             text.colour(0xF)
-            degrees = signed((0x100 + m[setting]) & WORD) >> 5
+            degrees = signed((0x100 + m[CAMBER_SETTINGS[wheel]]) & WORD) >> 5
             low = degrees & 0xFF
-            shown = signed(((low - 0x100 if low >= 0x80 else low) * 0x19) & WORD)
+            shown = signed(((low - 0x100 if low >= 0x80 else low) * 25) & WORD)
             mask = CAMBER_NEGATIVE if shown < 0 else CAMBER_MASK
             text.number(0xD if side else 0x14, 2, mask, abs(shown))
             panel.camber_mark(ega, m, side, degrees & WORD, page)
         elif view == 22:                                      # 5A3D: gears
             self.dim(race_too=True)
-            text.run(0x2064)
+            text.run(GEARS_TEXT)
             text.colour(0xF)
             for column, gear in zip((0xE, 0x14, 0x1A, 0x20), GEARS):
                 text.number(column, 1, GEAR_MASK, m[gear])
         elif view >= 23:                                      # 5081: the pit board's text
             panel.board(ega, page)
-            text.run(0x20C9)
+            text.run(IN_PIT_TEXT)
 
     # --- what is printed at every frame -------------------------------------------------------------------------------------
     def update(self, view):
@@ -228,34 +255,35 @@ class Bar:
             if m[MILES]:
                 used = m[FUEL_USED]
                 used = 0 if used & SIGN else used
-                economy = (used * 0x2B // m[MILES]) & WORD
+                economy = (used * 43 // m[MILES]) & WORD
             text.number(0x16, 1, MPG_MASK, economy)
-            text.number(0x19, 2, FUEL_MASK, (economy * gallons // 0xFA) & WORD)
+            text.number(0x19, 2, FUEL_MASK, (economy * gallons // 250) & WORD)
         elif view in (5, 6, 7, 8):                            # 5C09: the temperature of a tyre
-            address, column = {8: (0x96AE, 0x14), 5: (0x96D2, 0xD), 7: (0x9666, 0xD), 6: (0x968A, 0x14)}[view]
+            wheel, _, side = view_wheel(view)
+            address = tyre_field(wheel, TEMPERATURES)
             total = ((m[address] + m[address + 4]) & WORD) >> 1
-            self.temperature(column, 2, ((total + m[address + 2]) & WORD) >> 1)
+            self.temperature(0xD if side else 0x14, 2, ((total + m[address + 2]) & WORD) >> 1)
         elif view in (10, 11, 12, 13):                        # 5CB7: three temperatures and the pressure
-            address, pressure, side, bit = {13: (0x96AE, 0x96AA, 0, 4), 10: (0x96D2, 0x96CE, 1, 8),
-                                            12: (0x9666, 0x9662, 1, 1), 11: (0x968A, 0x9686, 0, 2)}[view]
+            wheel, _, side = view_wheel(view)
             for row in range(3):
-                self.temperature(0x23, row, m[address + 2 * row])
-            self.lit(m[pressure], side, bit)
+                self.temperature(0x23, row, m[tyre_field(wheel, TEMPERATURES + 2 * row)])
+            self.lit(wheel, side)
         elif view in (18, 19, 20, 21):                        # 5E21
-            address = {21: 0x96AE, 18: 0x96D2, 20: 0x9666, 19: 0x968A}[view]
+            wheel, _, _ = view_wheel(view)
             for row in range(3):
-                self.temperature(0x23, row, m[address + 2 * row])
+                self.temperature(0x23, row, m[tyre_field(wheel, TEMPERATURES + 2 * row)])
         elif view >= 23:                                      # 5090: the pit board
             self.board(view)
 
     def board(self, view):
         m = self.m
-        wear = lambda address, full, step: (((full - m[address]) & WORD) // step) & 0xFF
-        front = wear(0x9698, 0x352, 0x4D) << 8 | wear(0x96BC, 0x352, 0x4D)
-        rear = wear(0x9650, 0x2BC, 0x3A) << 8 | wear(0x9674, 0x2BC, 0x3A)
+        def wear(wheel, full, step):
+            return (((full - m[tyre_field(wheel, WEAR_LEFT)]) & WORD) // step) & 0xFF
+        front = wear(FRONT_LEFT, WEAR_FRONT, WEAR_FRONT_STEP) << 8 | wear(FRONT_RIGHT, WEAR_FRONT, WEAR_FRONT_STEP)
+        rear = wear(REAR_LEFT, WEAR_REAR, WEAR_REAR_STEP) << 8 | wear(REAR_RIGHT, WEAR_REAR, WEAR_REAR_STEP)
         panel.pit_board(self.ega, m, view, front, rear, m[FUEL_LEFT], self.page)
         board = BoardText(self.ega, m, self.code, self.page)
-        title = {0x17: 0x20D8, 0x18: 0x2104, 0x19: 0x2132, 0x1A: 0x2160, 0x1B: 0x218E}.get(view)
+        title = PIT_ITEM_TEXTS.get(view)
         if title:
             board.run(title)
-        board.run(0x21BA)
+        board.run(PIT_KEYS_TEXT)
