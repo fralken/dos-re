@@ -36,6 +36,7 @@ from indy500.drivers import palette
 from indy500.drivers.adlib import AdlibDriver
 from indy500.engine.game import STEPS_PER_SECOND, starting_state
 from indy500.field import cars, special
+from indy500.gameplay.rules import GONE
 from indy500.frontends.platform import audio
 from indy500.frontends.topview.car import Car
 from indy500.frontends.topview.help import FOOTER, help_text
@@ -51,13 +52,8 @@ SCANCODES = {"left": 0x4B, "right": 0x4D, "up": 0x48, "down": 0x50, "a": 0x1E, "
              "w": 0x11, "n": 0x31, "x": 0x2D, "s": 0x1F, "b": 0x30, "space": 0x30,
              "c": 0x2E}
 CORNER_MIDDLE = 300                         # a lateral inside the asphalt
-ALONG_RECORD = 6
 CAR_NAMES = ("red", "blue", "yellow")      # the value of 348Ah: the dashboard and the engine
 RACE_LENGTHS = (10, 30, 60, 200)            # laps, as in the game
-
-
-def c_next():
-    return cars.NEXT
 
 
 def edge_points(m):
@@ -271,13 +267,13 @@ class TopView:
         """
         m = self.car.m
         scratch = Memory(m.data)
-        found, record = [], m[g.PLAYER + c_next()]
+        found, record = [], m[g.PLAYER + cars.NEXT]
         while record != g.PLAYER and len(found) <= g.OTHER_COUNT:
-            if m[record + 0x8] != 0xD8F0:
-                plane.track_to_plane(scratch, m[record + ALONG_RECORD], m[record + 8])
+            if m[record + cars.LATERAL] != GONE:
+                plane.track_to_plane(scratch, m[record + cars.ALONG], m[record + cars.LATERAL])
                 found.append((signed(scratch[plane.X]), signed(scratch[plane.Y]),
-                              scratch[plane.DIRECTION], m[record + 0x26], m[record + 0x19]))
-            record = m[record + c_next()]
+                              scratch[plane.DIRECTION], m[record + cars.BEHAVIOUR], m[record + cars.COLOURS]))
+            record = m[record + cars.NEXT]
         return found
 
     def draw_others(self, found, centre_x, centre_y, player_x, player_y):

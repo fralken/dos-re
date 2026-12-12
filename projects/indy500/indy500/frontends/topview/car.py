@@ -5,7 +5,7 @@ from indy500.core import car_state
 from indy500.core.car_state import ALONG_LAP, LATERAL
 from indy500.core.fixed_math import signed
 from indy500.engine.game import Game, STEPS_PER_SECOND
-from indy500.field.cars import RACE_PLACE
+from indy500.field.cars import LAPS_LEFT, RACE_PLACE
 from indy500.frontends.platform import audio
 from indy500.gameplay import rules
 from indy500.frontends.topview.setup import Setup, bar_position, boost_level
@@ -110,7 +110,7 @@ class Car(Game):
                               f"{m[g.AVERAGE_SPEED] / 100:6.2f} mph")
         elif m[s.SESSION] == s.RACE:
             timing.append(f"place    {m[RACE_PLACE]:4d} of {g.OTHER_COUNT + 1}")
-            timing.append(f"laps left {m.data[g.PLAYER + 4]:8d}")
+            timing.append(f"laps left {m.data[g.PLAYER + LAPS_LEFT]:8d}")
         else:
             timing.append(f"laps     {m[g.LAPS]:9d}")
         return "\n".join((

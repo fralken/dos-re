@@ -8,6 +8,7 @@ the other; this paints all of it every time, which gives the same picture.
 from indy500.drivers.text import Text
 from indy500.render3d import gauges
 from indy500.core.fixed_math import WORD
+from indy500.field.cars import FLAGS, LAP_GAP, LAPS_LEFT, LINE_CLOCK, LINE_TIME
 
 # variables of the data segment used here (the names that start with VAR_ are variables whose role is not studied)
 VAR_15DE = 0x15DE
@@ -65,12 +66,12 @@ def update(text, m, session):
     text.colour(0xF)
     if session != 2:
         text.time(0x14, 2, CURRENT)
-    elif not m.data[PLAYER + 0x18] & 1:
+    elif not m.data[PLAYER + FLAGS] & 1:
         text.number(0x26, 2, 0x1748, m[RACE_PLACE])
 
 
 def practice(text, m):
-    """511D."""
+    """511D: the lap information of practice: the last and the best lap (time and speed) and the laps."""
     text.run(PRACTICE_LAP_INFO)
     text.colour(0xF)
     text.time(0x14, 1, LAST)
@@ -81,7 +82,7 @@ def practice(text, m):
 
 
 def qualifying(text, m):
-    """517A."""
+    """517A: the lap information of qualifying: the average and the last lap (time and speed) and the laps."""
     text.run(QUALIFYING_LAP_INFO)
     text.colour(0xF)
     text.time(0x14, 0, AVERAGE)
@@ -104,9 +105,9 @@ def minutes_text(m, value, address):
 
 
 def average(text, m, column, row, car=PLAYER):
-    """5550: the average speed of a car (the player's, or the leader in the standings) from its time (`[car + 1Ch]`) and its laps."""
-    low, high = m[car + 0x1C], m[car + 0x1E]
-    remaining = (m.data[CARS] - m.data[car + 4] - 1) & 0xFF
+    """5550: the average speed of a car (the player's, or the leader in the standings) from its time at the line (`[car + 1Ch]`, 32 bits) and its laps."""
+    low, high = m[car + LINE_TIME], m[car + LINE_CLOCK]
+    remaining = (m.data[CARS] - m.data[car + LAPS_LEFT] - 1) & 0xFF
     value = 0
     if 0 < remaining < 0x100 and remaining > high:
         quotient = ((high << 16 | low) // remaining) & WORD
@@ -146,20 +147,21 @@ def gap(text, m):
 
 
 def lead(text, m):
-    """530A."""
+    """530A: the gap to the car ahead, after its label."""
     text.run(0x18C6)
     gap(text, m)
 
 
 def race(text, m):
-    """51D7-5301."""
-    if m.data[PLAYER + 0x18] & 1:
+    """51D7-5301: the race information: once flagged, the place and the time of the race (minutes, seconds, tenths) with the average speed,
+    otherwise the last lap; then the cars, the laps done, the laps behind the leader and the gap."""
+    if m.data[PLAYER + FLAGS] & 1:
         text.run(RACE_FLAGGED)
         text.number(0x26, 2, 0x1748, m[RACE_PLACE])
         text.move(0x14, 1)
         text.colour(0xF)
-        if m.data[PLAYER + 4] == 0 and m[PLAYER + 0x1E] < 10:
-            seconds = ((m[PLAYER + 0x1E] << 16) | m[PLAYER + 0x1C]) // 10
+        if m.data[PLAYER + LAPS_LEFT] == 0 and m[PLAYER + LINE_CLOCK] < 10:
+            seconds = ((m[PLAYER + LINE_CLOCK] << 16) | m[PLAYER + LINE_TIME]) // 10
             digits = FLAGGED_TIME
             m.data[digits + 6] = 0x30 + seconds % 10
             seconds //= 10
@@ -181,10 +183,10 @@ def race(text, m):
         text.time(0x14, 1, LAST)
         text.number(0x1E, 1, SPEED_MASK, m[LAST_SPEED])
     text.number(0x19, 0, COUNT_MASK, (m.data[CARS] - 1) & WORD)
-    text.number(0x12, 0, COUNT_MASK, (m.data[CARS] - m.data[PLAYER + 4]) & WORD)
-    if m.data[PLAYER + 0x42]:
+    text.number(0x12, 0, COUNT_MASK, (m.data[CARS] - m.data[PLAYER + LAPS_LEFT]) & WORD)
+    if m.data[PLAYER + LAP_GAP]:
         text.run(0x18DA)
-        text.number(0x20, 0, COUNT_MASK, m.data[PLAYER + 0x42])
+        text.number(0x20, 0, COUNT_MASK, m.data[PLAYER + LAP_GAP])
     else:
         text.run(0x18CA)
     lead(text, m)

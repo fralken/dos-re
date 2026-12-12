@@ -10,6 +10,8 @@ from indy500.core.fixed_math import SIGN, WORD, signed
 from indy500.drivers.gfx import panel
 from indy500.drivers.text import CURSOR, FIRST_CHARACTER, FONT, GLYPH_ROWS, ROW_BYTES, Text
 from indy500.render3d.status_bar import average, minutes_text
+from indy500.field.cars import COLOURS, LAP_GAP, NUMBER, TIME_GAP
+from indy500.field.special import REASON
 
 # variables of the data segment used here (the names that start with VAR_ are variables whose role is not studied)
 VAR_17DC = 0x17DC
@@ -20,6 +22,7 @@ VAR_9690 = 0x9690
 VAR_96B4 = 0x96B4
 
 SESSION, IN_BOX = 0x9560, 0x9855
+QUALIFYING_SPEED = 0x3E                     # in a car record (race/laps.py)
 FUEL_MASK, MPG_MASK, COUNT_MASK = 0x1757, 0x175A, 0x1776
 RANK_MASK, NUMBER_MASK, QUALIFYING_MASK, TYRE_MASK = 0x1748, 0x174B, 0x1760, 0x1773
 LEFT_STAGGER, RIGHT_STAGGER, CAMBER_MASK, CAMBER_NEGATIVE, GEAR_MASK = 0x1780, 0x1786, 0x178C, 0x1792, 0x1798
@@ -104,30 +107,30 @@ class Bar:
     def line(self, row, place, car):
         """546C: the car in its colours, the place, the number, and what the session shows of it."""
         m, data, text = self.m, self.m.data, self.text
-        colours = m[car + 0x19]
+        colours = m[car + COLOURS]
         panel.little_car(self.ega, self.little_car, row, colours & 0xFF, colours >> 8, self.page)
         text.colour(0xF)
         text.number(0x11, row, RANK_MASK, place)
         text.colour(0xE)
-        text.number(0x14, row, NUMBER_MASK, data[car + 0x43] & 0x7F)
+        text.number(0x14, row, NUMBER_MASK, data[car + NUMBER] & 0x7F)
         text.colour(0xF)
         if m[SESSION] != 2:
-            text.number(0x1E, row, QUALIFYING_MASK, m[car + 0x3E])
+            text.number(0x1E, row, QUALIFYING_MASK, m[car + QUALIFYING_SPEED])
             return
         text.run(m[VAR_1892 + 2 * row])
-        status = data[car + 0x34]
+        status = data[car + REASON]                # why the car retired, if it did
         if status:
             text.run(m[VAR_17DC + status])
         elif place == 1:
             average(text, m, 0x1D, row, car)
         else:
-            laps = data[car + 0x42]
+            laps = data[car + LAP_GAP]
             if laps:
                 mask = 0x17AE if laps > 0x63 else 0x17A2 if laps > 9 else 0x179E
                 text.number(0x1D, row, mask, laps)
             else:
                 text.run(0x18C2)
-            minutes_text(m, m[car + 0x40], 0x18BB)
+            minutes_text(m, m[car + TIME_GAP], 0x18BB)
             text.run(0x18B9)
 
     # --- the drawing of each view -----------------------------------------------------------------------------------------
