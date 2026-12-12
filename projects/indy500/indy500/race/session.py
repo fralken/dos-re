@@ -127,7 +127,8 @@ def start_session(m):
 
 
 def start_session_from_position(m):
-    """38A1-3A68."""
+    """38A1-3A68: the start of a session from the starting position: the position, the timing, the motion, the controls, the gear and a
+    fresh car."""
     start_position(m)
     reset_timing(m)
     reset_motion(m)

@@ -151,7 +151,7 @@ def _on_the_road(m, car):
 
 
 def _slow_road(m, car):
-    """8D8E-8DA6."""
+    """8D8E-8DA6: slowly on the road to the pits: the lane the car has between 4028 and ROAD_END, elsewhere the lateral 1808."""
     along = m[car + ALONG]
     if 4028 <= along < ROAD_END:
         return keep_clear(m, car, m[car + TARGET])
@@ -229,7 +229,7 @@ def _stopping(m, car, left, speed_byte):
 
 
 def _braking(m, car, left):
-    """8DDA-8E0B."""
+    """8DDA-8E0B: braking for the stall: on the road to the pits while fast (over 6000) or far (over 1000), then slowly."""
     m[car + ACCELERATION] = stopping(m, m.data[car + SPEED + 1], left)
     if signed(m[car + SPEED]) > 6000 or signed(left) > 1000:
         return _on_the_road(m, car)
@@ -237,7 +237,8 @@ def _braking(m, car, left):
 
 
 def _lane_change(m, car):
-    """8E0C-8E35."""
+    """8E0C-8E35: the change to the lane of the pits: the car follows its lanes, wanting lane 0, until it is in it (then it is on the road
+    to the pits); a positive acceleration is halved meanwhile."""
     m[car + ACCELERATION] = m[car + CHANGING]
     if m.data[car + ON_ROUTE]:
         return _on_the_road(m, car)
@@ -316,7 +317,8 @@ def join_queue(m, car, depth=0):
 
 
 def _find_ahead(m, car, ahead, depth):
-    """8FEA-9014."""
+    """8FEA-9014: the car this one will follow into the pits: the first car ahead that is not on the road to the pits; a moving car on it
+    (place from 32768 to 37290) is taken out of it and joins the queue first."""
     other, counter = car, [0]
     while True:
         _guard(counter)
@@ -326,7 +328,7 @@ def _find_ahead(m, car, ahead, depth):
         if not m[other + SPEED]:
             continue
         along = m[other + ALONG]
-        if not along & SIGN or along >= 0x91AA:
+        if not along & SIGN or along >= 37290:
             continue
         m.data[other + ON_ROUTE] = 0
         join_queue(m, other, depth + 1)
@@ -358,12 +360,13 @@ def follow_tail(m, car, wanted):
 
 
 def following(m, car):
-    """8C35."""
+    """8C35: a car that follows another one (`QUEUE`): it drives by its lanes and keeps behind the one it follows."""
     return follow_tail(m, car, follow_lanes(m, car))
 
 
 def pit_queue(m, car):
-    """8F0A-8F39."""
+    """8F0A-8F39: a car in the pit queue: the route to the pits (joining or leaving the queue when it goes on or off the road to the pits),
+    kept behind the car ahead in the queue."""
     saved = m.data[car + ON_ROUTE]
     m[car + TARGET] = pit_route(m, car)
     if saved != m.data[car + ON_ROUTE]:

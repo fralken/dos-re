@@ -32,7 +32,7 @@ def car_of_file(name):
 
 
 def engine_constants(m, car):
-    """379E."""
+    """379E: the constants of the engine of the car (the red one has its own) and the flags of the player's car (91h for the red, 11h)."""
     values, flags = (RED_ENGINE, 0x91) if car == 0 else (OTHER_ENGINE, 0x11)
     for address, value in values:
         m[address] = value
