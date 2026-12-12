@@ -23,40 +23,41 @@ def new_buffer():
     return Memory(bytearray(0x10000))
 
 
+def _next_log(at):
+    """The record after this one in the ring of the effects log."""
+    at = (at + LOG_BYTES) & WORD
+    return LOG_FIRST if at > LOG_LAST else at
+
+
 def log_effect(m, buffer, along, lateral, closing, other, colours, energy):
-    """9D16: a record of 7 words in the log of the effects; the oldest is dropped when the ring is full."""
-    di = m[LOG_WRITE]
+    """9D16: a record of 7 words in the log of the effects (the first word is the place of the frame in the ring); the oldest is dropped when
+    the ring is full."""
+    at = m[LOG_WRITE]
     for number, value in enumerate((m[WRITE], energy, colours, other, closing, lateral, along)):
-        buffer[(di + 2 * number) & WORD] = value
-    di = (di + LOG_BYTES) & WORD
-    if di > LOG_LAST:
-        di = LOG_FIRST
-    m[LOG_WRITE] = di
-    if m[LOG_START] == di:
-        buffer[di] = WORD
-        start = (di + LOG_BYTES) & WORD
-        m[LOG_START] = LOG_FIRST if start > LOG_LAST else start
+        buffer[(at + 2 * number) & WORD] = value
+    at = _next_log(at)
+    m[LOG_WRITE] = at
+    if m[LOG_START] == at:
+        buffer[at] = WORD                        # the oldest record is dropped
+        m[LOG_START] = _next_log(at)
 
 
 def record_frame(m, buffer):
     """9D63: the cars of this frame in the ring, the log cleaned of what the ring is about to overwrite, the count of frames, and in a race the
     list of the cars to follow."""
-    di = m[WRITE]
-    source = FIRST_RECORD
-    for _ in range(CARS):
+    at = m[WRITE]
+    for car in range(CARS):
+        source = FIRST_RECORD + car * RECORD_STRIDE
         for number in range(CAR_FIELDS):
-            buffer[(di + 2 * number) & WORD] = m[source + 2 * number]
-        di = (di + 2 * CAR_FIELDS) & WORD
-        source += RECORD_STRIDE
-    if di > RING_END:
-        di = 0
-    m[WRITE] = di
+            buffer[(at + 2 * number) & WORD] = m[source + 2 * number]
+        at = (at + 2 * CAR_FIELDS) & WORD
+    if at > RING_END:
+        at = 0
+    m[WRITE] = at
     start = m[LOG_START]
-    while buffer[start] == di:
+    while buffer[start] == at:                   # the records of the log for the frame about to be overwritten
         buffer[start] = WORD
-        start = (start + LOG_BYTES) & WORD
-        if start > LOG_LAST:
-            start = LOG_FIRST
+        start = _next_log(start)
     m[LOG_START] = start
     if m[FRAMES] != MAX_FRAMES:
         m[FRAMES] += 1
