@@ -9,11 +9,12 @@ of the replay follows (the crash view) is counted down each frame.
 `Buffer` is that segment: a `Memory` of 64 KB.
 """
 from indy500.core.memory import Memory
+from indy500.core.fixed_math import WORD
 
 WRITE, FRAMES, LOG_START, LOG_WRITE, FOLLOW = 0x2E74, 0x2E76, 0x2F44, 0x2F46, 0x2F40
-RECORD_BYTES, CAR_FIELDS, FIRST_RECORD, RECORD_STRIDE = 0xC6, 3, 0x9A60, 0x44
+RECORD_BYTES, CAR_FIELDS, FIRST_RECORD, RECORD_STRIDE = 198, 3, 0x9A60, 68
 CARS, RING_END, MAX_FRAMES = 33, 0xE742, 300
-LOG_BYTES, LOG_FIRST, LOG_LAST = 0x0E, 0xE808, 0xFFC4
+LOG_BYTES, LOG_FIRST, LOG_LAST = 14, 0xE808, 0xFFC4
 LEADER, LEADER_FLAG, SESSION = 0x9A50, 0x30AB, 0x9560
 CAMERA_CAR = 0x2EB8
 
@@ -26,14 +27,14 @@ def log_effect(m, buffer, along, lateral, closing, other, colours, energy):
     """9D16: a record of 7 words in the log of the effects; the oldest is dropped when the ring is full."""
     di = m[LOG_WRITE]
     for number, value in enumerate((m[WRITE], energy, colours, other, closing, lateral, along)):
-        buffer[(di + 2 * number) & 0xFFFF] = value
-    di = (di + LOG_BYTES) & 0xFFFF
+        buffer[(di + 2 * number) & WORD] = value
+    di = (di + LOG_BYTES) & WORD
     if di > LOG_LAST:
         di = LOG_FIRST
     m[LOG_WRITE] = di
     if m[LOG_START] == di:
-        buffer[di] = 0xFFFF
-        start = (di + LOG_BYTES) & 0xFFFF
+        buffer[di] = WORD
+        start = (di + LOG_BYTES) & WORD
         m[LOG_START] = LOG_FIRST if start > LOG_LAST else start
 
 
@@ -44,16 +45,16 @@ def record_frame(m, buffer):
     source = FIRST_RECORD
     for _ in range(CARS):
         for number in range(CAR_FIELDS):
-            buffer[(di + 2 * number) & 0xFFFF] = m[source + 2 * number]
-        di = (di + 2 * CAR_FIELDS) & 0xFFFF
+            buffer[(di + 2 * number) & WORD] = m[source + 2 * number]
+        di = (di + 2 * CAR_FIELDS) & WORD
         source += RECORD_STRIDE
     if di > RING_END:
         di = 0
     m[WRITE] = di
     start = m[LOG_START]
     while buffer[start] == di:
-        buffer[start] = 0xFFFF
-        start = (start + LOG_BYTES) & 0xFFFF
+        buffer[start] = WORD
+        start = (start + LOG_BYTES) & WORD
         if start > LOG_LAST:
             start = LOG_FIRST
     m[LOG_START] = start
@@ -64,7 +65,7 @@ def record_frame(m, buffer):
     pair = m[FOLLOW]
     offset = 0
     while m[offset + pair]:
-        m[offset + pair] = (m[offset + pair] - 1) & 0xFFFF
+        m[offset + pair] = (m[offset + pair] - 1) & WORD
         if m[offset + pair]:
             offset += 4
         else:
@@ -77,7 +78,7 @@ def record_frame(m, buffer):
     m.data[LEADER_FLAG] = flag
 
 
-LOG_ENTRIES, FOLLOW_AREA, FOLLOW_WORDS = 0x1B3, 0x2EBC, 0x42
+LOG_ENTRIES, FOLLOW_AREA, FOLLOW_WORDS = 435, 0x2EBC, 66
 
 
 def start(m, buffer):
@@ -87,7 +88,7 @@ def start(m, buffer):
     m[FRAMES] = 0
     m[LOG_START] = m[LOG_WRITE] = LOG_FIRST
     for entry in range(LOG_ENTRIES):
-        buffer[(LOG_FIRST + LOG_BYTES * entry) & 0xFFFF] = 0xFFFF
+        buffer[(LOG_FIRST + LOG_BYTES * entry) & WORD] = WORD
     m[FOLLOW] = m[FOLLOW + 2] = FOLLOW_AREA
     if m.data[SESSION] == 2:
         for index in range(FOLLOW_WORDS):

@@ -10,7 +10,8 @@ from indy500.field import cars as c
 from indy500.field import special as s
 from indy500.field.behaviour import abs16, distance, random
 from indy500.field.crash import CRASHED, CRASHED_NEXT
-from indy500.core.fixed_math import signed
+from indy500.field.player import REPLAY_FLAG
+from indy500.core.fixed_math import SIGN, WORD, signed
 from indy500.race.laps import FLAG_STATE, LAP_FLAG, PLAYER, STANDINGS
 from indy500.field.special import gap, join_queue, leave_queue, player_route
 from indy500.core.car_state import OPTIONS
@@ -24,7 +25,7 @@ CAUTION_PLAYER, PLAYER_ROUTE = 0x893E, 0x8918
 CAUTION_LAPS = 5
 YELLOW_RULE = 0x01              # bit of the options: the race has the yellow flag
 CRASH_DELAY = 0x4B
-RESTART_ZONE = (0xFA0, 0x1770)
+RESTART_ZONE = (4000, 6000)
 GONE = 0xD8F0                   # lateral position of a car taken away
 REDRAW = 0x9854
 EVENT_FINISH, EVENT_WINNER = ("event", 0x18), ("event", 0x28)
@@ -32,20 +33,20 @@ EFFECT_WINNER = ("effect", 0xC4AF)
 
 
 def s16(value):
-    return signed(value & 0xFFFF)
+    return signed(value & WORD)
 
 
 def caution_start(m):
     """7E43-7F01: line the cars up behind the leader and send some to the pits."""
     m.data[PIT_OPEN] = 0xFF
-    m[TOW_TIME] = m[TOW_WAIT] = 0xBB8
+    m[TOW_TIME] = m[TOW_WAIT] = 3000
     first, leader = m[c.FIRST_CAR], m[c.LEADER]
     m[s.PIT_LAST] = leader
-    value, previous, car = 0x80, 0, leader
+    value, previous, car = 128, 0, leader
     while True:
         m.data[car + s.LAPS_DONE] = value
         if car == first:
-            value = 0x7F
+            value = 127
         m[car + s.QUEUE] = previous
         previous, car = car, m[car + c.NEXT]
         if car == leader:
@@ -58,7 +59,7 @@ def caution_start(m):
             if number >= counter and counter < m.data[car + c.LAPS_LEFT]:
                 odd = number & 1
                 if not odd:
-                    odd = int(m[car + c.ALONG] < 0x3246)
+                    odd = int(m[car + c.ALONG] < 12870)
                 chosen = bool(odd)
                 if not odd and m[car + c.BEHAVIOUR] == s.DRIVING:
                     m[car + c.BEHAVIOUR] = s.PIT_ROUTE
@@ -81,7 +82,7 @@ def caution_start(m):
         car = m[car + c.PREVIOUS]
         if car == first:
             break
-    if m.data[0x0272] != 1:
+    if m.data[REPLAY_FLAG] != 1:
         m[THROTTLE_LIMIT] = 0x6000
         m[PLAYER + c.BEHAVIOUR] = CAUTION_PLAYER
 
@@ -100,8 +101,8 @@ def green_flag(m):
         car = m[car + c.PREVIOUS]
         if car == first:
             break
-    if m.data[0x0272] != 1:
-        m[THROTTLE_LIMIT] = 0xFFFF
+    if m.data[REPLAY_FLAG] != 1:
+        m[THROTTLE_LIMIT] = WORD
         m[PLAYER + c.BEHAVIOUR] = PLAYER_ROUTE
 
 
@@ -111,9 +112,9 @@ def tow_away(m):
     if not car:
         return
     if m[TOW_WAIT]:
-        m[TOW_WAIT] = (m[TOW_WAIT] - 1) & 0xFFFF
+        m[TOW_WAIT] = (m[TOW_WAIT] - 1) & WORD
         return
-    if abs16(distance(m, PLAYER, car)) < 0x7D0:
+    if abs16(distance(m, PLAYER, car)) < 2000:
         return
     m[car + c.LATERAL] = m[car + c.TARGET] = GONE
     m[car + c.BEHAVIOUR] = s.RETIRED
@@ -141,18 +142,18 @@ def caution_player(m, car):
         m[THROTTLE_LIMIT] = 0
         return
     if not below:
-        m[THROTTLE_LIMIT] = 0xFFFF
+        m[THROTTLE_LIMIT] = WORD
         return
-    closing = (m[car + c.SPEED] - m[ahead + c.SPEED]) & 0xFFFF
-    if not closing & 0x8000:
-        closing = (closing << 2) & 0xFFFF
-    closing = s16(closing) >> 1 & 0xFFFF
-    along = (along - 0x21C - closing) & 0xFFFF
-    if not along & 0x8000:
+    closing = (m[car + c.SPEED] - m[ahead + c.SPEED]) & WORD
+    if not closing & SIGN:
+        closing = (closing << 2) & WORD
+    closing = s16(closing) >> 1 & WORD
+    along = (along - 540 - closing) & WORD
+    if not along & SIGN:
         along = 0
-    along = (-along) & 0xFFFF
-    along = min(along, 0x168)
-    m[THROTTLE_LIMIT] = (m[THROTTLE_LIMIT] - (along * m[THROTTLE_LIMIT]) // 0x168) & 0xFFFF
+    along = (-along) & WORD
+    along = min(along, 360)
+    m[THROTTLE_LIMIT] = (m[THROTTLE_LIMIT] - (along * m[THROTTLE_LIMIT]) // 360) & WORD
 
 
 s.EXTRA_BEHAVIOURS[CAUTION_PLAYER] = lambda m, car: caution_player(m, car)

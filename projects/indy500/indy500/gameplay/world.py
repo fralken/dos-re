@@ -5,6 +5,7 @@ collisions, and the direction of the road for the next step. It leaves out what 
 does between a contact and the direction of the road (the call of 0000:C8D1, not studied)
 and the branch taken when byte 0272 is 1.
 """
+from indy500.field import cars as c
 from indy500.physics.barriers import PREVIOUS_ALONG, PREVIOUS_LATERAL, collisions
 from indy500.physics.controls import HOLD_SPEED, PIT_FLAGS
 from indy500.physics.physics import physics_step
@@ -12,6 +13,7 @@ from indy500.core.car_state import ALONG_LAP, LATERAL
 from indy500.track.track import track_direction
 from indy500.core.car_state import DAMAGE_FLAGS, IMPACT, SPEED
 from indy500.gameplay import effects
+from indy500.core.fixed_math import SIGN, WORD
 
 STALL_SPEED = 0x64
 STALL_EVENT = 0x28
@@ -35,7 +37,7 @@ def after_collisions(m):
 
 
 PLAYER = 0x9A5A
-LAP_START, LAP_BYTES, HALF_LAP = 0x1B12, 0x9AB0, 0x4D58
+LAP_START, LAP_BYTES, HALF_LAP = 6930, 39600, 19800
 
 
 def impact_effect(m):
@@ -45,18 +47,18 @@ def impact_effect(m):
     energy = m[IMPACT]
     if not energy:
         return None
-    lateral = (m[0x9594] << 4) & 0xFFFF
-    offset = (lateral - m[PLAYER + 8]) & 0xFFFF
-    along = (-((m[0x9592] - LAP_START) & 0xFFFF)) & 0xFFFF
-    if along & 0x8000:
-        along = (along + LAP_BYTES) & 0xFFFF
-    difference = ((m[PLAYER + 6] >> 1) - (along >> 1)) & 0xFFFF
-    if not difference & 0x8000:
-        if difference >= 0xC8:
-            difference = (difference - HALF_LAP) & 0xFFFF
+    lateral = (m[LATERAL] << 4) & WORD
+    offset = (lateral - m[PLAYER + 8]) & WORD
+    along = (-((m[ALONG_LAP] - LAP_START) & WORD)) & WORD
+    if along & SIGN:
+        along = (along + LAP_BYTES) & WORD
+    difference = ((m[PLAYER + 6] >> 1) - (along >> 1)) & WORD
+    if not difference & SIGN:
+        if difference >= 200:
+            difference = (difference - HALF_LAP) & WORD
     elif difference <= 0xFF38:
-        difference = (difference + HALF_LAP) & 0xFFFF
-    return along, lateral, (difference & 0xFF) << 8, offset, m[PLAYER + 0x19], energy
+        difference = (difference + HALF_LAP) & WORD
+    return along, lateral, (difference & 0xFF) << 8, offset, m[PLAYER + c.WEIGHT], energy
 
 
 def world_step(m, keys, stack=None):
