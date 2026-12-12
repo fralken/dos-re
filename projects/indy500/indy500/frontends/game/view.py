@@ -82,6 +82,7 @@ class GameView(TopView):
         self.wipe = None
         self.timer_last, self.timer_owed = time.monotonic(), 0.0
         self.zoom = ZOOM
+        self.silenced_layer = None
 
     def fitting_zoom(self):
         """`--zoom`: the graphic screen as large as the window allows (whole multiples only: the picture is made by `PhotoImage.zoom`)."""
@@ -103,6 +104,9 @@ class GameView(TopView):
                 and not self.car.result):
             self.keys.clear()
             self.in_menu = True
+            if self.car.layer is not None and self.audio.source is None:
+                self.car.layer.stop_car_sounds()                  # B66B..: the engine stops at once (C5B2), it does not fade out
+                self.silenced_layer = self.car.layer
             self.menus.enable_driving()
             self.menus.open_main(0, silence=not self.car.m.data[CEREMONY_FLAG] & 4)   # the winner's music goes on to the ceremony
             if self.car.m.data[CEREMONY_FLAG] & 4:                # the player won the race: the ceremony comes before the menu (B22F, BECD)
@@ -222,6 +226,9 @@ class GameView(TopView):
         self.draw()
 
     def leave_menu(self):
+        layer, self.silenced_layer = self.silenced_layer, None
+        if layer is not None and layer is self.car.layer:
+            layer.start_car_sounds()                              # B65E: driving again (a new session has a layer of its own)
         if self.audio.source is not None:
             self.audio.use_car()
         self.in_menu = False
