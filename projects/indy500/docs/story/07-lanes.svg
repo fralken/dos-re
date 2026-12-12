@@ -7,8 +7,8 @@
 <text x="36" y="64" fill="#555">lane 0</text><text x="36" y="109" fill="#555">lane 2</text><text x="36" y="154" fill="#555">lane 4</text>
 <rect x="355" y="40" width="130" height="150" fill="#fdf1e3" opacity="0.7"/>
 <rect x="190" y="40" width="50" height="150" fill="#fdf1e3" opacity="0.7"/>
-<text x="360" y="32" fill="#c0392b">cars close ahead block</text>
-<text x="150" y="32" fill="#c0392b">cars close behind count too</text>
+<text x="360" y="32" fill="#c0392b">cars close ahead narrow the room</text>
+<text x="110" y="32" fill="#c0392b">cars closing from behind block</text>
 <rect x="255" y="100" width="56" height="26" rx="5" fill="#2a6fb0" stroke="#222"/>
 <text x="283" y="118" text-anchor="middle" fill="#fff">this car</text>
 <rect x="405" y="100" width="46" height="26" rx="5" fill="#bbb" stroke="#222"/><text x="428" y="118" text-anchor="middle">slow</text>
@@ -17,5 +17,5 @@
 <text x="446" y="94" fill="#2a6fb0">target: a free lane</text>
 <path d="M30 215H610" stroke="#222" stroke-width="1.5" marker-end="url(#d)"/>
 <text x="480" y="236" fill="#222">direction of travel</text>
-<text x="30" y="256" fill="#555">The car picks among the free lanes; cars behind press on the lane it would take.</text>
+<text x="30" y="256" fill="#555">The car picks among the free lanes; the traffic ahead in a lane presses on it and slows the car.</text>
 </svg>

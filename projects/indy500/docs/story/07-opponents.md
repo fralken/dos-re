@@ -35,8 +35,8 @@ Each rival follows one of **three lanes**; each lane is a table of lateral posit
 
 ![Lane choice: free lanes, cars ahead and behind](07-lanes.svg)
 
-- A car within 180 units (60 ft) ahead **blocks the lane** it is in (`blocked_lanes`); cars close behind narrow the free range. Cars farther than 90 units count only if they are closing in. A crashed car is ignored.
-- Cars within 1000 units behind exert **pressure** on the lanes they could use (`pressure_from_behind`).
+- A car within 180 units (60 ft) behind **blocks the lane** it is in (`blocked_lanes`): a rival does not cut in front of it; cars close ahead narrow the free range. Cars farther than 90 units count only if the gap is closing. A crashed car ahead is ignored.
+- Cars within 1000 units ahead exert **pressure** on the lane they are in (`pressure_from_ahead`): slower traffic ahead in a lane slows the car that follows it.
 - The lane is kept if it is free; otherwise the car looks for the nearest free one, and if there is no room at all every lane gets the greatest pressure, doubled. A small table of masks encodes which lane may replace which.
 - The acceleration is a base value of the car minus a laps counter minus the pressure of the lane chosen. Each car has **its own base**, drawn from the random numbers at the start (instalment 6): this is where the differences of speed between drivers come from. We did not find why the laps counter, which counts down to the next
   pit stop, is subtracted; fuel load would fit, but it is a guess.
@@ -67,4 +67,4 @@ The unexplained cases deserve a plain word. In five calls the memory is identica
 2. **A behaviour is a pointer.** One routine address per car makes lane-following, pit stops, retirement and crashes interchangeable states of the same record.
 3. **State what stays open.** Five calls disagree in a returned value and nobody knows why; the documentation says so.
 
-**In the code:** `indy500/field/cars.py` (`move`, `sort`, `steer`), `behaviour.py` (`follow_lanes`, `blocked_lanes`, `pressure_from_behind`), `special.py` (`pit_route`, `retire`, `run_behaviour`), `field.py` (`field_step`). **In the notes:** [opponents.md](../opponents.md).
+**In the code:** `indy500/field/cars.py` (`move`, `sort`, `steer`), `behaviour.py` (`follow_lanes`, `blocked_lanes`, `pressure_from_ahead`), `special.py` (`pit_route`, `retire`, `run_behaviour`), `field.py` (`field_step`). **In the notes:** [opponents.md](../opponents.md).

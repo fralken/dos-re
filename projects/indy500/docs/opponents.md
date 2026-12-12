@@ -43,10 +43,13 @@ distance round the lap in steps of 128; limits SS:5AF4, 5D60). Per call (four ca
   51-65, 105-119 and 128-143: the corners and the ends of the straights; 0 elsewhere), in
   65536. An incident adds a random amount to the lean rate and goes on to 9C68 and the
   behaviour 9614 (rebuilt later, in `field/crash.py`).
-- 910E: free range of lateral positions `9A42`-`9A44` from the cars within 180 units behind
-  (the previous in the list, three at most) and the lanes blocked by cars within 180 ahead
-  (target within 340h of a lane); a crashed car (behaviour 9614) is ignored; cars farther than
-  90 count only if they close in. 9200: pressure from behind on each lane (cars within 1000,
+- 910E: free range of lateral positions `9A42`-`9A44` from the cars within 180 units ahead
+  (the previous in the list, three at most) and the lanes blocked by cars within 180 behind
+  (the next in the list; target within 340h of a lane); a crashed car (behaviour 9614) is ignored
+  among the cars ahead; cars farther than 90 count only if they close in (the car on the one ahead,
+  the one behind on the car). ALONG counts down to the line, so the previous in the list is the car
+  ahead (an earlier version of these notes had the two the other way round).
+  9200: pressure of the traffic ahead on each lane (cars within 1000 ahead,
   `9A3A`/`9A3C`/`9A3E` for lanes 0, 2, 4, at most 708h). `+12h` acceleration = base (`+22h`)
   minus the laps counter minus the pressure of the chosen lane.
 - The lane is kept or changed by a table of masks at DS:2C05, 2C0B, 2C11 (the wanted lane
