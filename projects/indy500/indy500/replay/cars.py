@@ -34,35 +34,32 @@ def start(m):
     m[COUNT] = count
 
 
+def _swap_pairs(m, one, other):
+    m[one], m[other] = m[other], m[one]
+    m[one + 2], m[other + 2] = m[other + 2], m[one + 2]
+
+
 def sort(m, first, last, start):
-    """A9B3: sort the pairs (place, entry) of 4 bytes from `first` to `last` by the place, ascending (the quicksort of the original, step by step)."""
+    """A9B3: sort the pairs (place, entry) of 4 bytes from `first` to `last` by the place, ascending (the quicksort of the original, step by step:
+    the pivot is the last pair; `start` stops the search from above)."""
     if not last > first:
         return
-    si, di = (first - 4) & WORD, last
+    pivot = m[last]
+    low, high = (first - 4) & WORD, last
     while True:
-        pivot = m[last]
-        while True:
-            si = (si + 4) & WORD
-            if not m[si] < pivot:
-                break
-        while True:
-            di = (di - 4) & WORD
-            if di <= start or not m[di] > pivot:
-                break
-        value = m[di + 2]
-        value, m[si + 2] = m[si + 2], value
-        m[di + 2] = value
-        pivot = m[di]
-        pivot, m[si] = m[si], pivot
-        m[di] = pivot
-        if not di > si:
+        low = (low + 4) & WORD
+        while m[low] < pivot:
+            low = (low + 4) & WORD
+        high = (high - 4) & WORD
+        while high > start and m[high] > pivot:
+            high = (high - 4) & WORD
+        _swap_pairs(m, low, high)
+        if high <= low:
             break
-    m[di + 2], m[si + 2], m[last + 2] = m[si + 2], m[last + 2], value
-    m[di] = m[si]
-    m[si] = m[last]
-    m[last] = pivot
-    sort(m, first, (si - 4) & WORD, start)
-    sort(m, (si + 4) & WORD, last, start)
+    _swap_pairs(m, low, high)                       # the pointers crossed: that exchange is undone,
+    _swap_pairs(m, low, last)                       # and the pivot goes between the two parts
+    sort(m, first, (low - 4) & WORD, start)
+    sort(m, (low + 4) & WORD, last, start)
 
 
 def build(m, buffer):
