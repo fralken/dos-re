@@ -15,20 +15,17 @@ CAMERA_ROLL = 0x954C
 CAMERA_ALONG = 0x954E
 CAMERA_LATERAL = 0x9550
 CAMERA_REFERENCE = 0x9552
-SECTION = 0x9558
+CAMERA_SECTION = 0x9558                 # the camera's place on the lap in sections of SECTION_LENGTH
 FAR_SECTION = 0x955A
-VAR_955C = 0x955C
-VAR_955E = 0x955E
+BACKWARD_LISTS, BACKWARD_LAST_LISTS = 0x955C, 0x955E    # the two tables of lists of the view the other way or from above (0E86-0E9A)
 DRAW_MODE = 0x9568
-VAR_956C = 0x956C
-VAR_956E = 0x956E
-VAR_9570 = 0x9570
-VAR_9574 = 0x9574
+DETAIL_LEVEL, OTHER_DETAIL_LEVEL = 0x956C, 0x956E      # the two levels of detail, from the tables at 0814h and 0878h (FFF)
+EYE_RAISE, EYE_TILT = 0x9570, 0x9574    # added to the height and taken from the pitch of the eye (0D66-0D78); not written by the main code: 0 in the image
 SCENE_FLAGS = 0x957B
 DRAW_FLAGS = 0x957C
 ALONG_LAP = 0x9592
 LATERAL = 0x9594
-VAR_9596 = 0x9596
+ROAD_DIRECTION = 0x9596                 # the direction of the road at the car (camera_record, 3030)
 
 
 # --- the cockpit view (the code of 0DD4-0E83) ---------------------------------------------------------------
@@ -42,10 +39,10 @@ def level_of_detail(m, si):
     """FFF: the two levels from the tables at 0814h and 0878h, by the mode `9568` and the index."""
     mode = m[DRAW_MODE]
     if mode == 2:
-        m[VAR_956C] = m[VAR_956E] = 0x28
+        m[DETAIL_LEVEL] = m[OTHER_DETAIL_LEVEL] = 0x28
     else:
-        m[VAR_956C] = m[(2 * mode + 4 * si + 0x814) & WORD]
-        m[VAR_956E] = m[(2 * mode + 4 * si + 0x878) & WORD]
+        m[DETAIL_LEVEL] = m[(2 * mode + 4 * si + 0x814) & WORD]
+        m[OTHER_DETAIL_LEVEL] = m[(2 * mode + 4 * si + 0x878) & WORD]
 
 
 HIGH_CAMERA, ALONG_TABLES, OTHER_WAY_TABLES = 0xC8, (0x44D2, 0x4504), (0x4174, 0x41A6)
@@ -56,10 +53,10 @@ def draw_backward(scene, tables=OTHER_WAY_TABLES):
     with other lists (the tables `tables` = [955C] and [955E]: 4174h and 41A6h for the other way, 44D2h and 4504h for a camera above C8h) and
     the lines of 6035h."""
     m = scene.m
-    m[VAR_955C], m[VAR_955E] = tables
+    m[BACKWARD_LISTS], m[BACKWARD_LAST_LISTS] = tables
     m.data[DRAW_FLAGS] = 0xFF
     section = m[CAMERA_ALONG] // SECTION_LENGTH
-    m[SECTION] = section
+    m[CAMERA_SECTION] = section
     far = m[CAMERA_ALONG] // LOD_LENGTH
     if signed(far) <= 4 and signed(m[CAMERA_LATERAL]) < 0x12C:
         far = (far - 5) & WORD
@@ -67,20 +64,20 @@ def draw_backward(scene, tables=OTHER_WAY_TABLES):
     m[FAR_SECTION] = far_index
     level_of_detail(m, far_index)
     first = m[(far_index + LEVELS_BASE) & WORD]
-    m[LEVEL] = m[VAR_956C]
+    m[LEVEL] = m[DETAIL_LEVEL]
     scene.draw_first_level(first)
-    m[LEVEL] = m[VAR_956E]
+    m[LEVEL] = m[OTHER_DETAIL_LEVEL]
     scene.draw_levels(m[(far_index + 0x47AA) & WORD])
-    m[LEVEL] = m[VAR_956C]
+    m[LEVEL] = m[DETAIL_LEVEL]
     scene.draw_levels_absolute(first)
     index = (section << 1) & WORD
     scene.polylines(index * 2 + 0x6035, 11)
-    scene.draw_list(m[(m[VAR_955C] + far_index) & WORD])
-    m[LEVEL] = m[VAR_956E]
+    scene.draw_list(m[(m[BACKWARD_LISTS] + far_index) & WORD])
+    m[LEVEL] = m[OTHER_DETAIL_LEVEL]
     scene.draw_levels(m[(far_index + 0x47DC) & WORD])
-    m[LEVEL] = m[VAR_956C]
+    m[LEVEL] = m[DETAIL_LEVEL]
     scene.draw_levels(m[(far_index + PROJECTION_LISTS) & WORD])
-    scene.draw_list(m[(m[VAR_955E] + far_index) & WORD])
+    scene.draw_list(m[(m[BACKWARD_LAST_LISTS] + far_index) & WORD])
 
 
 def draw_in_car(scene):
@@ -92,14 +89,14 @@ def draw_in_car(scene):
     if (m[CAMERA_HEADING] - m[CAMERA_REFERENCE] + 0x2000) & WORD >= 0x4000:
         return draw_backward(scene)
     section = m[CAMERA_ALONG] // SECTION_LENGTH
-    m[SECTION] = section
+    m[CAMERA_SECTION] = section
     far = m[CAMERA_ALONG] // LOD_LENGTH
     if signed(far) <= 4 and signed(m[CAMERA_LATERAL]) < 0x12C:
         far = (far - 5) & WORD
     far_index = (far << 1) & WORD
     m[FAR_SECTION] = far_index
     level_of_detail(m, far_index)
-    m[LEVEL] = m[VAR_956C]
+    m[LEVEL] = m[DETAIL_LEVEL]
     scene.draw_levels(m[(far_index + LEVELS_BASE) & WORD])
     index = (section << 1) & WORD
     scene.polylines(index * 2 + 0x604D, 5)
@@ -203,13 +200,13 @@ def draw_cockpit(scene, directory, code, stack_bytes):
     camera_record(m)
     m[DRAW_MODE], m.data[DRAW_FLAGS] = 2, 0                            # the levels of detail (the session, 9560h, is the game's own)
     m.data[SCENE_FLAGS] |= 1                                         # the cockpit: the mirrors are drawn
-    m[CAMERA_ALONG], m[CAMERA_LATERAL], m[CAMERA_REFERENCE] = m[ALONG_LAP], m[LATERAL], m[VAR_9596]
+    m[CAMERA_ALONG], m[CAMERA_LATERAL], m[CAMERA_REFERENCE] = m[ALONG_LAP], m[LATERAL], m[ROAD_DIRECTION]
     scene.cache.clear()
     scene.slots.clear()
     scene.deferred.clear()
-    set_camera(m, m[CAMERA_X], m[CAMERA_Y], (m[CAMERA_HEIGHT] + m[VAR_9570]) & WORD, m[CAMERA_HEADING],
-               (m[CAMERA_PITCH] - m[VAR_9574]) & WORD, m[CAMERA_ROLL])
-    draw_sky(scene, code, m[CAMERA_PITCH] - m[VAR_9574], m[CAMERA_ROLL])
+    set_camera(m, m[CAMERA_X], m[CAMERA_Y], (m[CAMERA_HEIGHT] + m[EYE_RAISE]) & WORD, m[CAMERA_HEADING],
+               (m[CAMERA_PITCH] - m[EYE_TILT]) & WORD, m[CAMERA_ROLL])
+    draw_sky(scene, code, m[CAMERA_PITCH] - m[EYE_TILT], m[CAMERA_ROLL])
     draw_in_car(scene)
     g.clear_mirrors(scene.ega)
     draw_sections_and_cars(scene, directory, code, stack_bytes)

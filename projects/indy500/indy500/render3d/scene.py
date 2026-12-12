@@ -2,20 +2,18 @@
 from indy500.drivers import gfx as g
 from indy500.render3d import clip, edges
 from indy500.render3d.car_sprites import divide_toward_zero
-from indy500.render3d.common import BACKDROP, BACKDROP_LINES, CAMERA, CAMERA_FLAGS, CENTRE_COLUMN, CENTRE_ROW, COLUMNS, DASHES, DEFER_LIST, DEFER_OBJECT, LEVEL, LINES, MATRIX, PATTERN, POINT, ROWS, SECTION, SOLID, SOLID_IF_NOT_TV, STRIPS, TEXTURED, TEXTURED_IN_CAR, X, Y, Z
+from indy500.render3d.common import BACKDROP, BACKDROP_LINES, CAMERA, CAMERA_FLAGS, CENTRE_COLUMN, CENTRE_ROW, COLUMNS, DASHES, DEFER_LIST, DEFER_OBJECT, LEVEL, LINES, MATRIX, PATTERN, POINT, ROWS, SESSION, SOLID, STRIPS, TEXTURED, TEXTURED_IN_RACE, TEXTURED_UNLESS_PRACTICE, X, Y, Z
 from indy500.core.fixed_math import SIGN, WORD, signed
 from indy500.render3d.clip import BOTTOM_ROW, RIGHT_COLUMN
 
 # variables of the data segment used here (the names that start with VAR_ are variables whose role is not studied)
-VAR_220C = 0x220C
-VAR_9558 = 0x9558
+DOT_PATTERNS = 0x220C                   # the patterns of a point by its size: solid (FFFFh), then sparser
+CAMERA_SECTION = 0x9558                 # the section of the track the camera is in (render3d/views.py)
 DRAW_FLAGS = 0x957C
 # an object of dashes (6ABC): the first section, the end of its array, the bytes of the window, the bytes a section (signed byte), the bytes a
 # polyline, the colour, then the array of polylines ([n] and n + 1 point addresses each)
 DASH_SECTION, DASH_END, DASH_WINDOW, DASH_STEP, DASH_SIZE, DASH_COLOUR, DASH_ARRAY = 0x00, 0x02, 0x04, 0x06, 0x07, 0x09, 0x0A
-VAR_997A = 0x997A
-VAR_997C = 0x997C
-VAR_997E = 0x997E
+DISC_PATTERN, DISC_COLUMN, DISC_ROW = 0x997A, 0x997C, 0x997E     # the disc being drawn (6FB5): its pattern and centre (the column doubled later)
 EFFECTS_USED, EFFECT_POOL, EFFECT_BYTES, EFFECT_SLOTS = 0xA8A4, 0xA8A6, 0x94, 18   # the effects of the crashes (gameplay/effects.py)
 PARTICLE_OBJECT, PARTICLE_BYTES, PARTICLES = 0x0A, 18, 8     # in a slot: the object of each particle
 
@@ -134,7 +132,7 @@ class Scene:
     def dashes(self, pointer):
         """6ABC: a window on a long array of lines (the dashes of the road): the part around the section."""
         m = self.m
-        first = (m[VAR_9558] - m[pointer + DASH_SECTION]) & WORD
+        first = (m[CAMERA_SECTION] - m[pointer + DASH_SECTION]) & WORD
         step = signed(m.data[pointer + DASH_STEP], 8)
         start = (signed(first & 0xFF, 8) * step + pointer + DASH_ARRAY) & WORD
         low = start
@@ -188,10 +186,10 @@ class Scene:
             self.polygons(pointer)
         elif processor == BACKDROP:
             self.polygons(pointer, translate=False)
-        elif processor == SOLID_IF_NOT_TV:
-            self.polygons(pointer, textured=m[SECTION] != 0)
-        elif processor == TEXTURED_IN_CAR:
-            self.polygons(pointer, textured=m[SECTION] == 2)
+        elif processor == TEXTURED_UNLESS_PRACTICE:
+            self.polygons(pointer, textured=m[SESSION] != 0)
+        elif processor == TEXTURED_IN_RACE:
+            self.polygons(pointer, textured=m[SESSION] == 2)
         elif processor == TEXTURED:
             self.polygons(pointer, textured=True)
         elif processor == LINES:
@@ -253,7 +251,7 @@ class Scene:
         if found is None:
             return
         column, row, radius = found
-        self.disc(m[(VAR_220C + 2 * (word & 0xFF)) & WORD], column, row, radius)
+        self.disc(m[(DOT_PATTERNS + 2 * (word & 0xFF)) & WORD], column, row, radius)
 
     def disc_edge(self, column, row, x, y):
         """6F49: the left edge of the rows around the centre for the offsets (x, y) of the circle."""
@@ -269,7 +267,7 @@ class Scene:
         """6FB5: the circle by the midpoint steps into the edge tables, the right edge the mirror of the left about the column, and the fill with
         the pattern (entry 43h)."""
         m = self.m
-        m[VAR_997A] = pattern
+        m[DISC_PATTERN] = pattern
         radius, row, column = signed(radius), signed(row), signed(column)
         if radius <= 0:
             return
@@ -279,7 +277,7 @@ class Scene:
         m[g.FIRST_ROW], m[g.LAST_ROW] = top, bottom & WORD
         if bottom < top or column + radius < 0 or column - radius > signed(m[RIGHT_COLUMN]):
             return
-        m[VAR_997C], m[VAR_997E] = column & WORD, row & WORD
+        m[DISC_COLUMN], m[DISC_ROW] = column & WORD, row & WORD
         x, y, decision = 0, radius, 3 - 2 * radius
         while x < y:
             self.disc_edge(column, row, x, y)
@@ -292,7 +290,7 @@ class Scene:
         if x == y:
             self.disc_edge(column, row, x, y)
         middle = (column << 1) & WORD
-        m[VAR_997C] = middle
+        m[DISC_COLUMN] = middle
         limit = m[RIGHT_COLUMN]
         left_table, right_table = m[g.LEFT_TABLE], m[g.RIGHT_TABLE]
         for index in range(top, bottom + 1):

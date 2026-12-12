@@ -161,7 +161,7 @@ The pictures in the archives, the EGA graphics driver, the scene engine of the g
 - The processors, all taking AX = colour (AH) or style and a count (AL) from the first word of the
   object: 6AFF polylines (colour, then point addresses: move to the first, line to the others),
   6B9B and 6D6D polygons filled with a colour (`1F` then the edge tables and `28`), 6DD5/6DDE the same
-  only for some view (`9560`), 6DE7 textured polygons (`3D` and `46`), 6E4F polygons with the other
+  or textured by the session (`9560`), 6DE7 textured polygons (`3D` and `46`), 6E4F polygons with the other
   point fetch (62C9), 6EB7 polygons with the pattern fill (`40`), 6F20 points drawn as sprites, and
   6C0B the road surface strips.
 - The points are records of 8 bytes in the data segment: [0] pointer to the transformed copy for
@@ -189,7 +189,7 @@ The pictures in the archives, the EGA graphics driver, the scene engine of the g
   all six points tried in Unicorn (including the camera matrix, whose last element 994Ch is 44D1h,
   not 4000h: a vertical scale of 1.075).
 - Processors known: 6D6D solid polygons (n + 1 points each), 6DD5 and 6DDE the same, textured when the
-  view `9560` is not 0 or is 2, 6DE7 textured, 6E4F solid with 62C9 (rotation only: the backdrop),
+  session `9560` is not practice (6DD5) or is the race (6DDE), 6DE7 textured, 6E4F solid with 62C9 (rotation only: the backdrop),
   6912 and 69E7 polylines (n + 1 points, 69E7 with 62C9), 6B9B a strip of quads that share an edge
   (a pointer to the points, `sub si,4` between quads); 6EB7 (pattern fill), 6F20 (points) and 6C0B
   (road surface) were not drawn yet at this point (done later, see below).
