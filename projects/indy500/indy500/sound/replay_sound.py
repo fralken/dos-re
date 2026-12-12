@@ -6,12 +6,14 @@ For each car: how far it moved along the lap since the frame before and sideways
 camera (`2E88`), the pan that this gives (a division of what the car's motion adds up to by its distance) and a factor taken from a table by its speed (`2F6A`);
 the engine sound steps follow the average of that factor over the last 8 frames (a ring of 8 words).
 """
-from indy500.core.fixed_math import angle_of, signed
+from indy500.core.fixed_math import DWORD, MAX_SIGNED, SIGN, WORD, angle_of, signed
 from indy500.field.behaviour import distance_between as distance
-from indy500.physics.suspension import off_track
+from indy500.physics.suspension import BUMP_PHASE, off_track
+from indy500.track.track_limits import LAP_LENGTH
 
 ENTRY_PLACE, ENTRY_LATERAL, ENTRY_RECORD, ENTRY_OFFSET = 8, 0xA, 6, 4
 FRAME, REFERENCE, NEAREST, CAMERA_LAP, TAPE_END = 0x2E8E, 0x2EAC, 0x2EAA, 0x3080, 0x3084
+TAPE_HEADING = 0x0C                      # in an entry of the replay: the heading of the camera's car, as seen in the previous frame
 VIEW, WHEEL_BYTE, SPEED_BASE, SPEED_TABLE, SPEED_LIMIT = 0x2F4F, 0x96FF, 0x2F54, 0x2F6A, 0x4A
 SPEED, MOVE_ALONG, MOVE_SIDE, PLACE, LATERAL, METRIC = 0x2F56, 0x2F58, 0x2F5A, 0x2F5C, 0x2F5E, 0x2F60
 CAMERA_LATERAL, CAR_SIDE, FAR_CAR = 0x2E88, 0x985C, 0x3089
@@ -21,29 +23,29 @@ SMOOTH_IN, SMOOTH_OUT, DISTANCE_SCALE = 0xA87F, 0xA880, 0xA876
 
 
 def abs16(value):
-    return abs(signed(value & 0xFFFF)) & 0xFFFF
+    return abs(signed(value & WORD)) & WORD
 
 
 def sar(value, count):
-    return (signed(value & 0xFFFF) >> count) & 0xFFFF
+    return (signed(value & WORD) >> count) & WORD
 
 
 def idiv32(high, low, divisor):
     """`idiv`: (high:low) / divisor, signed; the divide error of the original if the quotient does not fit."""
-    number = signed(high & 0xFFFF) << 16 | (low & 0xFFFF)
-    divisor = signed(divisor & 0xFFFF)
+    number = signed(high & WORD) << 16 | (low & WORD)
+    divisor = signed(divisor & WORD)
     if divisor == 0:
         raise ZeroDivisionError
     quotient = abs(number) // abs(divisor)
     quotient = -quotient if (number < 0) != (divisor < 0) else quotient
-    if not -0x8000 <= quotient <= 0x7FFF:
+    if not -SIGN <= quotient <= MAX_SIGNED:
         raise ZeroDivisionError
-    return quotient & 0xFFFF
+    return quotient & WORD
 
 
 def middle(product):
     """`mov al,ah; mov ah,dl` after a `mul`: bits 8 to 23 of the product."""
-    return (product >> 8) & 0xFFFF
+    return (product >> 8) & WORD
 
 
 def car_geometry(m, buffer, entry, index, behind_distance):
@@ -52,16 +54,16 @@ def car_geometry(m, buffer, entry, index, behind_distance):
     tape_place = buffer[index]
     moved = distance(m[entry + ENTRY_PLACE], tape_place)
     m[SPEED] = abs16(moved)
-    bp = (moved - m[SPEED_BASE]) & 0xFFFF
+    bp = (moved - m[SPEED_BASE]) & WORD
     lateral = m[entry + ENTRY_LATERAL]
     across = sar(sar(lateral, 4) - m[CAMERA_LATERAL], 1)
-    side_move = sar(sar((buffer[index + 2] - lateral) & 0xFFFF, 4), 1)
-    total = (signed(side_move) * signed(across) + signed(behind_distance) * signed(bp)) & 0xFFFFFFFF
-    metric = (abs16(behind_distance) + abs16(across)) & 0xFFFF
+    side_move = sar(sar((buffer[index + 2] - lateral) & WORD, 4), 1)
+    total = (signed(side_move) * signed(across) + signed(behind_distance) * signed(bp)) & DWORD
+    metric = (abs16(behind_distance) + abs16(across)) & WORD
     if signed(m.data[VIEW]) >= 3:
-        metric = (metric + 0x8C) & 0xFFFF
-    metric = (metric + 1) & 0xFFFF
-    pan = (-((idiv32(total >> 16, total & 0xFFFF, metric) - 0xD3) & 0xFFFF)) & 0xFFFF
+        metric = (metric + 140) & WORD
+    metric = (metric + 1) & WORD
+    pan = (-((idiv32(total >> 16, total & WORD, metric) - 211) & WORD)) & WORD
     speed = min(m[SPEED], SPEED_LIMIT)
     factor = m[SPEED_TABLE + 2 * speed]
     return pan, factor, metric, moved, side_move, lateral, tape_place
@@ -69,47 +71,47 @@ def car_geometry(m, buffer, entry, index, behind_distance):
 
 def volume_of(metric):
     """`mov al,7Fh`, or 0EA60h / metric from a metric of 1D5h."""
-    if signed(metric) < 0x1D5:
-        return 0x7F
+    if signed(metric) < 469:
+        return 127
     return (0xEA60 // metric) & 0xFF
 
 
 def car_flag(m, entry):
-    m[CAR_SIDE] = 1 if m.data[(m[entry + ENTRY_RECORD] + 0x43) & 0xFFFF] & 0x80 else 0
+    m[CAR_SIDE] = 1 if m.data[(m[entry + ENTRY_RECORD] + 67) & WORD] & 0x80 else 0
 
 
 def fill_ring(m, pointer, value):
     for k in range(8):
-        m[(pointer + 2 * k) & 0xFFFF] = value
+        m[(pointer + 2 * k) & WORD] = value
 
 
 def update_slot(m, slot, pan, factor, metric):
     """A270-A2B5 (and A3E2-A434): the slot's ring of the last 8 factors, the step of its pitch and its volume."""
-    ring, index = m[(RING + slot) & 0xFFFF], m[(INDEX + slot) & 0xFFFF]
-    address = (ring + index) & 0xFFFF
+    ring, index = m[(RING + slot) & WORD], m[(INDEX + slot) & WORD]
+    address = (ring + index) & WORD
     old = m[address]
-    m[(SUM + slot) & 0xFFFF] = (m[(SUM + slot) & 0xFFFF] - old + factor) & 0xFFFF
+    m[(SUM + slot) & WORD] = (m[(SUM + slot) & WORD] - old + factor) & WORD
     m[address] = factor
-    m[(INDEX + slot) & 0xFFFF] = (index + 2) & 0xE
-    value = middle(pan * m[(SUM + slot) & 0xFFFF])
+    m[(INDEX + slot) & WORD] = (index + 2) & 0xE
+    value = middle(pan * m[(SUM + slot) & WORD])
     if m[CAR_SIDE] & 1:
         value >>= 1
-    value = sar((value - m[(PAN + slot) & 0xFFFF]) & 0xFFFF, 2)
-    m[(STEP + slot) & 0xFFFF] = value
-    m.data[(VOLUME + slot) & 0xFFFF] = volume_of(metric)
+    value = sar((value - m[(PAN + slot) & WORD]) & WORD, 2)
+    m[(STEP + slot) & WORD] = value
+    m.data[(VOLUME + slot) & WORD] = volume_of(metric)
 
 
 def new_car(m, slot, pan, factor):
     """A243-A26B: a car the slot did not have: its ring is filled with the factor, and the pan and the sum start from it."""
-    fill_ring(m, m[(RING + slot) & 0xFFFF], factor)
-    total = (factor << 3) & 0xFFFF
-    m[(PAN + slot) & 0xFFFF] = middle(pan * total)
-    m[(SUM + slot) & 0xFFFF] = total
+    fill_ring(m, m[(RING + slot) & WORD], factor)
+    total = (factor << 3) & WORD
+    m[(PAN + slot) & WORD] = middle(pan * total)
+    m[(SUM + slot) & WORD] = total
 
 
 def reset(m):
     for address in (0xA864, 0xA866, 0xA868):
-        m[address] = 0x800
+        m[address] = 2048
     m[DISTANCE_SCALE] = 0x2000
     for address in (SLOT, 0xA86A, 0xA86C, 0xA86E, 0xA870, 0xA872, 0xA874):
         m[address] = 0
@@ -124,26 +126,26 @@ def next_candidate(m, buffer, entry, step, frame):
     if step == 0 and entry != m[REFERENCE]:
         pass
     else:
-        entry = m[(entry + step) & 0xFFFF]
+        entry = m[(entry + step) & WORD]
         while True:
             if entry == first:
                 return None
             if entry == m[REFERENCE]:
-                entry = m[(entry + step) & 0xFFFF]
+                entry = m[(entry + step) & WORD]
                 continue
             break
     while True:
         car_flag(m, entry)
-        index = (m[(entry + ENTRY_OFFSET) & 0xFFFF] + frame) & 0xFFFF
-        if m[(entry + ENTRY_PLACE) & 0xFFFF] != buffer[index]:
+        index = (m[(entry + ENTRY_OFFSET) & WORD] + frame) & WORD
+        if m[(entry + ENTRY_PLACE) & WORD] != buffer[index]:
             return entry, index
-        entry = m[(entry + step) & 0xFFFF]
+        entry = m[(entry + step) & WORD]
         while True:
             if entry == first:
                 return None
             if entry != m[REFERENCE]:
                 break
-            entry = m[(entry + step) & 0xFFFF]
+            entry = m[(entry + step) & WORD]
 
 
 def update(m, buffer):
@@ -151,9 +153,9 @@ def update(m, buffer):
     if m.data[TAPE_END]:
         return reset(m)
     view = m.data[VIEW]
-    base = (m.data[WHEEL_BYTE] - 256 if m.data[WHEEL_BYTE] > 127 else m.data[WHEEL_BYTE]) & 0xFFFF
+    base = (m.data[WHEEL_BYTE] - 256 if m.data[WHEEL_BYTE] > 127 else m.data[WHEEL_BYTE]) & WORD
     m[SPEED_BASE] = base if view in (0, 1, 4) else 0
-    m.data[(m[SLOT] + VOLUME) & 0xFFFF] = 0
+    m.data[(m[SLOT] + VOLUME) & WORD] = 0
     frame = m[FRAME]
 
     # the first car of the list ahead of the camera, if it is near enough in front
@@ -161,35 +163,35 @@ def update(m, buffer):
     if found:
         entry, index = found
         ahead = distance(m[CAMERA_LAP], m[entry + ENTRY_PLACE])
-        if not ahead & 0x8000 and signed(ahead) < 0x7D0:
+        if not ahead & SIGN and signed(ahead) < 2000:
             pan, factor, metric, *_ = car_geometry(m, buffer, entry, index, ahead)
             slot = m[SLOT]
-            if entry == m[(OWNER + slot) & 0xFFFF]:
+            if entry == m[(OWNER + slot) & WORD]:
                 pass
-            elif entry == m[(OWNER + (slot ^ 2)) & 0xFFFF]:
+            elif entry == m[(OWNER + (slot ^ 2)) & WORD]:
                 m[SLOT] = slot ^ 2
-                m[(OWNER + slot) & 0xFFFF] = 0
+                m[(OWNER + slot) & WORD] = 0
                 slot ^= 2
             else:
                 new_car(m, slot, pan, factor)
-            m[(OWNER + slot) & 0xFFFF] = entry
+            m[(OWNER + slot) & WORD] = entry
             update_slot(m, slot, pan, factor, metric)
-    m.data[(VOLUME + (m[SLOT] ^ 2)) & 0xFFFF] = 0
+    m.data[(VOLUME + (m[SLOT] ^ 2)) & WORD] = 0
 
     # the first car behind it
     found = next_candidate(m, buffer, m[NEAREST], 2, frame)
     if found:
         entry, index = found
-        behind = (distance(m[CAMERA_LAP], m[entry + ENTRY_PLACE]) - 1) & 0xFFFF
-        if behind & 0x8000 and signed(behind) > -0x7D0:
+        behind = (distance(m[CAMERA_LAP], m[entry + ENTRY_PLACE]) - 1) & WORD
+        if behind & SIGN and signed(behind) > -2000:
             pan, factor, metric, *_ = car_geometry(m, buffer, entry, index, behind)
             slot = m[SLOT]
-            if entry == m[(OWNER + slot) & 0xFFFF]:
-                m[(OWNER + slot) & 0xFFFF] = 0
+            if entry == m[(OWNER + slot) & WORD]:
+                m[(OWNER + slot) & WORD] = 0
             other = slot ^ 2
-            if entry != m[(OWNER + other) & 0xFFFF]:
+            if entry != m[(OWNER + other) & WORD]:
                 new_car(m, other, pan, factor)
-            m[(OWNER + other) & 0xFFFF] = entry
+            m[(OWNER + other) & WORD] = entry
             update_slot(m, other, pan, factor, metric)
 
     # the car the camera follows
@@ -197,47 +199,47 @@ def update(m, buffer):
     m.data[FAR_CAR] = 0
     entry = m[REFERENCE]
     car_flag(m, entry)
-    index = (m[entry + ENTRY_OFFSET] + frame) & 0xFFFF
+    index = (m[entry + ENTRY_OFFSET] + frame) & WORD
     ahead = distance(m[CAMERA_LAP], m[entry + ENTRY_PLACE])
-    if signed(ahead) > -0x7D0 and signed(ahead) < 0x7D0:
+    if signed(ahead) > -2000 and signed(ahead) < 2000:
         m[PLACE] = m[entry + ENTRY_PLACE]
         pan, factor, metric, moved, side_move, lateral, _ = car_geometry(m, buffer, entry, index, ahead)
         m[MOVE_ALONG], m[MOVE_SIDE], m[LATERAL], m[METRIC] = moved, side_move, sar(lateral, 4), metric
         if not m[LEADER_FLAG] & 1:
-            m[LEADER_FLAG] = 0xFFFF
+            m[LEADER_FLAG] = WORD
             fill_ring(m, LEADER_RING, factor)
-            total = (factor << 3) & 0xFFFF
+            total = (factor << 3) & WORD
             m[LEADER_PAN] = middle(pan * total)
             m[LEADER_SUM] = total
         position = m[LEADER_INDEX]
-        address = (position + LEADER_RING) & 0xFFFF
+        address = (position + LEADER_RING) & WORD
         old = m[address]
-        m[LEADER_SUM] = (m[LEADER_SUM] - old + factor) & 0xFFFF
+        m[LEADER_SUM] = (m[LEADER_SUM] - old + factor) & WORD
         m[address] = factor
         m[LEADER_INDEX] = (position + 2) & 0xE
         value = middle(pan * m[LEADER_SUM])
         if m[CAR_SIDE] & 1:
             value >>= 1
-        m[LEADER_STEP] = sar((value - m[LEADER_PAN]) & 0xFFFF, 2)
+        m[LEADER_STEP] = sar((value - m[LEADER_PAN]) & WORD, 2)
         m.data[LEADER_VOLUME] = volume_of(metric)
-        lap = (-(m[PLACE] - 0x1B12)) & 0xFFFF
-        if lap & 0x8000:
-            lap = (lap + 0x9AB0) & 0xFFFF
-        m[0x97B5] = lap
-        across = m[LATERAL] if not m[LATERAL] & 0x8000 else 0
-        if not off_track(lap, across) and (abs16(m[MOVE_SIDE]) + m[SPEED]) & 0xFFFF > 2:
+        lap = (-(m[PLACE] - 6930)) & WORD
+        if lap & SIGN:
+            lap = (lap + LAP_LENGTH) & WORD
+        m[BUMP_PHASE] = lap
+        across = m[LATERAL] if not m[LATERAL] & SIGN else 0
+        if not off_track(lap, across) and (abs16(m[MOVE_SIDE]) + m[SPEED]) & WORD > 2:
             heading = angle_of(m[MOVE_ALONG], m[MOVE_SIDE])
-            turn = abs16((heading - m[(entry + 0xC) & 0xFFFF]) & 0xFFFF)
+            turn = abs16((heading - m[(entry + TAPE_HEADING) & WORD]) & WORD)
             if turn >= 0x4000:
-                turn = (-turn + 0x8000) & 0xFFFF
-            if turn >= 0x190:
-                turn -= 0x190
-                m.data[FAR_CAR] = 0x7F
-                if turn < 0x6F2:
-                    m.data[FAR_CAR] = (turn // 0xE) & 0xFF
-            m[DISTANCE_SCALE] = ((m[SPEED] << 5) + 0x1C00) & 0xFFFF
+                turn = (-turn + SIGN) & WORD
+            if turn >= 400:
+                turn -= 400
+                m.data[FAR_CAR] = 127
+                if turn < 1778:
+                    m.data[FAR_CAR] = (turn // 14) & 0xFF
+            m[DISTANCE_SCALE] = ((m[SPEED] << 5) + 7168) & WORD
             value = m.data[FAR_CAR] << 8
-            if m[METRIC] > 0x100:
+            if m[METRIC] > 256:
                 m.data[FAR_CAR] = (value // m[METRIC]) & 0xFF
-    smooth = (m.data[FAR_CAR] - m.data[SMOOTH_IN] + 3) & 0xFFFF
+    smooth = (m.data[FAR_CAR] - m.data[SMOOTH_IN] + 3) & WORD
     m.data[SMOOTH_OUT] = sar(smooth, 3) & 0xFF

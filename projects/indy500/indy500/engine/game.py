@@ -21,7 +21,8 @@ from indy500.race import settings as s
 from indy500.sound import car_sound
 
 STEPS_PER_SECOND = 15
-TAPE_SEGMENT = 0x8000                       # the segment of the recording (kept here)
+TAPE_SEGMENT = 0x8000
+TAPE_POINTER = 0x2C20                       # the segment of the recording (kept here)
 
 
 def starting_state(settings="DEFSET.1"):
@@ -68,8 +69,8 @@ class Game:
         old, self.m = (None if fresh else self.m), Memory(self.start)
         m = self.m
         if self.model is None:
-            self.model = min(m[0x348A], 2)
-        m.data[0x348A] = self.model
+            self.model = min(m[car_choice.CAR], 2)
+        m.data[car_choice.CAR] = self.model
         m[car_choice.PLAYER_LIVERY] = car_choice.LIVERY[self.model]            # the colour of the car in the views from outside (the replay)
         if old is None:
             m[g.BEST_SPEED] = 0
@@ -103,7 +104,7 @@ class Game:
             m.stack = self.stack                 # for the view of the cockpit
             if self.replay is None:
                 self.replay = recording.new_buffer()
-                m[0x2C20] = TAPE_SEGMENT
+                m[TAPE_POINTER] = TAPE_SEGMENT
                 recording.start(m, self.replay)
             m.replay = self.replay
             effects.update(m, self.stack)        # C77C at the start of the step: the effects of the earlier hits move

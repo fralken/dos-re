@@ -11,7 +11,7 @@ distance. Not studied: the meaning of the constants, only what they compute.
 from indy500.field import cars as c
 from indy500.physics import engine
 from indy500.race.laps import PLAYER
-from indy500.core.fixed_math import DATA_SEGMENT, _table
+from indy500.core.fixed_math import DATA_SEGMENT, MAX_SIGNED, SIGN, WORD, _table
 
 RPM = engine.RPM
 OPTIONS_WORD, ENGINE_LEVEL = 0x9853, 0x9844
@@ -24,7 +24,7 @@ SLOT_STEP, SLOT_LEVEL = 0xA86C, 0xA87C
 HEARD_SIDE, SPEED_BYTE = 0x985C, 0x9864
 REFERENCE = 0x99A0
 RETIRED, GAP_SIGN = 0x34, 0x43
-AHEAD_LIMIT, BEHIND_LIMIT = 0x7D0, -0x7D0
+AHEAD_LIMIT, BEHIND_LIMIT = 2000, -2000
 
 
 def signed(value, bits=16):
@@ -39,7 +39,7 @@ def divide(dividend, divisor):
     quotient = abs(dividend) // abs(divisor)
     if (dividend < 0) != (divisor < 0):
         quotient = -quotient
-    if not -0x8000 <= quotient <= 0x7FFF:
+    if not -SIGN <= quotient <= MAX_SIGNED:
         raise ZeroDivisionError("divide fault")
     return quotient
 
@@ -48,9 +48,9 @@ def lap_distance(m, car, other):
     """49D0: signed distance round the lap, twice (the last 4D58 of the lap wrap round)."""
     difference = signed((m[car + c.ALONG] >> 1) - (m[other + c.ALONG] >> 1))
     sign = -1 if difference < 0 else 1
-    value = abs(difference) & 0xFFFF
-    if signed(value) >= 0x26AC:
-        value = (value - 0x4D58) & 0xFFFF
+    value = abs(difference) & WORD
+    if signed(value) >= 9900:
+        value = (value - 19800) & WORD
     return signed(sign * signed(value) << 1)
 
 
@@ -59,34 +59,34 @@ def sound_of_car(m, player, other, distance):
     m[HEARD_SIDE] = 1 if m.data[other + GAP_SIGN] & 0x80 else 0
     speed = m[other + c.SPEED]
     m.data[SPEED_BYTE] = speed >> 8
-    closing = signed(((speed - m[REFERENCE]) & 0xFFFF) >> 8, 8)
+    closing = signed(((speed - m[REFERENCE]) & WORD) >> 8, 8)
     across = signed(m[other + c.LATERAL] - m[player + c.LATERAL]) >> 5
     along = signed(m[other + c.LATERAL_SPEED] - m[player + c.LATERAL_SPEED]) >> 5
     total = signed(along * across + distance * closing, 32)
     scale = abs(across) + abs(distance) + 1
     scale = signed(scale)
-    pitch = (-(divide(total, scale) - 0xD3)) & 0xFFFF
-    index = min(m.data[SPEED_BYTE], 0x4A)
+    pitch = (-(divide(total, scale) - 211)) & WORD
+    index = min(m.data[SPEED_BYTE], 74)
     return pitch, scale, SPEED_TABLE[index]
 
 
 def play_slot(m, slot, other, pitch, scale, base):
     """3471-362B: the common end: keep a ring of the last eight values and give the step."""
     ring = m[RING_POINTER + slot]
-    position = (ring + m[RING_COUNT + slot]) & 0xFFFF
+    position = (ring + m[RING_COUNT + slot]) & WORD
     oldest = m[position]
     m[SUM + slot] = m[SUM + slot] - oldest + base
     m[position] = base
     m[RING_COUNT + slot] = (m[RING_COUNT + slot] + 2) & 0xE
-    value = (pitch * m[SUM + slot]) >> 8 & 0xFFFF
+    value = (pitch * m[SUM + slot]) >> 8 & WORD
     if m[HEARD_SIDE] & 1:
         value >>= 1
-    value = (value - m[BASE + slot]) & 0xFFFF
+    value = (value - m[BASE + slot]) & WORD
     value = signed(value) >> 2
     m[SLOT_STEP + slot] = value
-    m.data[SLOT_LEVEL + slot] = 0x6C
-    if scale >= 0x12C:
-        m.data[SLOT_LEVEL + slot] = 0x7D64 // scale
+    m.data[SLOT_LEVEL + slot] = 108
+    if scale >= 300:
+        m.data[SLOT_LEVEL + slot] = 32100 // scale
 
 
 def start_slot(m, slot, other, pitch, base):
@@ -94,23 +94,23 @@ def start_slot(m, slot, other, pitch, base):
     ring = m[RING_POINTER + slot]
     for index in range(8):
         m[ring + 2 * index] = base
-    cx = (base << 3) & 0xFFFF
-    m[BASE + slot] = ((pitch * cx) >> 8) & 0xFFFF
+    cx = (base << 3) & WORD
+    m[BASE + slot] = ((pitch * cx) >> 8) & WORD
     m[SUM + slot] = cx
 
 
 def engine_and_nearby(m):
     player = PLAYER
     rpm = m[RPM]
-    value = (rpm * 3) & 0xFFFF
+    value = (rpm * 3) & WORD
     if m[GEARING] == 0:
-        value = (value - (value >> 2)) & 0xFFFF
-    value = (value - m[POSITION]) & 0xFFFF
-    m[STEP] = signed(value) >> 2 & 0xFFFF
-    m.data[ENGINE_LEVEL_OUT] = ((m.data[ENGINE_LEVEL] >> 4) + 0x73) & 0xFF
+        value = (value - (value >> 2)) & WORD
+    value = (value - m[POSITION]) & WORD
+    m[STEP] = signed(value) >> 2 & WORD
+    m.data[ENGINE_LEVEL_OUT] = ((m.data[ENGINE_LEVEL] >> 4) + 115) & 0xFF
     if m.data[OPTIONS_WORD] & 0x20:
         m.data[ENGINE_LEVEL_OUT] = 0
-        m[POSITION] = 0x800
+        m[POSITION] = 2048
     slot = m[ACTIVE]
     m.data[SLOT_LEVEL + slot] = 0
     ahead = None

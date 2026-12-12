@@ -13,6 +13,7 @@ of the sound options (C32D-C39F, which waits with the event routine 4F52).
 """
 from indy500.core.memory import Memory
 from indy500.field import behaviour
+from indy500.core.fixed_math import MAX_SIGNED, SIGN, WORD
 
 MUSIC_SEGMENT, DISPATCH = 0xA820, 0xA822
 POSITION = (0xA864, 0xA866, 0xA868)           # three word values the frequencies come from
@@ -59,22 +60,22 @@ class SoundLayer:
         result = total & 0xFF
         if result & 0x80:                        # negative: saturate by the overflow
             overflow = signed(self.byte(0xA880), 8) + signed(self.byte(0xA87F), 8) > 127
-            result = 0x7F if overflow else 0
+            result = 127 if overflow else 0
         self.set_byte(0xA87F, result)
         self.set_byte(WANDER_COUNT, self.byte(WANDER_COUNT) - 1)
         if self.byte(WANDER_COUNT) == 0:
-            self.set_byte(WANDER_COUNT, 0x1E)
+            self.set_byte(WANDER_COUNT, 30)
             wander = signed(behaviour.random(m) & 0xFF, 8) + signed(m[WANDER])
-            m[WANDER] = min(max(wander, -0x400), 0x400)
+            m[WANDER] = min(max(wander, -1024), 1024)
         values = []
         for address in POSITION:
             value = m[address]
-            if value & 0x8000:
-                value = 0x7FFF
-            values.append(max(value, 0x800))
+            if value & SIGN:
+                value = MAX_SIGNED
+            values.append(max(value, 2048))
         bass = 0 if self.byte(FLAGS) & 1 else self.byte(0xA87D)
-        top = min(max(signed(m[WANDER] + m[WANDER_BASE]), 0x1C00), 0x2400)
-        self.driver.update(values[0], values[1], values[2], top & 0xFFFF, bass,
+        top = min(max(signed(m[WANDER] + m[WANDER_BASE]), 7168), 9216)
+        self.driver.update(values[0], values[1], values[2], top & WORD, bass,
                            self.byte(0xA87C), self.byte(0xA87E), self.byte(0xA87F))
         for address, effect in ((CRASH, "crash"), (EFFECT_9, "effect 9"),
                                 (EFFECT_8, "effect 8"), (EFFECT_7, "effect 7")):

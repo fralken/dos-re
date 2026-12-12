@@ -11,7 +11,7 @@ from indy500.race import settings as s
 from indy500.field import start as grid
 from indy500.track import track
 from indy500.core.memory import Memory
-from indy500.core.fixed_math import DATA_SEGMENT, _table
+from indy500.core.fixed_math import DATA_SEGMENT, WORD, _table
 from indy500.core.car_state import ALONG_LAP, LATERAL
 
 REPLAY_FLAG = 0x0272            # 1 when the cars are driven from their records
@@ -52,7 +52,7 @@ def start_session(m, kind, laps_in_race, seed, demo=False):
 
 def place_car(m, x, y):
     """Put the player's car at a plane position and find where it is on the track."""
-    m[car_state.X], m[car_state.Y] = x & 0xFFFF, y & 0xFFFF
+    m[car_state.X], m[car_state.Y] = x & WORD, y & WORD
     m[car_state.IMPACT] = 0
     track.track_position(m)
     m[barriers.PREVIOUS_ALONG], m[barriers.PREVIOUS_LATERAL] = m[ALONG_LAP], m[LATERAL]

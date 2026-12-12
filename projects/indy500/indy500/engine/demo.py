@@ -15,9 +15,10 @@ from indy500.race import car_choice
 from indy500.race import settings as s
 
 TAPE_SEGMENT = 0x8000
+TAPE_POINTER = 0x2C20
 COUNTER, VIEW, TEXT, CRASH = 0x307E, 0x2F4F, 0x30F2, field.DEMO_CRASH
 # (last frame of the section, text of the header, view, view number of the camera): ABAx in the original
-SECTIONS = ((0x96, 0, 3), (0x12C, 2, 4), (0x1C2, 4, 2), (0x258, 6, 1), (0x2EE, 8, 0), (0x384, 10, 3))
+SECTIONS = ((150, 0, 3), (300, 2, 4), (450, 4, 2), (600, 6, 1), (750, 8, 0), (900, 10, 3))
 LAPS = 10
 
 
@@ -37,7 +38,7 @@ class Demo:
         boot.start_session(m, s.RACE, LAPS, self.seed, demo=True)
         self.buffer = recording.new_buffer()
         self.stack = Memory(bytearray(stack_segment()))         # the particles of the effects of the race itself (the replay moves its own)
-        m[0x2C20] = TAPE_SEGMENT
+        m[TAPE_POINTER] = TAPE_SEGMENT
         recording.start(m, self.buffer)
         m.replay = self.buffer
         m[COUNTER] = 0
