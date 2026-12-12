@@ -10,19 +10,19 @@ docs/README.md).
 Times are in hundredths of a second, speeds in hundredths of a mile per hour.
 """
 from indy500.physics.controls import PIT_BOARD, PIT_FLAGS, REDRAW_MARK
-from indy500.core.fixed_math import signed
+from indy500.core.fixed_math import DWORD, SIGN, WORD, signed
 from indy500.race.settings import QUALIFYING, SELECTED, SESSION
 from indy500.core.car_state import ALONG_LAP, LATERAL
 from indy500.physics.tyres import idiv
 from indy500.core.car_state import SPEED
 
 PREVIOUS_ALONG = 0x95D0
-FINISH_LINE = 0x1B13
-EARLIEST = 0x3E8                # both positions must be past this to count a crossing
+FINISH_LINE = 6931
+EARLIEST = 1000                # both positions must be past this to count a crossing
 LAPS = 0x959C                   # laps counted
 CROSSING = 0x959E               # movement across the line, negative going forward
 LAP_TIME = 0x95A6               # of the current lap
-LONGEST = 0x464F                # 2:59.99
+LONGEST = 17999                # 2:59.99
 LAST_SPEED, BEST_SPEED, AVERAGE_SPEED = 0x95A0, 0x95A2, 0x95A4
 SPEED_SUM = 0x95A8              # 32 bits: the qualifying lap times so far
 SESSION_TIME = 0x95AC           # 32 bits, in tenths of a second
@@ -32,7 +32,7 @@ LAP_STARTED, LAP_FLAG = 0x95C5, 0x95C6                  # bytes
 CURRENT_TEXT, BEST_TEXT, LAST_TEXT, AVERAGE_TEXT = 0x95B0, 0x95B5, 0x95BA, 0x95BF
 FLAG_STATE = 0x985A             # byte
 PREVIOUS_PIT_FLAGS = 0x9856     # byte
-PIT_LATERAL, PIT_START, PIT_END = 0x4B, 0x1B12, 0x1BA8
+PIT_LATERAL, PIT_START, PIT_END = 75, 6930, 7080
 PIT_BOARD_ITEM = 0x17
 LAP_INFO, STANDINGS = ("panel", 0x3B), ("panel", 0x3C)
 QUALIFYING_LAPS = 4
@@ -40,8 +40,8 @@ QUALIFYING_LAPS = 4
 PLAYER, OTHERS, RECORD_SIZE, OTHER_COUNT = 0x9A5A, 0x9A9E, 0x44, 32
 SLOWER, FASTER, QUALIFYING_SPEED = 0x3A, 0x3C, 0x3E
 FASTEST, PLAYER_PLACE = 0x9A4E, 0x9A54
-SLOWEST_SPEED, SPEED_STEP = 0x4C4C, 0x68
-SPEED_NUMERATOR = 0x055D4A80    # speed = numerator / time
+SLOWEST_SPEED, SPEED_STEP = 19532, 104
+SPEED_NUMERATOR = 90000000    # speed = numerator / time
 
 
 def format_time(m, text, time):
@@ -49,8 +49,8 @@ def format_time(m, text, time):
     value = time
     for position, base in ((4, 10), (3, 10), (2, 10), (1, 6)):
         value, digit = value // base, value % base
-        m.data[text + position] = digit + 0x30
-    m.data[text] = (value + 0x30) & 0xFF
+        m.data[text + position] = digit + 48
+    m.data[text] = (value + 48) & 0xFF
     if time <= SPEED_NUMERATOR >> 16:
         raise ZeroDivisionError("divide fault")
     return SPEED_NUMERATOR // time
@@ -60,7 +60,7 @@ def clock(m):
     """312F-31B4: advance the lap and session times; 10 hundredths in two steps of three."""
     if m[LAP_TIME] != LONGEST:                  # the last digit only decorates
         digit = (m.data[CURRENT_TEXT + 4] + 7) & 0xFF
-        m.data[CURRENT_TEXT + 4] = digit - 10 if digit >= 0x3A else digit
+        m.data[CURRENT_TEXT + 4] = digit - 10 if digit >= 58 else digit
     phase = (m.data[CLOCK_PHASE] - 10) & 0xFF
     m.data[CLOCK_PHASE] = phase
     if not phase & 0x80:
@@ -69,11 +69,11 @@ def clock(m):
     m.add(LAP_TIME, 10)
     total = (m[SESSION_TIME] | m[SESSION_TIME + 2] << 16) + 1
     m[SESSION_TIME], m[SESSION_TIME + 2] = total, total >> 16
-    for position, end in ((3, 0x3A), (2, 0x3A), (1, 0x36), (0, 0x33)):
+    for position, end in ((3, 58), (2, 58), (1, 54), (0, 51)):
         m.data[CURRENT_TEXT + position] = (m.data[CURRENT_TEXT + position] + 1) & 0xFF
         if m.data[CURRENT_TEXT + position] != end:
             return
-        m.data[CURRENT_TEXT + position] = 0x30
+        m.data[CURRENT_TEXT + position] = 48
     m.data[CURRENT_TEXT:CURRENT_TEXT + 5] = b"25999"
     m[LAP_TIME] = LONGEST
 
@@ -114,7 +114,7 @@ def crossed_line(m):
     before, now = m[PREVIOUS_ALONG], m[ALONG_LAP]
     if before < EARLIEST or now < EARLIEST:
         return False
-    return bool((before - FINISH_LINE ^ now - FINISH_LINE) & 0x8000)
+    return bool((before - FINISH_LINE ^ now - FINISH_LINE) & SIGN)
 
 
 def count_lap(m):
@@ -126,9 +126,9 @@ def count_lap(m):
     if not crossed_line(m):
         return []
     forward = m[PREVIOUS_ALONG] < m[ALONG_LAP]
-    movement = (m[PREVIOUS_ALONG] - m[ALONG_LAP]) & 0xFFFF
+    movement = (m[PREVIOUS_ALONG] - m[ALONG_LAP]) & WORD
     earlier, m[CROSSING] = m[CROSSING], movement
-    if not (forward and earlier & 0x8000):      # the lap does not count: start timing
+    if not (forward and earlier & SIGN):      # the lap does not count: start timing
         m[LAP_TIME] = 0
         new_current_lap(m)
         return []
@@ -140,10 +140,10 @@ def count_lap(m):
     time, m[LAP_TIME] = m[LAP_TIME], fraction
     m.add(LAPS, 1)
     calls = []
-    if m[SESSION] == QUALIFYING and (m[LAPS] - 1) & 0xFFFF:
-        total = ((m[SPEED_SUM] | m[SPEED_SUM + 2] << 16) + time) & 0xFFFFFFFF
+    if m[SESSION] == QUALIFYING and (m[LAPS] - 1) & WORD:
+        total = ((m[SPEED_SUM] | m[SPEED_SUM + 2] << 16) + time) & DWORD
         m[SPEED_SUM], m[SPEED_SUM + 2] = total, total >> 16
-        count = (m[LAPS] - 1) & 0xFFFF
+        count = (m[LAPS] - 1) & WORD
         if total >> 16 >= count:
             raise ZeroDivisionError("divide fault")
         average = format_time(m, AVERAGE_TEXT, total // count)
@@ -151,11 +151,11 @@ def count_lap(m):
         if m[LAPS] == 2:
             m.data[FLAG_STATE] = 1
         if m[LAPS] == QUALIFYING_LAPS:
-            m.data[FLAG_STATE] = 0x15
+            m.data[FLAG_STATE] = 21
         panel = LAP_INFO
         if m[LAPS] >= QUALIFYING_LAPS + 1:
             qualifying_result(m, average)
-            m.data[FLAG_STATE] = 0x19
+            m.data[FLAG_STATE] = 25
             panel = STANDINGS
             m[SPEED_SUM] = m[SPEED_SUM + 2] = 0
             m[LAPS] = 1

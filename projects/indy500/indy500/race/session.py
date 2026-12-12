@@ -7,9 +7,11 @@ whether collisions do damage. Left out: finding the position and the plane coord
 docs/README.md).
 """
 from indy500.race import settings as s
-from indy500.physics.controls import HOLD_SPEED, INPUT_MODE, PIT_FLAGS, PREVIOUS_HOLD, REDRAW_MARK, STEERING_CENTRING, STEERING_STEP
+from indy500.physics.wheel_slip import REAR_AVERAGE
+from indy500.physics.motion import FOURTH_WHEEL_STATE
+from indy500.physics.controls import OTHER_AXIS, HOLD_SPEED, INPUT_MODE, PIT_FLAGS, PREVIOUS_HOLD, REDRAW_MARK, STEERING_CENTRING, STEERING_STEP
 from indy500.physics.engine import GEAR, RATIO, RATIOS, RPM, SHIFT_UP, THROTTLE, THROTTLE_LIMIT, IDLE_RPM
-from indy500.core.fixed_math import polar, signed
+from indy500.core.fixed_math import SIGN, WORD, polar, signed
 from indy500.race.laps import AVERAGE_SPEED, AVERAGE_TEXT, CLOCK_PHASE, CROSSING, CURRENT_TEXT, FLAG_STATE, LAP_STARTED, LAP_TIME, LAPS, LAST_SPEED, LAST_TEXT, PLAYER, PREVIOUS_PIT_FLAGS, SESSION_TIME, SPEED_SUM
 from indy500.core.car_state import ALONG_LAP, LATERAL, TRACK_ANGLE
 from indy500.track.track import track_direction
@@ -17,25 +19,28 @@ from indy500.track.track_limits import LAP_LENGTH
 from indy500.core.car_state import DAMAGE_FLAGS, HEADING, OPTIONS, SPEED, STEERING, VELOCITY_ANGLE, VELOCITY_X, VELOCITY_Y, X_FRACTION, Y_FRACTION, YAW_RATE
 
 RECORD_ALONG, RECORD_LATERAL, RECORD_SPEED = 0x06, 0x08, 0x0C
-ALONG_ORIGIN = 0x1B12       # records measure the lap backwards from here
-TIME_FACTOR = 0x40A5        # from a distance to the time already spent in the lap
-QUALIFYING_RECORD = (0x1770, 0x2080, 0x3A98)    # along, lateral, speed (7C95)
-PRACTICE_RECORD = (0x9A65, 0x0270, 0)           # in the pit box (seen in play)
-COLD_TYRE, WARM_TYRE = 0x4C20, 0x5620
+ALONG_ORIGIN = 6930       # records measure the lap backwards from here
+TIME_FACTOR = 16549        # from a distance to the time already spent in the lap
+QUALIFYING_RECORD = (6000, 8320, 15000)    # along, lateral, speed (7C95)
+PRACTICE_RECORD = (39525, 624, 0)           # in the pit box (seen in play)
+COLD_TYRE, WARM_TYRE = 19488, 22048
 ENGINE_TEMPERATURE, ENGINE_HEALTH = 0x978C, 0x978E
-COLD_ENGINE, FULL_HEALTH = 0x5380, (0x0000, 0x0096)
+COLD_ENGINE, FULL_HEALTH = 21376, (0, 150)
 FRAME_COUNT = 0x9584
+PREVIOUS_FINISHED, SHOWN_CAR = 0x9859, 0x15DC      # byte; the car whose record the camera shows
+ANALOGUE_AXIS = 0x9884                             # cleared with the controls
+TIMER_LOW, TIMER_HIGH = 0x9867, 0x9869             # a 32-bit value cleared at the start (0xB226 = the game's own start value)
 
 
 def start_position(m):
     """38A1-393B: place the car and start the clock of the lap."""
-    along = (ALONG_ORIGIN - m[PLAYER + RECORD_ALONG]) & 0xFFFF
-    if along & 0x8000:
-        along = (along + LAP_LENGTH) & 0xFFFF
+    along = (ALONG_ORIGIN - m[PLAYER + RECORD_ALONG]) & WORD
+    if along & SIGN:
+        along = (along + LAP_LENGTH) & WORD
     m[ALONG_LAP] = along
     m[LATERAL] = signed(m[PLAYER + RECORD_LATERAL]) >> 4
     track_direction(m, m[ALONG_LAP], m[LATERAL])
-    m[LAP_TIME] = ((LAP_LENGTH - m[PLAYER + RECORD_ALONG]) & 0xFFFF) * TIME_FACTOR >> 16
+    m[LAP_TIME] = ((LAP_LENGTH - m[PLAYER + RECORD_ALONG]) & WORD) * TIME_FACTOR >> 16
 
 
 def reset_timing(m):
@@ -45,8 +50,8 @@ def reset_timing(m):
         if position == 3:
             time //= 10
         time, digit = time // base, time % base
-        m.data[CURRENT_TEXT + position] = digit + 0x30
-    m.data[CURRENT_TEXT] = (time + 0x30) & 0xFF
+        m.data[CURRENT_TEXT + position] = digit + 48
+    m.data[CURRENT_TEXT] = (time + 48) & 0xFF
     for text in (LAST_TEXT, AVERAGE_TEXT):
         m.data[text:text + 5] = b"00000"
     for address in (SPEED_SUM, SPEED_SUM + 2, LAST_SPEED, AVERAGE_SPEED, LAPS,
@@ -58,29 +63,29 @@ def reset_motion(m):
     """393C-39A8: speed along the track, everything else at rest."""
     angle = m[TRACK_ANGLE]
     speed = m[PLAYER + RECORD_SPEED]
-    for address in (SPEED, 0x9708, 0x96FE, 0x96FC):         # the car and its wheels
+    for address in (SPEED, REAR_AVERAGE, FOURTH_WHEEL_STATE, 0x96FC):         # the car and its wheels
         m[address] = speed
     m[HEADING] = m[VELOCITY_ANGLE] = angle
     x, y_ = polar(speed, angle)
     m[VELOCITY_X], m[VELOCITY_Y] = x, -y_
-    m.data[CLOCK_PHASE] = 0x0F
+    m.data[CLOCK_PHASE] = 15
     m.data[LAP_STARTED] = 0
     m.data[CROSSING] = 0xFF
     m.data[X_FRACTION] = m.data[Y_FRACTION] = 0
     for address in (YAW_RATE, 0x960A, 0x960C, 0x960E, 0x9722, 0x9724, 0x97BF, 0x97C1,
                     0x97D3, 0x97D5, 0x97D7, 0x97D9, 0x9841, THROTTLE):
         m[address] = 0
-    m[THROTTLE_LIMIT] = 0xFFFF
+    m[THROTTLE_LIMIT] = WORD
 
 
 def reset_controls(m):
     """39A8-39EA: controls, flags and the damage option of the session."""
-    for address in (0x9847, STEERING, HOLD_SPEED, PREVIOUS_HOLD, STEERING_CENTRING, 0x15DC):
+    for address in (0x9847, STEERING, HOLD_SPEED, PREVIOUS_HOLD, STEERING_CENTRING, SHOWN_CAR):
         m[address] = 0
-    m[STEERING_STEP] = 0x64
+    m[STEERING_STEP] = 100
     m[INPUT_MODE] = 1
-    m.data[0x9859] = 0
-    m.data[FLAG_STATE] = 0x11
+    m.data[PREVIOUS_FINISHED] = 0
+    m.data[FLAG_STATE] = 17
     if m[s.SESSION] == s.QUALIFYING:
         m.data[OPTIONS] = 2
     if m[s.SESSION] == s.PRACTICE:
@@ -91,7 +96,7 @@ def reset_controls(m):
 def choose_gear(m):
     """39EB-3A1D: the gear and engine speed that fit the starting speed."""
     for gear in range(4):
-        rpm = m[RATIOS + 2 * gear] * m[0x9708] >> 16
+        rpm = m[RATIOS + 2 * gear] * m[REAR_AVERAGE] >> 16
         if rpm < m[SHIFT_UP]:
             break
     m[RATIO] = m[RATIOS + 2 * gear]
@@ -110,8 +115,8 @@ def fresh_car(m):
         s.new_tyre(m, wheel)
     m[s.TYRE_START] = COLD_TYRE
     m.data[REDRAW_MARK] = 0xFF
-    m[0x9884], m[0x9886] = 0, 0xC8
-    m[0x9867], m[0x9869] = 0xB226, 0
+    m[ANALOGUE_AXIS], m[OTHER_AXIS] = 0, 200
+    m[TIMER_LOW], m[TIMER_HIGH] = 0xB226, 0
 
 
 def start_session(m):

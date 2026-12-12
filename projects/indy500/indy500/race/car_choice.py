@@ -17,9 +17,9 @@ LIVERY = (0x0C0C, 0x0909, 0x0E0E)
 # 97A6h: the factor of the flow, 97A8h and 97AAh the revolutions to shift up and down, 97ACh and 97AEh the rise and the fall
 # of the power, 97B0h the safe revolutions, 97B2h the wear factor, and the flags of the player's record
 RED_ENGINE = ((0x97A6, 0x470), (0x97A8, 0x109A), (0x97AA, 0x76C), (0x97AC, 0x7C2), (0x97AE, 0x3F60), (0x97B0, 0x122A),
-              (0x97B2, 0x48))
+              (0x97B2, 72))
 OTHER_ENGINE = ((0x97A6, 0x352), (0x97A8, 0x1676), (0x97AA, 0x9C4), (0x97AC, 0x5C0), (0x97AE, 0x29DF), (0x97B0, 0x1770),
-                (0x97B2, 0x12))
+                (0x97B2, 18))
 
 
 def car_of_file(name):
@@ -33,7 +33,7 @@ def car_of_file(name):
 
 def engine_constants(m, car):
     """379E."""
-    values, flags = (RED_ENGINE, 0x91) if car == 0 else (OTHER_ENGINE, 0x11)
+    values, flags = (RED_ENGINE, 145) if car == 0 else (OTHER_ENGINE, 17)
     for address, value in values:
         m[address] = value
     m.data[PLAYER_FLAGS] = flags

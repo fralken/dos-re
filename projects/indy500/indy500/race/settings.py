@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from indy500.physics import tyres as y
 from indy500.physics.controls import PIT_FLAGS
 from indy500.physics.engine import BOOST, FUEL, GEAR, RATIO, RATIOS
-from indy500.core.fixed_math import DATA_SEGMENT, _table, signed
+from indy500.core.fixed_math import DATA_SEGMENT, SIGN, WORD, _table, signed
 from indy500.physics.motion import MASS
 from indy500.core.car_state import DAMAGE_FLAGS
 
@@ -22,7 +22,7 @@ SESSION = 0x9560                            # 0 practice, 1 qualifying, 2 race
 PRACTICE, QUALIFYING, RACE = 0, 1, 2
 SELECTED = 0x9851                           # item the keys act on
 FUEL_SETTING = 0x9796                       # 32 units per gallon
-FUEL_STEP, FUEL_FULL = 0xA0, 0x500
+FUEL_STEP, FUEL_FULL = 160, 1280
 EMPTY_MASS = 7500
 NO_DRIVE = 0x20
 STAGGER_SETTING, STAGGER = 0x984F, 0x984D
@@ -35,9 +35,12 @@ FRONT_HEATING = 0xB99A
 GEAR_SETTING = 0x9782                       # fourth gear ratio times 100
 OVERALL = (0x9788, 0x9786, 0x9784, GEAR_SETTING)    # first to fourth gear, times 100
 RATIO_DIVISORS = ((0x9784, 0xFAE1), (0x9786, 0xAB85), (0x9788, 0x6E14))
-RATIO_SCALE = 0x4AF
+RATIO_SCALE = 1199
 FRONT_BAR, REAR_BAR = 0x9805, 0x9811        # anti-roll bars
-BAR_MIN, BAR_MAX, BAR_STEP = 0x400, 0x2000, 0x380
+SPRING_LEFT_FRONT, SPRING_RIGHT_FRONT, SPRING_LEFT_REAR, SPRING_RIGHT_REAR = 0x97FD, 0x9802, 0x9809, 0x980E   # per wheel, set by the shocks
+STIFFNESS_FRONT, STIFFNESS_REAR, STIFFNESS_LEFT, STIFFNESS_RIGHT = 0x9813, 0x9815, 0x9817, 0x9819             # sums of those and of the bars
+ROLL_SPLIT, PITCH_SPLIT, ROLL_DAMPING, PITCH_DAMPING = 0x981B, 0x981D, 0x981F, 0x9821                          # the values the suspension reads (physics/suspension.py)
+BAR_MIN, BAR_MAX, BAR_STEP = 1024, 8192, 896
 
 _HEATING = _table(DATA_SEGMENT, 0x1516, 3, "H")
 _BEST = _table(DATA_SEGMENT, 0x151C, 3, "H")
@@ -62,20 +65,20 @@ class Setting:
 
 
 def _settings():
-    table = {FRONT_WING: Setting(0x9630, 0x962E, 0x17F, 0x1DF8, 0x35E8),
-             REAR_WING: Setting(0x962C, 0x962A, 0x31B, 0x2FF8, 0x61A8),
+    table = {FRONT_WING: Setting(0x9630, 0x962E, 383, 7672, 13800),
+             REAR_WING: Setting(0x962C, 0x962A, 795, 12280, 25000),
              STAGGER_ITEM: Setting(STAGGER_SETTING, 0, 100, -1000, 1000),
              GEARS: Setting(GEAR_SETTING, 0, 10, 280, 490)}
     for item, wheel in zip(PRESSURES, ITEM_WHEELS):
         address = y.record(wheel, PRESSURE_SETTING)
-        table[item] = Setting(address, 0, 0x200, 0x2800, 0x5000)
+        table[item] = Setting(address, 0, 512, 10240, 0x5000)
     for item, stored, applied in zip(SHOCKS, (0x9800, 0x980C, 0x9807, 0x97FB),
                                      (0x9802, 0x980E, 0x9809, 0x97FD)):
-        table[item] = Setting(stored, applied, 0x100, 0x7FF, 0xFFF)
+        table[item] = Setting(stored, applied, 256, 2047, 4095)
     for item, stored, applied, step in zip(CAMBER, (0x97F9, 0x97F1, 0x97ED, 0x97F5),
                                            (0x97F7, 0x97EF, 0x97EB, 0x97F3),
-                                           (-0x20, 0x20, -0x20, 0x20)):
-        table[item] = Setting(stored, applied, step, -0x280, 0x80)
+                                           (-32, 32, -32, 32)):
+        table[item] = Setting(stored, applied, step, -640, 128)
     return table
 
 
@@ -96,16 +99,16 @@ def allowed(m, item):
 
 def suspension_sums(m):
     """3AFA-3B5C: values the suspension uses, from the shocks and the anti-roll bars."""
-    left_front, right_front = m[0x97FD], m[0x9802]
-    left_rear, right_rear = m[0x9809], m[0x980E]
-    m[0x9813] = left_front + right_front + m[FRONT_BAR]
-    m[0x9815] = left_rear + right_rear + m[REAR_BAR]
-    m[0x981B] = m[0x9815] + m[0x9813]
-    m[0x9817] = left_rear + left_front
-    m[0x9819] = right_rear + right_front
-    m[0x981D] = m[0x9819] + m[0x9817]
-    m[0x9821] = y.divide(m[0x9817] << 15, m[0x981D])
-    m[0x981F] = y.divide(m[0x9813] << 15, m[0x981B])
+    left_front, right_front = m[SPRING_LEFT_FRONT], m[SPRING_RIGHT_FRONT]
+    left_rear, right_rear = m[SPRING_LEFT_REAR], m[SPRING_RIGHT_REAR]
+    m[STIFFNESS_FRONT] = left_front + right_front + m[FRONT_BAR]
+    m[STIFFNESS_REAR] = left_rear + right_rear + m[REAR_BAR]
+    m[ROLL_SPLIT] = m[STIFFNESS_REAR] + m[STIFFNESS_FRONT]
+    m[STIFFNESS_LEFT] = left_rear + left_front
+    m[STIFFNESS_RIGHT] = right_rear + right_front
+    m[PITCH_SPLIT] = m[STIFFNESS_RIGHT] + m[STIFFNESS_LEFT]
+    m[PITCH_DAMPING] = y.divide(m[STIFFNESS_LEFT] << 15, m[PITCH_SPLIT])
+    m[ROLL_DAMPING] = y.divide(m[STIFFNESS_FRONT] << 15, m[ROLL_SPLIT])
 
 
 def apply_fuel(m):
@@ -151,7 +154,7 @@ def apply_gears(m):
         m[target] = y.divide(m[GEAR_SETTING] << 16, divisor)
     for gear in (3, 2, 1, 0):
         m[RATIOS + 2 * gear] = y.divide(m[OVERALL[gear]] << 16, RATIO_SCALE)
-    m[RATIO] = m[(RATIOS + 2 * m[GEAR]) & 0xFFFF]
+    m[RATIO] = m[(RATIOS + 2 * m[GEAR]) & WORD]
 
 
 def apply(m, item):
@@ -176,15 +179,15 @@ def change(m, direction):
     if not allowed(m, item):                # the keys do nothing at all
         return
     if item in (FUEL_ITEM, PIT_FUEL):
-        value = (m[FUEL_SETTING] + direction * FUEL_STEP) & 0xFFFF
+        value = (m[FUEL_SETTING] + direction * FUEL_STEP) & WORD
         if direction > 0:
             value = min(value, FUEL_FULL)
         m[FUEL_SETTING] = value or FUEL_STEP
     elif item in RUBBER:
         address = COMPOUND + y.RECORD_SIZE * ITEM_WHEELS[item - RUBBER[0]]
-        value = (m[address] + direction) & 0xFFFF
-        if direction > 0 and value == len(_BEST) or direction < 0 and value & 0x8000:
-            value = (value - direction) & 0xFFFF
+        value = (m[address] + direction) & WORD
+        if direction > 0 and value == len(_BEST) or direction < 0 and value & SIGN:
+            value = (value - direction) & WORD
         m[address] = value
     elif item in (FRONT_WING, REAR_WING):  # these stop only exactly at the limit
         s = SETTINGS[item]
@@ -213,7 +216,7 @@ def confirm(m):
 
 def turbo_boost(m, key):
     """3AA0: keys 1 to 9."""
-    m[BOOST] = 0xBFFF + (key - 1) * 0x800
+    m[BOOST] = 0xBFFF + (key - 1) * 2048
 
 
 def anti_roll_bar(m, bar, direction):
