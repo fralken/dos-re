@@ -32,7 +32,7 @@ Personal study only: never publish code or data from the game.
   `indy500/menus/`: the menu engine (`menu.py`), the credits script (`opening.py`) and the descriptions of the menus and their messages (`screens.py`); they draw through the graphics driver, and
   the program in `frontends/game/menu_screen.py` drives them.
   `core/car_state.py` holds the addresses of the variables of the player's car that every part uses; `track/tables.py` the tables of the track.
-- Dependencies between the packages go one way (core, hardware, drivers; track, physics, race, field, gameplay; engine; render3d; replay; then `frontends/`); `scripts/check_layers.py` checks it
+- Dependencies between the packages go one way (core, hardware, drivers; track, physics, race, field, gameplay; engine; render3d; replay; then `frontends/`); `scripts/check_layers.py` checks it (and that no module binds a constant (a name in capitals) twice: a second binding would hide the first)
   (and `scripts/test_indy500.sh` runs it first). `scripts/test_indy500.sh [--quick]` runs all the comparison tests.
 - `indy500/render3d/`: the 3D scene: `scene` (display lists and their object processors), `clip` and `edges` (the cutting of lines and polygons as the original does it), `camera`,
   `car_sprites`, `views` (cockpit, high camera, sky), `common`, and the instruments of the cockpit (`gauges`, `status_bar`). `indy500/replay/`: the Instant Replay: `camera`, `cars`, `play`,
