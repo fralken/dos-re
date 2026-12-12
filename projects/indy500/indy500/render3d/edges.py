@@ -88,61 +88,43 @@ class Edges:
     def walk(self, first, second):
         """78C9: the part of an edge in view, `first` to `second`: for each row a column in the table `[28]` (if the edge goes up) or `[2A]` (down)."""
         m = self.m
-        table, ax = m[LEFT_TABLE], second.column
-        bottom, dx, top = first.row, first.column, second.row
+        top, bottom = second.row, first.row
+        column, end_column = second.column, first.column
+        table = m[LEFT_TABLE]
         if bottom == top:
             return
-        if (bottom - top) & SIGN:
-            bottom, top = top, bottom
-            ax, dx = dx, ax
+        if (bottom - top) & SIGN:                              # the edge goes down: from the other end, in the other table
+            top, bottom = bottom, top
+            column, end_column = end_column, column
             table = m[RIGHT_TABLE]
         if signed(top) < signed(m[FIRST_ROW]):
             m[FIRST_ROW] = top
         if signed(bottom) > signed(m[LAST_ROW]):
             m[LAST_ROW] = bottom
         rows = (bottom - top) & WORD
-        address = (top * 2 + table) & WORD
-        dx = (dx - ax) & WORD
+        width = (end_column - column) & WORD
         step = 1
-
-        def write(value):
-            nonlocal address
-            m[address] = value & WORD
-            address = (address + 2) & WORD
-
-        if dx == 0:
-            for _ in range(rows + 1):
-                write(ax)
-            return
-        if dx & SIGN:
-            dx, step = (-dx) & WORD, -1
-        if signed(dx) > signed(rows):                          # more columns than rows: one step a column
-            count, error = dx, dx >> 1
-            write(ax)
-            while True:
-                ax = (ax + step) & WORD
+        if width & SIGN:
+            width, step = -width & WORD, -1
+        columns = [column]                                     # the column of each row, top to bottom (Bresenham)
+        if signed(width) > signed(rows):                       # more columns than rows: a step a column, a row when the error runs out
+            error = width >> 1
+            for _ in range(width):
+                column += step
                 error -= rows
                 if error < 0:
-                    write(ax)
-                    count -= 1
-                    if not count:
-                        return
-                    error += dx
-                else:
-                    count -= 1
-                    if not count:
-                        return
-        else:                                                  # one step a row
-            count, error = rows + 1, rows >> 1
-            while True:
-                write(ax)
-                count -= 1
-                if not count:
-                    return
-                error -= dx
+                    columns.append(column)
+                    error += width
+        else:                                                  # a step a row
+            error = rows >> 1
+            for _ in range(rows):
+                error -= width
                 if error < 0:
-                    ax = (ax + step) & WORD
+                    column += step
                     error += rows
+                columns.append(column)
+        for row, value in enumerate(columns):
+            m[(table + 2 * (top + row)) & WORD] = value
 
     # --- 70B4: the choice of the routine ------------------------------------------------------------------------------------------------------
     def edge(self, di, si):
