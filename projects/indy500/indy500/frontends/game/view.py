@@ -260,7 +260,7 @@ class GameView(TopView):
         """C4AF at the finish of a race won by the player: the title music starts at once (it goes on through the ceremony, C4C2 does not start it again)."""
         if self.menus is not None and not self.menus_music:
             self.menus.start_music()
-            self.audio.source = self.menus
+            self.audio.take(self.menus)
             self.menus_music = True
 
     def draw(self):

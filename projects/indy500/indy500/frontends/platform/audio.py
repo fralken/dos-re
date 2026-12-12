@@ -119,9 +119,21 @@ class AudioOutput:
             self.sent = 0
 
 
+    def take(self, source):
+        """The music (or another source) takes the sound from the car: the notes of the car's driver are keyed off, and the counter of the writes starts from the source's own
+        driver (it was the car's, whose log is far longer: the first part of the music was lost)."""
+        self.source, self.sent = source, 0
+        self.keys_off()
+
+    def keys_off(self):
+        if self.process:
+            writes = [(0x388, 0xB0 + channel) if port == 0x388 else (0x389, 0) for channel in range(9) for port in (0x388, 0x389)]
+            self.batches.put(writes + [(0x388, 0xBD), (0x389, 0)])
+
     def use_car(self):
         """The car takes the sound from the music: everything its driver has written since the program started goes to the chip."""
         self.source, self.sent = None, 0
+        self.keys_off()
 
 
 def new_driver_and_layer(m, driver=None):
