@@ -165,7 +165,7 @@ def play_effects(m, buffer, stack):
 def speed(m):
     """AFAE: the wheel word from the movement of the reference car along the lap since the last frame."""
     value = distance_between(m[PREVIOUS_ALONG], m[REFERENCE_ALONG])
-    m[WHEEL] = ((value & 0xFF) << 8 | (value & 0xFF)) & WORD
+    m[WHEEL] = (value & 0xFF) << 8 | (value & 0xFF)
 
 
 # The keys of A798 are bytes of the keyboard table of the code segment (cs:4C89 + the scan code): bit 7 is a new press (cleared when read), bit 0 a key that is down.

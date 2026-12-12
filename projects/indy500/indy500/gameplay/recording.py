@@ -65,7 +65,7 @@ def record_frame(m, buffer):
     pair = m[FOLLOW]
     offset = 0
     while m[offset + pair]:
-        m[offset + pair] = (m[offset + pair] - 1) & WORD
+        m[offset + pair] = m[offset + pair] - 1
         if m[offset + pair]:
             offset += 4
         else:

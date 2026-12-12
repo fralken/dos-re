@@ -67,10 +67,10 @@ def initialise(m):
 def update(m):
     """C693: the values of the gauges from the car."""
     entry = lambda index: RECORD + SECTION_BYTES * index + 2
-    m[entry(4)] = (m[GEAR] + 1) & WORD
+    m[entry(4)] = m[GEAR] + 1
     m[entry(5)] = ((m[VAR_9794] + 0x10) & WORD) >> 5
-    m[entry(0)] = (m[RPM] << 1) & WORD
-    m[entry(2)] = ((m[TEMPERATURE] >> 5) - 0x1CB) & WORD
+    m[entry(0)] = m[RPM] << 1
+    m[entry(2)] = (m[TEMPERATURE] >> 5) - 0x1CB
     m[entry(3)] = (m[MIXTURE] * 0x35) >> 16
     speed = m[REAR_AVERAGE]
     m[entry(1)] = 0 if speed & SIGN else (speed * 0x369) >> 16

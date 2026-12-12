@@ -90,7 +90,7 @@ def start_slot(m, slot, other, pitch, base):
     for index in range(8):
         m[ring + 2 * index] = base
     cx = (base << 3) & WORD
-    m[BASE + slot] = ((pitch * cx) >> 8) & WORD
+    m[BASE + slot] = (pitch * cx) >> 8
     m[SUM + slot] = cx
 
 

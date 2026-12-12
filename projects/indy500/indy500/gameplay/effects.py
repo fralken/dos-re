@@ -87,7 +87,7 @@ def sparks(m, stack, along, lateral):
     source, target = SPARKS[1], slot + 4
     for _ in range(8):
         m.data[target:target + 10] = m.data[source:source + 10]
-        m[target + 10] = (m[source + 10] + points) & WORD
+        m[target + 10] = m[source + 10] + points
         m.data[target + 12:target + 18] = m.data[source + 12:source + 18]
         source, target = source + 18, target + 18
 
@@ -105,7 +105,7 @@ def debris(m, stack, along, lateral):
     for _ in range(8):
         m.data[target:target + 12] = m.data[source:source + 12]
         for k in (12, 14, 16):
-            m[target + k] = (m[source + k] + points) & WORD
+            m[target + k] = m[source + k] + points
         source, target = source + 18, target + 18
 
 
@@ -131,7 +131,7 @@ def crash(m, stack, along, lateral, closing, other, colours, energy):
     for _ in range(8):
         for k, base in ((0, VX), (2, VY), (4, VZ)):
             product = signed(m[source + k]) * scale
-            m[target + k] = ((product >> 16) + m[base]) & WORD
+            m[target + k] = (product >> 16) + m[base]
         remaining = (m[ENERGY] - 150) & WORD
         m[ENERGY] = remaining
         m[target + 6] = m[source + 6] if not remaining & SIGN else DISABLED
@@ -140,7 +140,7 @@ def crash(m, stack, along, lateral, closing, other, colours, energy):
         m.data[target + 9] = m.data[LIVERY] if colour == 0x0C else m.data[LIVERY + 1] if colour == 0x09 else colour
         m[target + 10] = m[source + 10]
         for k in (12, 14, 16):
-            m[target + k] = (m[source + k] + points) & WORD
+            m[target + k] = m[source + k] + points
         source, target = source + 18, target + 18
 
 
@@ -252,7 +252,7 @@ def update(m, stack):
             continue
         state = (state - 1) & WORD
         if not state:
-            m[COUNT] = (m[COUNT] - 1) & WORD
+            m[COUNT] = m[COUNT] - 1
             m[slot] = 0
             continue
         if state == MAX_SIGNED:

@@ -87,7 +87,7 @@ def update_slot(m, slot, pan, factor, metric):
     ring, index = m[(RING + slot) & WORD], m[(INDEX + slot) & WORD]
     address = (ring + index) & WORD
     old = m[address]
-    m[(SUM + slot) & WORD] = (m[(SUM + slot) & WORD] - old + factor) & WORD
+    m[(SUM + slot) & WORD] = m[(SUM + slot) & WORD] - old + factor
     m[address] = factor
     m[(INDEX + slot) & WORD] = (index + 2) & 0xE
     value = middle(pan * m[(SUM + slot) & WORD])
@@ -211,7 +211,7 @@ def update(m, buffer):
         position = m[LEADER_INDEX]
         address = (position + LEADER_RING) & WORD
         old = m[address]
-        m[LEADER_SUM] = (m[LEADER_SUM] - old + factor) & WORD
+        m[LEADER_SUM] = m[LEADER_SUM] - old + factor
         m[address] = factor
         m[LEADER_INDEX] = (position + 2) & 0xE
         value = middle(pan * m[LEADER_SUM])
@@ -234,7 +234,7 @@ def update(m, buffer):
                 m.data[FAR_CAR] = 127
                 if turn < 1778:
                     m.data[FAR_CAR] = (turn // 14) & 0xFF
-            m[DISTANCE_SCALE] = ((m[SPEED] << 5) + 7168) & WORD
+            m[DISTANCE_SCALE] = (m[SPEED] << 5) + 7168
             value = m.data[FAR_CAR] << 8
             if m[METRIC] > 256:
                 m.data[FAR_CAR] = (value // m[METRIC]) & 0xFF

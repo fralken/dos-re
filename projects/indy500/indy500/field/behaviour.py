@@ -37,7 +37,7 @@ def random(m):
     value = (m[RANDOM_BASE + first] + m[RANDOM_BASE + second]) & WORD
     m[RANDOM_BASE + second] = value
     for address in (RANDOM_FIRST, RANDOM_SECOND):
-        m[address] = (m[address] - 2) & WORD
+        m[address] = m[address] - 2
         if m[address] & SIGN:
             m[address] = 108
     return value
@@ -171,7 +171,7 @@ def follow_lanes(m, car):
     if along < 0:
         along += 0x9AB0
     index = (along >> 7) << 1
-    m[car + ACCELERATION] = (m[car + CHANGING] - m.data[car + COUNTDOWN]) & WORD
+    m[car + ACCELERATION] = m[car + CHANGING] - m.data[car + COUNTDOWN]
     mask = blocked_lanes(m, car, index)
     pressure_from_behind(m, car, index)
     lane = m.data[car + LANE]
@@ -186,11 +186,11 @@ def follow_lanes(m, car):
             weight, lane, taken = m[word], choice, taken | bit
     lane = _choose_lane(m, car, taken)
     m.data[car + LANE] = lane
-    m[car + ACCELERATION] = (m[car + ACCELERATION] - m[PRESSURE + lane]) & WORD
+    m[car + ACCELERATION] = m[car + ACCELERATION] - m[PRESSURE + lane]
     target = stack_word(m[LANE_SOURCE + lane], index)
     if m[LIMIT_LOW] <= target < m[LIMIT_HIGH]:
         return target
-    m[car + ACCELERATION] = (m[car + ACCELERATION] + m[PRESSURE + lane]) & WORD
+    m[car + ACCELERATION] = m[car + ACCELERATION] + m[PRESSURE + lane]
     if target < m[LIMIT_LOW]:
         edge = m[LIMIT_LOW]
         if edge >= m[LIMIT_HIGH]:
@@ -232,6 +232,6 @@ def _nearest_lane(m, car, index, wanted):
         gap = abs16((stack_word(base, index) - wanted) & WORD)
         if best is None or gap < best:
             best, lane = gap, number
-    m[car + ACCELERATION] = (m[car + ACCELERATION] - m[PRESSURE + lane]) & WORD
+    m[car + ACCELERATION] = m[car + ACCELERATION] - m[PRESSURE + lane]
     m.data[car + LANE] = lane
     return wanted

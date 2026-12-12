@@ -209,10 +209,10 @@ def flag_state(m, shown):
     else:
         picture = 3 if state & 8 else 2 if state & 4 else 0
     if m[VAR_18EA] != 0:
-        m[VAR_18EC] = (m[VAR_18EC] - 1) & WORD
+        m[VAR_18EC] = m[VAR_18EC] - 1
         if m[VAR_18EC] != 0:
             return shown
-        m[VAR_18EA] = (m[VAR_18EA] - 1) & WORD
+        m[VAR_18EA] = m[VAR_18EA] - 1
         m[VAR_18EC] = 5
         if m[VAR_18EA] & 1:
             return "blank"

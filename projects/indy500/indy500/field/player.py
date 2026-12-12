@@ -69,7 +69,7 @@ def response(m, car):
         m[STEERING] = STEERING_LIMIT
     if signed(m[STEERING]) < signed(0xF380):
         m[STEERING] = 0xF380
-    m.add(YAW_RATE, (m[car + ANGLE_RATE] << 1) & WORD)
+    m.add(YAW_RATE, m[car + ANGLE_RATE] << 1)
     m[PREVIOUS_YAW_RATE] = m[YAW_RATE]
     m[car + ANGLE_RATE] = 0
     return calls
@@ -174,7 +174,7 @@ def sync_record(m):
     else:
         wanted = ((gap << 3) + m[car + LATERAL]) & WORD
     m[car + RECORD_TARGET] = wanted
-    m[car + RECORD_LEAN] = (m[HEADING] - m[TRACK_ANGLE]) & WORD
+    m[car + RECORD_LEAN] = m[HEADING] - m[TRACK_ANGLE]
     along = m[car + ALONG]
     new = (ORIGIN - m[TRACK_ALONG]) & WORD
     if new & SIGN:

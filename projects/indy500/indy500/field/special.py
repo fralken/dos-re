@@ -341,7 +341,7 @@ def follow_tail(m, car, wanted):
         if not total & SIGN:
             if speed < 4880:
                 total = 0
-            m[car + ACCELERATION] = (m[car + ACCELERATION] - total) & WORD
+            m[car + ACCELERATION] = m[car + ACCELERATION] - total
             if signed(m[car + ACCELERATION]) <= signed(0xFBB4):
                 m[car + ACCELERATION] = 0xFBB4
     return m[car + TARGET]

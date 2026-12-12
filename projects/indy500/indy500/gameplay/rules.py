@@ -108,7 +108,7 @@ def tow_away(m):
     if not car:
         return
     if m[TOW_WAIT]:
-        m[TOW_WAIT] = (m[TOW_WAIT] - 1) & WORD
+        m[TOW_WAIT] = m[TOW_WAIT] - 1
         return
     if abs16(distance(m, PLAYER, car)) < 2000:
         return
@@ -149,7 +149,7 @@ def caution_player(m, car):
         along = 0
     along = (-along) & WORD
     along = min(along, 360)
-    m[THROTTLE_LIMIT] = (m[THROTTLE_LIMIT] - (along * m[THROTTLE_LIMIT]) // 360) & WORD
+    m[THROTTLE_LIMIT] = m[THROTTLE_LIMIT] - (along * m[THROTTLE_LIMIT]) // 360
 
 
 s.EXTRA_BEHAVIOURS[CAUTION_PLAYER] = lambda m, car: caution_player(m, car)

@@ -52,7 +52,7 @@ class BoardText(Text):
             ega.latch = [0xFF, 0xFF, 0xFF, 0]
             ega.write((self.page + address) & WORD, 0)
             address += ROW_BYTES
-        m[CURSOR] = (m[CURSOR] + 1) & WORD
+        m[CURSOR] = m[CURSOR] + 1
 
 
 class Bar:

@@ -303,7 +303,7 @@ def crashed_wall(m, car):
         else:
             m.add(car + SPEED, scaled)
         sign = -1 if (m[car + ANGLE] << 1) & SIGN else 0
-        m.add(car + ANGLE_RATE, ((scaled ^ sign) - sign) & WORD)
+        m.add(car + ANGLE_RATE, (scaled ^ sign) - sign)
         m[car + LATERAL_ACCELERATION] = 0
         effects.append(_effect(m, car, (-scaled) & WORD))
     effects += _pit_wall(m, car, bp)

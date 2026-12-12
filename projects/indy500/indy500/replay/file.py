@@ -20,12 +20,12 @@ SIZE = RING + ENTRIES_BYTES + 8 + LOG_BYTES + 2 + 2
 
 def relocate(m, sign):
     """0BD2E-0BD3D / 0BE14-0BE23: the pointers of the 33 entries and of the camera car, as offsets (-1) or as addresses (+1)."""
-    m[CAMERA] = (m[CAMERA] + sign * cars.PLAYER) & WORD
+    m[CAMERA] = m[CAMERA] + sign * cars.PLAYER
     for index in range(33):
         entry = cars.ENTRIES + cars.ENTRY_BYTES * index
-        m[entry] = (m[entry] + sign * cars.ENTRIES) & WORD
-        m[entry + 2] = (m[entry + 2] + sign * cars.ENTRIES) & WORD
-        m[entry + 6] = (m[entry + 6] + sign * cars.PLAYER) & WORD
+        m[entry] = m[entry] + sign * cars.ENTRIES
+        m[entry + 2] = m[entry + 2] + sign * cars.ENTRIES
+        m[entry + 6] = m[entry + 6] + sign * cars.PLAYER
 
 
 def save(m, buffer):

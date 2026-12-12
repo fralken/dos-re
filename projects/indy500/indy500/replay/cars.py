@@ -25,7 +25,7 @@ def start(m):
     entry, car, count = ENTRIES, PLAYER, 0
     while True:
         m[entry + 6] = car
-        m[entry + 4] = ((((car - PLAYER) & WORD) // RECORD_BYTES) * 6) & WORD
+        m[entry + 4] = (((car - PLAYER) & WORD) // RECORD_BYTES) * 6
         car = m[car + PREVIOUS]
         count += 1
         entry += ENTRY_BYTES
@@ -162,7 +162,7 @@ def visible(m):
             if len(behind) == behind_limit:
                 break
             entry = m[entry + 2]
-    m[LIST] = (m[LIST] + len(behind)) & WORD
+    m[LIST] = m[LIST] + len(behind)
     for entry, value in reversed(behind):
         for word in (value, m[entry + 6], m[entry + 8], m[entry + 10], m[entry + 12]):
             m[out] = word

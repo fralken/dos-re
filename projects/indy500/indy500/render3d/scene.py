@@ -261,7 +261,7 @@ class Scene:
             for sign in (1, -1):
                 index = row + sign * offset_y
                 if 0 <= index <= last:
-                    m[left_table + 2 * index] = (column - offset_x) & WORD
+                    m[left_table + 2 * index] = column - offset_x
 
     def disc(self, pattern, column, row, radius):
         """6FB5: the circle by the midpoint steps into the edge tables, the right edge the mirror of the left about the column, and the fill with

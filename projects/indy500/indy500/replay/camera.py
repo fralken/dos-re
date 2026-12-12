@@ -49,14 +49,14 @@ def finish(m):
     plane_position(m, m[TARGET_ALONG], m[TARGET_LATERAL])
     m[PREVIOUS_X], m[PREVIOUS_Y], m[PREVIOUS_HEIGHT] = m[NEW_X], m[NEW_Y], m[NEW_HEIGHT]
     if m[UP] == 1:
-        m[PREVIOUS_HEIGHT] = (m[PREVIOUS_HEIGHT] + 400) & WORD
+        m[PREVIOUS_HEIGHT] = m[PREVIOUS_HEIGHT] + 400
     m[ROAD_DIRECTION] = m[NEW_DIRECTION]
     lateral = (signed(m[TARGET_LATERAL]) >> 4) & WORD
     m[CAMERA_LATERAL] = lateral
     m[CAMERA_ALONG] = along = lap_coordinate(m[TARGET_ALONG])
     track.track_direction(m, along, lateral)
     if m[LOOK] != 1:
-        m[TARGET_DIRECTION] = (m[TARGET_DIRECTION] + m[TRACK_ANGLE]) & WORD
+        m[TARGET_DIRECTION] = m[TARGET_DIRECTION] + m[TRACK_ANGLE]
         m[OFFSET_ROLL] = 0
     m[OFFSET_PITCH] = m[CAMERA_PITCH] = m[CAMERA_ROLL] = 0
     if m[LOOK] == 1:
@@ -79,11 +79,11 @@ def finish(m):
         cosine, sine = f.cos_sin((m[TARGET_DIRECTION] - m[TRACK_ANGLE]) & WORD)
         sine = (-sine) & WORD
         across, slope = m[ACROSS_SLOPE], m[ALONG_SLOPE]
-        m[CAMERA_PITCH] = (product(across, cosine) + product((-signed(slope)) & WORD, sine)) & WORD
-        m[CAMERA_ROLL] = (product(slope, cosine) + product(across, sine)) & WORD
+        m[CAMERA_PITCH] = product(across, cosine) + product((-signed(slope)) & WORD, sine)
+        m[CAMERA_ROLL] = product(slope, cosine) + product(across, sine)
     m[CAMERA_DIRECTION] = m[TARGET_DIRECTION]
-    m[CAMERA_PITCH] = (m[CAMERA_PITCH] + m[OFFSET_PITCH]) & WORD
-    m[CAMERA_ROLL] = (m[CAMERA_ROLL] + m[OFFSET_ROLL]) & WORD
+    m[CAMERA_PITCH] = m[CAMERA_PITCH] + m[OFFSET_PITCH]
+    m[CAMERA_ROLL] = m[CAMERA_ROLL] + m[OFFSET_ROLL]
 
 
 def in_car(m):                                                   # ACF2
@@ -99,7 +99,7 @@ def behind(m):                                                   # AD1E
     if along >= 0x9AAF:
         along -= 0x9AAF
     m[TARGET_ALONG] = along
-    m[TARGET_LATERAL] = ((signed((lateral - m[BEHIND_LATERAL]) & WORD) >> 2) + m[BEHIND_LATERAL]) & WORD
+    m[TARGET_LATERAL] = (signed((lateral - m[BEHIND_LATERAL]) & WORD) >> 2) + m[BEHIND_LATERAL]
     m[LOOK], m[SLOPE], m[UP] = 1, 1, 0
     finish(m)
 

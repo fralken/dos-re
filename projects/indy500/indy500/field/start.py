@@ -141,12 +141,12 @@ def _grid(m):
     while True:
         m[car + c.ALONG] = m[GRID_ALONG]
         m.data[car + LANE] = m[GRID_LANE] & 0xFF
-        m[GRID_ALONG] = (m[GRID_ALONG] + 1) & WORD
+        m[GRID_ALONG] = m[GRID_ALONG] + 1
         lane = (m[GRID_LANE] + 2) & WORD
         if lane == 6:
             lane = 0
-            m[GRID_ALONG] = (m[GRID_ALONG] + ROW_ALONG) & WORD
-            m[GRID_SPEED] = (m[GRID_SPEED] - ROW_SPEED) & WORD
+            m[GRID_ALONG] = m[GRID_ALONG] + ROW_ALONG
+            m[GRID_SPEED] = m[GRID_SPEED] - ROW_SPEED
         m[GRID_LANE] = lane
         _place(m, car, m[GRID_ALONG], m[GRID_ALONG])
         m[car + c.SPEED] = m[GRID_SPEED]
@@ -184,7 +184,7 @@ def _traffic(m):
     car = PLAYER
     while True:
         car += RECORD_SIZE
-        m[GRID_ALONG] = (m[GRID_ALONG] - TRAFFIC_SPACING) & WORD
+        m[GRID_ALONG] = m[GRID_ALONG] - TRAFFIC_SPACING
         if random(m) < TRAFFIC_CHANCE:
             m[car + c.ALONG] = m[GRID_ALONG]
             _place(m, car, m[GRID_ALONG], m[GRID_ALONG])
