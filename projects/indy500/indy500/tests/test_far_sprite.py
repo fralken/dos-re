@@ -98,8 +98,7 @@ def main():
                      f" (along {along:X} lateral {lateral:X}; car {car_along:X}, {car_lateral:X}, {car_angle:X}; heading {heading:X})")
         call = calls[0]
         absolute = call["es"] * 16 + call["si"] - BLOB
-        record = index_of.get(absolute + BLOB if False else absolute + 0 + 0, None)
-        record = index_of.get(call["es"] * 16 + call["si"] - BLOB + 0, record)
+        record = index_of.get(absolute)
         expected = (record, call["ax"], call["bx"], call["di"], call["dx"], call["bp"])
         groups, got_colours, column, row, mirror, scales = sprite
         got = (near.index(groups) if groups in near else None, got_colours, column & 0xFFFF, row & 0xFFFF, mirror, scales)
