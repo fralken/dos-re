@@ -121,6 +121,7 @@ class Cockpit:
         gfx.initialise_memory(m)
         view = scene.Scene(self.ega, m, stack or self.stack)
         draw.draw_replay(view, self.directory, self.code, (stack or self.stack).data, prepared, self.far)
+        status_bar.clear(self.ega)                          # the 24 rows of the bar: what the view of the car drew there is gone before the header
         (replay_screen.draw_demo_header if demo else replay_screen.draw_header)(self.ega, m, self.code)
         gfx.blit_picture(self.ega, gfx.TV_BAND_OFFSET)      # entry 55h: the band of the TV view, as the replay shows it from its start (0C87)
         self.colour, self.needles_for = None, None           # the band replaced the dashboard: the view of the car loads it and draws the needles again

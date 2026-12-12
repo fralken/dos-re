@@ -43,6 +43,13 @@ def dashboard_after_replay():
     used.render(game.m)
     fresh.render(game.m)
     assert np.array_equal(used.index[150:], fresh.index[150:]), "the dashboard is drawn again after the replay"
+    # and the other way: the bar of the view of the car does not stay under the header of the replay
+    again = Cockpit()
+    again.render(game.m)
+    again.render_replay(demo.m, None)
+    clean = Cockpit()
+    clean.render_replay(demo.m, None)
+    assert np.array_equal(again.index[:24], clean.index[:24]), "the header of the replay is on a clean bar"
     print("dashboard after the demo: as in a new view")
 
 
