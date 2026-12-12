@@ -46,4 +46,4 @@ Layout: the project lives in `projects/indy500/` (package, notes, scripts, its o
 project could reuse (the emulators of the EGA and the OPL2, `core/memory.py`, the reader of the executable in `core/fixed_math.py`, `live/link.py` and `live/sampler.py`, the loading of the original
 code in Unicorn in `tests/machine.py`) stay in the package until a second project needs them; then they go to a shared package.
 
-- The ceremony music is assumed to be the title tune (not heard).
+- The ceremony music is the title tune (the user believes so too; not compared with the running game).
