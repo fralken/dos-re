@@ -8,7 +8,9 @@ docs/README.md).
 """
 from indy500.race import settings as s
 from indy500.physics.wheel_slip import REAR_AVERAGE
-from indy500.physics.motion import FOURTH_WHEEL_STATE
+from indy500.physics.motion import PREVIOUS_YAW_RATE, TOTAL_ACROSS, TOTAL_ALONG
+from indy500.physics.suspension import HEIGHT, PITCH, ROLL
+from indy500.physics.tyre_forces import BRAKE, REVERSE, WHEEL_ALONG
 from indy500.physics.controls import OTHER_AXIS, HOLD_SPEED, INPUT_MODE, PIT_FLAGS, PREVIOUS_HOLD, REDRAW_MARK, STEERING_CENTRING, STEERING_STEP
 from indy500.physics.engine import GEAR, RATIO, RATIOS, RPM, SHIFT_UP, THROTTLE, THROTTLE_LIMIT, IDLE_RPM
 from indy500.core.fixed_math import SIGN, WORD, polar, signed
@@ -16,7 +18,7 @@ from indy500.race.laps import AVERAGE_SPEED, AVERAGE_TEXT, CLOCK_PHASE, CROSSING
 from indy500.core.car_state import ALONG_LAP, LATERAL, TRACK_ANGLE
 from indy500.track.track import track_direction
 from indy500.track.track_limits import LAP_LENGTH
-from indy500.core.car_state import DAMAGE_FLAGS, HEADING, OPTIONS, SPEED, STEERING, VELOCITY_ANGLE, VELOCITY_X, VELOCITY_Y, X_FRACTION, Y_FRACTION, YAW_RATE
+from indy500.core.car_state import DAMAGE_FLAGS, HEADING, SHAKE_A, SHAKE_B, OPTIONS, SPEED, STEERING, VELOCITY_ANGLE, VELOCITY_X, VELOCITY_Y, X_FRACTION, Y_FRACTION, YAW_RATE
 
 RECORD_ALONG, RECORD_LATERAL, RECORD_SPEED = 0x06, 0x08, 0x0C
 ALONG_ORIGIN = 6930       # records measure the lap backwards from here
@@ -63,7 +65,7 @@ def reset_motion(m):
     """393C-39A8: speed along the track, everything else at rest."""
     angle = m[TRACK_ANGLE]
     speed = m[PLAYER + RECORD_SPEED]
-    for address in (SPEED, REAR_AVERAGE, FOURTH_WHEEL_STATE, 0x96FC):         # the car and its wheels
+    for address in (SPEED, REAR_AVERAGE, WHEEL_ALONG + 6, WHEEL_ALONG + 4):     # the car and the wheels 3 and 2
         m[address] = speed
     m[HEADING] = m[VELOCITY_ANGLE] = angle
     x, y_ = polar(speed, angle)
@@ -72,15 +74,15 @@ def reset_motion(m):
     m.data[LAP_STARTED] = 0
     m.data[CROSSING] = 0xFF
     m.data[X_FRACTION] = m.data[Y_FRACTION] = 0
-    for address in (YAW_RATE, 0x960A, 0x960C, 0x960E, 0x9722, 0x9724, 0x97BF, 0x97C1,
-                    0x97D3, 0x97D5, 0x97D7, 0x97D9, 0x9841, THROTTLE):
+    for address in (YAW_RATE, PREVIOUS_YAW_RATE, SHAKE_A, SHAKE_B, TOTAL_ALONG, TOTAL_ACROSS, ROLL, PITCH,
+                    *(HEIGHT + 2 * wheel for wheel in range(4)), REVERSE, THROTTLE):
         m[address] = 0
     m[THROTTLE_LIMIT] = WORD
 
 
 def reset_controls(m):
     """39A8-39EA: controls, flags and the damage option of the session."""
-    for address in (0x9847, STEERING, HOLD_SPEED, PREVIOUS_HOLD, STEERING_CENTRING, SHOWN_CAR):
+    for address in (BRAKE, STEERING, HOLD_SPEED, PREVIOUS_HOLD, STEERING_CENTRING, SHOWN_CAR):
         m[address] = 0
     m[STEERING_STEP] = 100
     m[INPUT_MODE] = 1
