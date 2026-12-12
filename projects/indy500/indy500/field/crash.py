@@ -255,41 +255,34 @@ def crashed_wall(m, car):
     """
     effects = []
     previous = (m[car + LATERAL] - m[car + LATERAL_SPEED]) & WORD
-    bp = m.data[car + ALONG + 1]
-    if _BANKED[bp] & 1:
-        bp = m.data[car + SPEED + 1]
-        pull = _BANK_PULL[bp] if bp < len(_BANK_PULL) else 0
-        m.add(car + LATERAL_SPEED, (((pull << 2) & WORD) >> 8))
-        bp = m[car + SPEED]
+    # how far ahead the pit wall is looked for: in a banked part the speed, elsewhere what is left in BP, the high byte of the place on the lap
+    reach = m.data[car + ALONG + 1]
+    if _BANKED[reach] & 1:                                     # the bank pulls the car down
+        speed_byte = m.data[car + SPEED_HIGH]
+        pull = _BANK_PULL[speed_byte] if speed_byte < len(_BANK_PULL) else 0
+        m.add(car + LATERAL_SPEED, ((pull << 2) & WORD) >> 8)
+        reach = m[car + SPEED]
     inner, outer = wall_limits(m, m[car + ALONG], previous)
     lateral = m[car + LATERAL]
-    if signed(inner) - signed(lateral) > 0:                   # past the inner limit
-        inside = (inner - lateral) & WORD
-        m.add(car + LATERAL, inside)
-        m.add(car + LATERAL_SPEED, inside)
-        scaled = (inside << 2) & WORD
-        if signed(m[car + SPEED]) - signed(scaled) < 0:
+    if signed(inner) > signed(lateral):
+        limit, direction = inner, 1
+    elif signed(outer) < signed(lateral):
+        limit, direction = outer, -1
+    else:
+        limit = None
+    if limit is not None:                                      # put back at the wall: the speed drops by four times the push, the car spins
+        push = (limit - lateral) & WORD
+        m.add(car + LATERAL, push)
+        m.add(car + LATERAL_SPEED, push)
+        loss = signed((push << 2) & WORD) * direction
+        if signed(m[car + SPEED]) - loss < 0:
             m[car + SPEED] = 0
         else:
-            m.add(car + SPEED, -scaled)
-        sign = -1 if (m[car + ANGLE] << 1) & SIGN else 0
-        m.add(car + ANGLE_RATE, -(((scaled ^ sign) - sign) & WORD))
+            m.add(car + SPEED, -loss)
+        m.add(car + ANGLE_RATE, -_with_sign(loss, (m[car + ANGLE] << 1) & SIGN))   # the way of the spin: by the quarter the car points to
         m[car + LATERAL_ACCELERATION] = 0
-        effects.append(_effect(m, car, scaled))
-    elif signed(outer) - signed(lateral) < 0:                 # past the outer limit
-        beyond = (outer - lateral) & WORD
-        m.add(car + LATERAL, beyond)
-        m.add(car + LATERAL_SPEED, beyond)
-        scaled = (beyond << 2) & WORD
-        if signed(m[car + SPEED]) + signed(scaled) < 0:
-            m[car + SPEED] = 0
-        else:
-            m.add(car + SPEED, scaled)
-        sign = -1 if (m[car + ANGLE] << 1) & SIGN else 0
-        m.add(car + ANGLE_RATE, (scaled ^ sign) - sign)
-        m[car + LATERAL_ACCELERATION] = 0
-        effects.append(_effect(m, car, (-scaled) & WORD))
-    effects += _pit_wall(m, car, bp)
+        effects.append(_effect(m, car, loss & WORD))
+    effects += _pit_wall(m, car, reach)
     return effects
 
 
@@ -300,15 +293,15 @@ def _effect(m, car, size):
             m[car + EFFECT_WORD], magnitude)
 
 
-def _pit_wall(m, car, bp):
-    """9791-9819: a car on the pit wall is put back on the track side of it."""
+def _pit_wall(m, car, reach):
+    """9791-9819: a car on the pit wall (or that reaches it, `reach` ahead) is put back on the track side of it."""
     along = m[car + ALONG]
     if 36900 <= along < 37000:
-        if (along + bp) & WORD < 36980 or signed(m[car + LATERAL]) > 2440:
+        if (along + reach) & WORD < 36980 or signed(m[car + LATERAL]) > 2440:
             return []
         m[car + ALONG] = 37000
     elif 38230 <= along < 38330:
-        if (along + bp) & WORD < 38310:
+        if (along + reach) & WORD < 38310:
             return []
         lateral = signed(m[car + LATERAL])
         if lateral < 3336 or lateral > 4480:
