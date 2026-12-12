@@ -1,6 +1,7 @@
 """The full game: the car on the track seen from above, from the cockpit (the 3D scene of the game) and in the Instant Replay.
 
-Usage: python3 -m indy500.frontends.game [SETTINGS_FILE] [--no-sound] [--no-menu] [--won] [--zoom=N]      (DEFSET.1 to 3 or SETTING.1 to 3)
+Usage: python3 -m indy500.frontends.game [SETTINGS_FILE] [--no-sound] [--no-menu] [--won] [--zoom]      (--zoom: the graphic screen as large as the window allows, not 3 times the 320x200 screen)
+        (DEFSET.1 to 3 or SETTING.1 to 3)
 
 Only the rebuilt logic runs: no emulator and no original code. The tables are read from the
 user's own copy of the unpacked executable, and the setup of the car from a settings file of
@@ -49,7 +50,8 @@ from indy500.replay import play as replay_play
 CEREMONY_FLAG = 0x986F               # bit 2: the player won (3667); the ceremony sets it to 3 (BF41)
 
 
-ZOOM = 3                                    # the size of the cockpit view: the 320x200 screen times this (--zoom N)
+ZOOM = 3                                    # the size of the graphic screen: the 320x200 screen times this; `--zoom` makes it as large as the window allows (up to MAX_ZOOM)
+MAX_ZOOM = 8                                # the largest size that `--zoom` takes
 
 
 class GameView(TopView):
@@ -81,8 +83,14 @@ class GameView(TopView):
         self.timer_last, self.timer_owed = time.monotonic(), 0.0
         self.zoom = ZOOM
 
+    def fitting_zoom(self):
+        """`--zoom`: the graphic screen as large as the window allows (whole multiples only: the picture is made by `PhotoImage.zoom`)."""
+        width, height = self.window_size()
+        return max(1, min(width // 320, height // 200, MAX_ZOOM))
+
     def extra_key(self, name):
         """V the view from the cockpit, I the replay, and while the replay runs its own keys."""
+
         if self.ceremony is not None:
             self.ceremony_key()
             return True
@@ -419,15 +427,14 @@ class GameView(TopView):
 
 
 def main():
-    arguments = [a for a in sys.argv[1:] if a not in ("--no-sound", "--no-menu", "--won") and not a.startswith("--zoom")]
+    arguments = [a for a in sys.argv[1:] if a not in ("--no-sound", "--no-menu", "--won", "--zoom")]
     if len(arguments) > 1:
         sys.exit(__doc__)
     view = GameView(Car(starting_state(arguments[0] if arguments else "DEFSET.1")), no_sound="--no-sound" in sys.argv,
                     menus="--no-menu" not in sys.argv)
     view.pretend_win = "--won" in sys.argv
-    for argument in sys.argv:
-        if argument.startswith("--zoom="):
-            view.zoom = max(1, min(int(argument[7:]), 4))
+    if "--zoom" in sys.argv:
+        view.zoom = view.fitting_zoom()
     view.run()
 
 
