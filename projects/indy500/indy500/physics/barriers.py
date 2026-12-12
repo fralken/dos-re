@@ -26,7 +26,7 @@ TOLERANCE = 2
 
 def shape_near(along, lateral):
     """2F36-2F76: the shape to test for the previous position, or None."""
-    if along >= 0x99E8:                     # just before the start of the lap
+    if along >= 39400:                     # just before the start of the lap
         return None if lateral >= OUTER_SIDE else PIT_ENTRY
     if along >= 9700:
         return None

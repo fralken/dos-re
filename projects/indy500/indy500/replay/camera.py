@@ -11,6 +11,7 @@ from indy500.render3d.camera import product
 from indy500.replay.cars import ENTRY_LATERAL, ENTRY_PLACE
 from indy500.core import fixed_math as f
 from indy500.track import plane, track
+from indy500.track.track_limits import LAP_LENGTH
 from indy500.core.fixed_math import SIGN, WORD, abs16, signed
 
 REFERENCE, TARGET_ALONG, TARGET_LATERAL, TARGET_DIRECTION = 0x2CAE, 0x2E9A, 0x2E9C, 0x2E9E
@@ -110,8 +111,8 @@ def behind(m):                                                   # AD1E
     along, lateral = m[REFERENCE], m[REFERENCE + 2]
     m[LAST_ALONG], m[LAST_LATERAL] = along, lateral
     along = (along + m[BEHIND_AHEAD]) & WORD
-    if along >= 0x9AAF:
-        along -= 0x9AAF
+    if along >= LAP_LENGTH - 1:                                  # the original wraps at 9AAFh, one short of the lap
+        along -= LAP_LENGTH - 1
     m[TARGET_ALONG] = along
     m[TARGET_LATERAL] = (signed((lateral - m[BEHIND_LATERAL]) & WORD) >> 2) + m[BEHIND_LATERAL]
     m[LOOK], m[SLOPE], m[UP] = 1, 1, 0
@@ -159,8 +160,8 @@ def sky(m):                                                      # AE28
     along, lateral = m[REFERENCE], m[REFERENCE + 2]
     m[LAST_ALONG], m[LAST_LATERAL] = along, lateral
     along = (along + 280) & WORD
-    if along >= 0x9AAF:
-        along -= 0x9AAF
+    if along >= LAP_LENGTH - 1:                                  # the original wraps at 9AAFh, one short of the lap
+        along -= LAP_LENGTH - 1
     m[TARGET_ALONG], m[TARGET_LATERAL] = along, 4800
     m[LOOK], m[SLOPE], m[UP] = 1, 0, 1
     finish(m)

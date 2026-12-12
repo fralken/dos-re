@@ -11,6 +11,7 @@ Left out: what follows an incident (the original jumps to 9614 through 9C68).
 from indy500.field.cars import BEHAVIOUR, CHANCE_COUNTER, ACCELERATION, ALONG, CHANGING, COUNTDOWN, LATERAL, NEXT, PREVIOUS, SPEED, TARGET, _BANKED
 from indy500.core.fixed_math import SIGN, WORD, abs16, signed
 from indy500.track.tables import stack_word
+from indy500.track.track_limits import LAP_LENGTH
 
 LANE, WANTED_LANE = 0x21, 0x20          # bytes: 0, 2 or 4
 ANGLE_RATE = 0x10
@@ -169,7 +170,7 @@ def follow_lanes(m, car):
     """8AA7-8C33: the part of the behaviour that follows the lanes."""
     along = m[car + ALONG] - (m[car + SPEED] >> 4)
     if along < 0:
-        along += 0x9AB0
+        along += LAP_LENGTH
     index = (along >> 7) << 1
     m[car + ACCELERATION] = m[car + CHANGING] - m.data[car + COUNTDOWN]
     mask = blocked_lanes(m, car, index)

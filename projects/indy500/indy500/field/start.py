@@ -10,6 +10,7 @@ from indy500.field import cars as c
 from indy500.field import special as s
 from indy500.field.behaviour import RANDOM_BASE, RANDOM_FIRST, RANDOM_SECOND, random
 from indy500.track.tables import stack_word
+from indy500.track.track_limits import LAP_LENGTH
 from indy500.race.laps import OTHERS, OTHER_COUNT, PLAYER, RECORD_SIZE
 from indy500.track.plane import DIRECTION, HEIGHT, X, Y, track_to_plane
 from indy500.race.settings import PRACTICE, QUALIFYING, SESSION
@@ -179,7 +180,7 @@ def _grid(m):
 def _traffic(m):
     """7C24-7C94: practice, with other cars here and there."""
     m[c.FIRST_CAR] = PLAYER
-    m[GRID_ALONG] = 0x9AB0
+    m[GRID_ALONG] = LAP_LENGTH
     head, last = PLAYER, PLAYER
     car = PLAYER
     while True:
