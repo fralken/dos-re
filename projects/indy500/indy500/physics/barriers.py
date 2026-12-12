@@ -6,7 +6,7 @@ handed to the wall response, which moves the car, and everything starts again fr
 position until there is no contact. The shapes are read from the data segment image; no game
 data is stored here. Names are interpretations (see docs/README.md).
 """
-from indy500.core.fixed_math import angle_of, length, polar, signed
+from indy500.core.fixed_math import DWORD, SIGN, WORD, angle_of, length, polar, signed
 from indy500.core.car_state import ALONG_LAP, LATERAL, TRACK_ANGLE
 from indy500.track.track import LIMIT_INNER, LIMIT_OUTER, track_position
 from indy500.track.track_limits import State, check_limits
@@ -20,7 +20,7 @@ CONTACT_X, CONTACT_Y = 0x95F2, 0x95F4
 
 # Shapes in the data segment: count, then per line the number of segments and the points.
 PIT_WALL, PIT_ENTRY, BOX_SIDE, PIT_END, LAST_SHAPE = 0x08D0, 0x08EC, 0x0912, 0x0936, 0x094A
-OUTER_SIDE = 0x12C                          # lateral from which only the pit wall is tested
+OUTER_SIDE = 300                          # lateral from which only the pit wall is tested
 TOLERANCE = 2
 
 
@@ -28,11 +28,11 @@ def shape_near(along, lateral):
     """2F36-2F76: the shape to test for the previous position, or None."""
     if along >= 0x99E8:                     # just before the start of the lap
         return None if lateral >= OUTER_SIDE else PIT_ENTRY
-    if along >= 0x25E4:
+    if along >= 9700:
         return None
     if lateral >= OUTER_SIDE:
         return PIT_WALL
-    for end, shape in ((0x1F40, PIT_ENTRY), (0x20D0, BOX_SIDE), (0x24B8, PIT_END)):
+    for end, shape in ((8000, PIT_ENTRY), (8400, BOX_SIDE), (9400, PIT_END)):
         if along < end:
             return shape
     return LAST_SHAPE
@@ -51,7 +51,7 @@ def segments(m, shape):
 
 
 def dword(value):
-    return value & 0xFFFFFFFF
+    return value & DWORD
 
 
 def crossing_parameter(determinant, numerator):
@@ -63,7 +63,7 @@ def crossing_parameter(determinant, numerator):
     if numerator > determinant:
         return None
     if numerator == determinant:
-        return 0xFFFF
+        return WORD
     while True:                             # shift both until the divisor fills 16 bits
         overflow = (determinant >> 31 ^ determinant >> 30) & 1
         determinant, numerator = dword(determinant << 1), dword(numerator << 1)
@@ -71,7 +71,7 @@ def crossing_parameter(determinant, numerator):
             break
     high, divisor = numerator >> 16, determinant >> 16
     if high == divisor:
-        return 0xFFFF
+        return WORD
     if high > divisor:
         raise ZeroDivisionError("divide fault")
     return numerator // divisor
@@ -82,12 +82,12 @@ def within_movement(difference, movement, margin):
 
     The tolerance at the far end is -2..2 for y but 0..4 for x, as in the original.
     """
-    if (difference + TOLERANCE) & 0xFFFF <= 2 * TOLERANCE:
+    if (difference + TOLERANCE) & WORD <= 2 * TOLERANCE:
         return True
-    rest = (movement - difference) & 0xFFFF
-    if (rest + margin) & 0xFFFF <= 2 * TOLERANCE:
+    rest = (movement - difference) & WORD
+    if (rest + margin) & WORD <= 2 * TOLERANCE:
         return True
-    return not ((rest + margin - TOLERANCE) ^ difference) & 0x8000
+    return not ((rest + margin - TOLERANCE) ^ difference) & SIGN
 
 
 def intersect(m):
@@ -112,14 +112,14 @@ def intersect(m):
         m[contact] = (dword(parameter * direction << 1) >> 16) + m[start]
     for contact, position, movement, margin in ((CONTACT_Y, Y, MOVE_Y, TOLERANCE),
                                                 (CONTACT_X, X, MOVE_X, 0)):
-        if not within_movement((m[contact] - m[position]) & 0xFFFF, m[movement], margin):
+        if not within_movement((m[contact] - m[position]) & WORD, m[movement], margin):
             return False
     direction = angle_of(m[SEGMENT_DX], m[SEGMENT_DY])
-    angle = (m[VELOCITY_ANGLE] - direction) & 0xFFFF
-    if angle & 0x8000:
+    angle = (m[VELOCITY_ANGLE] - direction) & WORD
+    if angle & SIGN:
         return False
     m[WALL_NORMAL] = direction - 0x4000
-    distance = length((m[CONTACT_X] - m[X]) & 0xFFFF, (m[CONTACT_Y] - m[Y]) & 0xFFFF)
+    distance = length((m[CONTACT_X] - m[X]) & WORD, (m[CONTACT_Y] - m[Y]) & WORD)
     m[ALONG_SHIFT], across = polar(distance, angle)
     m[DEPTH] = across + TOLERANCE
     return True

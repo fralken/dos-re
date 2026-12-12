@@ -8,7 +8,7 @@ Names are interpretations (see docs/README.md).
 Wheels are always in the order rear left, rear right, front left, front right; the arrays
 hold one word per wheel.
 """
-from indy500.core.fixed_math import length, polar, signed
+from indy500.core.fixed_math import DWORD, SIGN, WORD, length, polar, signed
 from indy500.physics.motion import ACROSS_FORCE, ALONG_FORCE, MASS
 from indy500.core.car_state import DAMAGE_FLAGS
 
@@ -39,22 +39,22 @@ DRAG_LIMIT = 500
 
 def absolute(value):
     """cwd / xor / sub: 0x8000 stays 0x8000."""
-    return -signed(value) & 0xFFFF if value & 0x8000 else value
+    return -signed(value) & WORD if value & SIGN else value
 
 
 def negative_sign(value):
     """neg / cwd: 0xFFFF when the negated value has its top bit set."""
-    return 0xFFFF if (-value & 0x8000) else 0
+    return WORD if (-value & SIGN) else 0
 
 
 def apply_sign(value, mask):
     """xor / sub with a 0 or 0xFFFF mask."""
-    return ((value ^ mask) - mask) & 0xFFFF
+    return ((value ^ mask) - mask) & WORD
 
 
 def share(part, total):
     """part / total as a 16-bit fraction, saturated at 0xFFFF."""
-    return 0xFFFF if part >= total else (part << 16) // total
+    return WORD if part >= total else (part << 16) // total
 
 
 def split_slip(slip, stiffness):
@@ -68,8 +68,8 @@ def rear_slip(m, across, along):
     across, along = absolute(across), absolute(along)
     drive = m[REAR_BRAKE] | m[DRIVE_PEDAL]
     stiffness = (m[DRIVE_PEDAL] >> 1 | m[REAR_BRAKE]) >> 6
-    if REAR_SQUEAL_LOW <= along < REAR_SQUEAL_HIGH and drive >= 0x4001:
-        m.data[SQUEAL] = (drive - 0x4001) >> 8
+    if REAR_SQUEAL_LOW <= along < REAR_SQUEAL_HIGH and drive >= 16385:
+        m.data[SQUEAL] = (drive - 16385) >> 8
         eighth = along >> 3
         if stiffness < eighth:
             m.data[SQUEAL] = (((stiffness << 16) // eighth) >> 1) >> 8
@@ -84,10 +84,10 @@ def front_slip(m, across):
 def limit_forces(m, grip, demand, load, limit):
     """446D: keep the force inside what the tyre can give; return (across, along)."""
     if length(grip >> 1, demand >> 1) > limit:
-        whole = (limit << 1) & 0xFFFF
+        whole = (limit << 1) & WORD
         grip = min(grip, m[SHARE_ACROSS] * whole >> 16)
         demand = min(demand, m[SHARE_ALONG] * whole >> 16)
-    return tuple(apply_sign((force * load << 1) >> 16 & 0xFFFF, m[sign])
+    return tuple(apply_sign((force * load << 1) >> 16 & WORD, m[sign])
                  for force, sign in ((grip, SIGN_ACROSS), (demand, SIGN_ALONG)))
 
 
@@ -95,12 +95,12 @@ def brake_rear(m, wheel):
     """Apply the brake to the demand of a rear wheel; return the sign of the result."""
     demand, brake = m[DEMAND + 2 * wheel], m[BRAKE_FORCE + 2 * wheel]
     sign = 0
-    if m[WHEEL_ALONG + 2 * wheel] & 0x8000:
+    if m[WHEEL_ALONG + 2 * wheel] & SIGN:
         demand += brake
     else:
         demand -= brake
         if demand < 0:
-            demand, sign = -demand, 0xFFFF
+            demand, sign = -demand, WORD
     m[DEMAND + 2 * wheel] = demand
     return sign
 
@@ -151,17 +151,17 @@ def resistance_and_work(m):
     for wheel in range(4):
         at = 2 * wheel
         work = absolute(m[ALONG_FORCE + at]) * m[SLIDE_AMOUNT + at]
-        resistance = ((m[ROLLING_RESISTANCE + at] << 1) & 0xFFFF) * m[LOAD[wheel]] >> 16
+        resistance = ((m[ROLLING_RESISTANCE + at] << 1) & WORD) * m[LOAD[wheel]] >> 16
         slip = m[WHEEL_ALONG + at]
         # The resistance is added with the sign opposite to the slip along the wheel.
-        m.add(ALONG_FORCE + at, apply_sign(resistance, 0 if slip & 0x8000 else 0xFFFF))
+        m.add(ALONG_FORCE + at, apply_sign(resistance, 0 if slip & SIGN else WORD))
         # The original adds this product word by word and loses the carry between them.
-        product = signed(absolute(slip)) * signed(resistance) & 0xFFFFFFFF
-        low = (work + product) & 0xFFFF
-        high = ((work >> 16) + (product >> 16)) & 0xFFFF
+        product = signed(absolute(slip)) * signed(resistance) & DWORD
+        low = (work + product) & WORD
+        high = ((work >> 16) + (product >> 16)) & WORD
         work = high << 16 | low
         work +=signed(absolute(m[WHEEL_ACROSS + at])) * signed(absolute(m[ACROSS_FORCE + at]))
-        m[WORK + at] = (work << 3) >> 16 & 0xFFFF
+        m[WORK + at] = (work << 3) >> 16 & WORD
 
 
 def damaged_wheels(m):
@@ -172,10 +172,10 @@ def damaged_wheels(m):
         at = 2 * wheel
         drag = (m[WHEEL_SPEED + at] >> 2) * m[MASS]
         drag = DRAG_LIMIT if drag >> 24 else min(drag >> 8, DRAG_LIMIT)
-        m[ALONG_FORCE + at], m[ACROSS_FORCE + at] = polar(-drag & 0xFFFF,
+        m[ALONG_FORCE + at], m[ACROSS_FORCE + at] = polar(-drag & WORD,
                                                           m[VELOCITY_ANGLE + at])
-        m.add(TILT_A, 0xF5 * tilt_a)
-        m.add(TILT_B, 0xF5 * tilt_b)
+        m.add(TILT_A, 245 * tilt_a)
+        m.add(TILT_B, 245 * tilt_b)
 
 
 def tyre_forces(m):

@@ -7,14 +7,14 @@ a function on a 64 KB data image. Names are interpretations (see docs/README.md)
 
 Wheels are always in the order rear left, rear right, front left, front right.
 """
-from indy500.core.fixed_math import angle_of, length, polar, signed
+from indy500.core.fixed_math import SIGN, WORD, angle_of, length, polar, signed
 from indy500.physics.motion import MASS
 from indy500.physics.tyre_forces import BRAKE, BRAKE_FORCE, DEMAND, GRIP, LIMIT_BASE, REAR_BRAKE, ROLLING_RESISTANCE, SOUND_SOURCE, SQUEAL, SQUEAL_PEAK, SURFACE_FLAGS, VELOCITY_ANGLE, WHEEL_ACROSS, WHEEL_ALONG, WHEEL_SPEED, absolute
 from indy500.core.car_state import HEADING, STEERING, VELOCITY_X, VELOCITY_Y, YAW_RATE
 
 # Position of each wheel: direction from the centre relative to the heading, and the factor
 # that turns the yaw rate into its speed around the centre.
-WHEEL_PLACE = ((-0x5B50, 0x5699), (-0x24B0, 0x5699), (0x53D0, 0x7322), (0x2C30, 0x7322))
+WHEEL_PLACE = ((-23376, 22169), (-9392, 22169), (21456, 29490), (11312, 29490))
 STOP_FACTOR, STOP_DIVISOR = 0x9726, 0x9632  # force that would stop a unit of velocity
 ALONG, ACROSS, WHEEL_LIMIT = 0x96F4, 0x96F6, 0x96EA    # of the wheel being computed
 REAR_AVERAGE = 0x9708
@@ -23,18 +23,18 @@ GRIP_CURVE = 0x0962                         # words, one every 0x100 of slip ang
 FRONT_SPEED = 0x983B
 STEERING_CENTRING, STEERING_STEP = 0x9837, 0x9839   # see controls.py
 SOUND_BASE = 0x2000
-SLIDE_START, SLIDE_RANGE = 300, 0x52C
-ANGLE_START, ANGLE_RANGE = 500, 0x4F6
+SLIDE_START, SLIDE_RANGE = 300, 1324
+ANGLE_START, ANGLE_RANGE = 500, 1270
 
 
 def wheel_velocities(m):
     """2142-220D: velocity of each wheel = velocity of the car + rotation about the centre."""
     heading = m[HEADING]
     for wheel, (direction, arm) in enumerate(WHEEL_PLACE):
-        turning = signed(m[YAW_RATE]) * arm >> 16 & 0xFFFF
-        x, y = polar(turning, (heading + direction) & 0xFFFF)
-        x = (x + m[VELOCITY_X]) & 0xFFFF
-        y = (m[VELOCITY_Y] - y) & 0xFFFF
+        turning = signed(m[YAW_RATE]) * arm >> 16 & WORD
+        x, y = polar(turning, (heading + direction) & WORD)
+        x = (x + m[VELOCITY_X]) & WORD
+        y = (m[VELOCITY_Y] - y) & WORD
         angle = heading - angle_of(x, y)
         if wheel >= 2:                      # front wheels are turned by the steering
             angle += m[STEERING]
@@ -44,20 +44,20 @@ def wheel_velocities(m):
 
 def stopping_force(m, velocity):
     """Force needed to cancel one velocity component of a wheel, saturated."""
-    product = ((absolute(velocity) << 1) & 0xFFFF) * m[STOP_FACTOR]
-    return 0xFFFF if product >> 24 else product >> 8 & 0xFFFF
+    product = ((absolute(velocity) << 1) & WORD) * m[STOP_FACTOR]
+    return WORD if product >> 24 else product >> 8 & WORD
 
 
 def grip_for_angle(m, angle, limit):
     """Interpolate the grip curve (angle 0 to 0x4000) and scale it by the wheel limit."""
     at = GRIP_CURVE + 2 * (angle >> 8)
     low = m[at]
-    difference = (m[at + 2] - low) & 0xFFFF
-    falling = difference & 0x8000
+    difference = (m[at + 2] - low) & WORD
+    falling = difference & SIGN
     if falling:
-        difference = -difference & 0xFFFF
-    part = difference * (angle & 0xFF) >> 8 & 0xFFFF
-    value = (low - part if falling else low + part) & 0xFFFF
+        difference = -difference & WORD
+    part = difference * (angle & 0xFF) >> 8 & WORD
+    value = (low - part if falling else low + part) & WORD
     return value * limit >> 16
 
 
@@ -70,13 +70,13 @@ def wheel_on_road(m, speed, angle):
     along_cap = min(stopping_force(m, along), limit)
     slip = absolute(angle)
     if slip >= 0x4000:                      # rolling backwards: fold into 0..0x4000
-        slip = (0x8000 - slip) & 0xFFFF
+        slip = (SIGN - slip) & WORD
     if slip < ANGLE_START:
         m.data[SLIP_SOUND] = 0
     elif slip - ANGLE_START < ANGLE_RANGE:
         m.data[SLIP_SOUND] = (slip - ANGLE_START) // 10
     else:
-        m.data[SLIP_SOUND] = 0x7F
+        m.data[SLIP_SOUND] = 127
     return min(grip_for_angle(m, slip, limit), across_cap), along_cap
 
 
@@ -91,14 +91,14 @@ def slide_sound(m, wheel, across):
     if excess < SLIDE_RANGE:                # only the low byte of excess / 4 is used
         m.data[SLIP_SOUND] = ((excess >> 2) & 0xFF) * m.data[SLIP_SOUND] >> 8
     m.data[SQUEAL] |= m.data[SLIP_SOUND]
-    m.add(SOUND_SOURCE, (m[WHEEL_SPEED + 2 * wheel] >> 5) - 0x100)
+    m.add(SOUND_SOURCE, (m[WHEEL_SPEED + 2 * wheel] >> 5) - 256)
 
 
 def wheels_on_road(m):
     """220E-23A7: slip of the four wheels, their limits and the sound of sliding."""
-    divisor = (m[STOP_DIVISOR] << 1) & 0xFFFF
+    divisor = (m[STOP_DIVISOR] << 1) & WORD
     quotient = (m[MASS] << 15) // divisor
-    if quotient > 0xFFFF:
+    if quotient > WORD:
         raise OverflowError("divide fault: quotient does not fit in 16 bits")
     m[STOP_FACTOR] = quotient
     m.data[SQUEAL] = m.data[SQUEAL_PEAK] = 0
@@ -117,18 +117,18 @@ def wheels_on_road(m):
 
 def speed_terms(m):
     """23A8-23E3: how fast the steering centres and turns, from the front wheel speed."""
-    speed = ((m[WHEEL_SPEED + 6] + m[WHEEL_SPEED + 4]) & 0xFFFF) >> 1
+    speed = ((m[WHEEL_SPEED + 6] + m[WHEEL_SPEED + 4]) & WORD) >> 1
     m[FRONT_SPEED] = speed
 
     def divide(dividend, divisor):
-        divisor &= 0xFFFF
+        divisor &= WORD
         if dividend >> 16 >= divisor:
             raise ZeroDivisionError("divide fault")
         return dividend // divisor
 
-    first = divide(0x735B40, speed + 0xF3C) if speed >= 0x960 else speed >> 1
+    first = divide(7560000, speed + 3900) if speed >= 0x960 else speed >> 1
     m[STEERING_CENTRING] = first
-    m[STEERING_STEP] = divide(0x18AE16, speed + 0x1F97) + first
+    m[STEERING_STEP] = divide(1617430, speed + 8087) + first
 
 
 def less_resistance(m, wheel):

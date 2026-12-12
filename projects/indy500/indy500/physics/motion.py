@@ -4,7 +4,7 @@ Takes the four tyre forces and updates velocity, yaw rate, heading and position.
 on game variables in the data segment, so it is rebuilt as a function on a 64 KB data
 image. Names are interpretations (see docs/README.md).
 """
-from indy500.core.fixed_math import angle_of, cos_sin, length, signed
+from indy500.core.fixed_math import DWORD, MAX_SIGNED, SIGN, WORD, angle_of, cos_sin, length, signed
 from indy500.core.car_state import HEADING, MOVE_X, MOVE_Y, SPEED, STEERING, VELOCITY_ANGLE, VELOCITY_X, VELOCITY_Y, X, X_FRACTION, Y, Y_FRACTION, YAW_RATE
 
 # Four words each, in the order rear left, rear right, front left, front right.
@@ -19,12 +19,12 @@ DEAD_ZONE = 12              # velocities and speeds this small are treated as st
 
 def scaled(product):
     """Fraction multiply: the original shifts the 32-bit product left twice, keeps the top."""
-    return (product << 2) >> 16 & 0xFFFF
+    return (product << 2) >> 16 & WORD
 
 
 def divide(dividend, divisor):
     """16-bit idiv of a 32-bit value: truncates toward zero, faults when it cannot fit."""
-    dividend &= 0xFFFFFFFF
+    dividend &= DWORD
     if dividend & 0x80000000:
         dividend -= 1 << 32
     divisor = signed(divisor)
@@ -33,9 +33,9 @@ def divide(dividend, divisor):
     quotient = abs(dividend) // abs(divisor)
     if (dividend < 0) != (divisor < 0):
         quotient = -quotient
-    if not -0x8000 <= quotient <= 0x7FFF:
+    if not -SIGN <= quotient <= MAX_SIGNED:
         raise OverflowError("divide fault: quotient does not fit in 16 bits")
-    return quotient & 0xFFFF
+    return quotient & WORD
 
 
 def step(m):
@@ -70,7 +70,7 @@ def step(m):
               - signed(m[FRONT_ACROSS]) * signed(m[FRONT_ARM])
               + signed(m[RIGHT_ALONG] - m[LEFT_ALONG]) * signed(m[HALF_TRACK]))
     m.add(YAW_RATE, divide(torque, m[MASS]))
-    if m[SPEED] < DAMPING_SPEED and (m[YAW_RATE] ^ m[PREVIOUS_YAW_RATE]) & 0x8000:
+    if m[SPEED] < DAMPING_SPEED and (m[YAW_RATE] ^ m[PREVIOUS_YAW_RATE]) & SIGN:
         change = signed(m[YAW_RATE] - m[PREVIOUS_YAW_RATE] + 1) >> 1
         m[YAW_RATE] = change + m[PREVIOUS_YAW_RATE]
     m.add(HEADING, m[YAW_RATE])
@@ -81,7 +81,7 @@ def step(m):
         v = signed(m[velocity])
         if abs(v) > DEAD_ZONE:
             position = m[low] | m.data[low + 2] << 16
-            position += ((v << 1) & 0xFFFF) + (0xFF0000 if v < 0 else 0)
+            position += ((v << 1) & WORD) + (0xFF0000 if v < 0 else 0)
             m[low] = position
             m.data[low + 2] = position >> 16 & 0xFF
     m[VELOCITY_ANGLE] = angle_of(m[VELOCITY_X], m[VELOCITY_Y])
@@ -96,5 +96,5 @@ def step(m):
     # 7. Velocities and yaw rate lose one unit per step.
     for value in (VELOCITY_X, VELOCITY_Y, YAW_RATE):
         if m[value]:
-            m.add(value, 1 if m[value] & 0x8000 else -1)
+            m.add(value, 1 if m[value] & SIGN else -1)
     m[PREVIOUS_YAW_RATE] = m[YAW_RATE]

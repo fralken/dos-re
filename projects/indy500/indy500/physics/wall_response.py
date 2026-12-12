@@ -6,7 +6,7 @@ a 64 KB data image. Names are interpretations (see docs/README.md).
 """
 from indy500.core.car_state import (DAMAGE_ENABLED, DAMAGE_FLAGS, HEADING, IMPACT, MOVE_X, MOVE_Y, OPTIONS, SHAKE_A, SHAKE_B, SPEED, STEERING, VELOCITY_ANGLE,
                                     VELOCITY_X, VELOCITY_Y, X, X_FRACTION, Y, Y_FRACTION, YAW_RATE)
-from indy500.core.fixed_math import angle_of, length, polar, signed
+from indy500.core.fixed_math import SIGN, WORD, angle_of, length, polar, signed
 
 DEPTH, ALONG_SHIFT, WALL_NORMAL = 0x95D8, 0x95DA, 0x95DC
 HEADING_ERROR, TURN_AWAY = 0x95DE, 0x95E0
@@ -17,7 +17,7 @@ LIGHT_IMPACT, HEAVY_IMPACT = 250, 600
 
 def absolute(value, sign_of):
     """The original's cwd / xor / sub idiom: negate value if sign_of is negative."""
-    return (-value if sign_of & 0x8000 else value) & 0xFFFF
+    return (-value if sign_of & SIGN else value) & WORD
 
 
 def respond_to_wall(m):
@@ -35,22 +35,22 @@ def respond_to_wall(m):
     # 2. Push vector: depth along the normal plus half the shift along the wall.
     x, y = polar(depth, normal)
     wall_x, wall_y = polar(signed(m[ALONG_SHIFT]) >> 1, normal - 0x4000)
-    m[PUSH_X] = push_x = (x + wall_x) & 0xFFFF
-    m[PUSH_Y] = push_y = (-y - wall_y) & 0xFFFF
+    m[PUSH_X] = push_x = (x + wall_x) & WORD
+    m[PUSH_Y] = push_y = (-y - wall_y) & WORD
 
     # 3. Impact strength; the largest value of the frame is kept.
-    impact = (absolute(push_x, push_x) + absolute(push_y, push_y)) << 4 & 0xFFFF
+    impact = (absolute(push_x, push_x) + absolute(push_y, push_y)) << 4 & WORD
     if impact >= m[IMPACT]:
         m[IMPACT] = impact
 
     # 4. Turn the car: its heading and yaw rate get two corrections.
-    error = (m[HEADING] - normal) & 0xFFFF
+    error = (m[HEADING] - normal) & WORD
     m[HEADING_ERROR] = error
-    side = -0x4000 if error & 0x8000 else 0x4000
+    side = -0x4000 if error & SIGN else 0x4000
     m[TURN_AWAY] = side + normal - m[HEADING]
-    cosine = polar(0x80, error << 1)[0]
-    gain = (cosine + 0x200) & 0xFFFF
-    depth_gain = (0x100 - (cosine << 1)) & 0xFFFF
+    cosine = polar(128, error << 1)[0]
+    gain = (cosine + 512) & WORD
+    depth_gain = (256 - (cosine << 1)) & WORD
     for factor, value in ((gain, m[ALONG_SHIFT]),
                           (depth_gain, absolute(m[DEPTH], m[TURN_AWAY]))):
         turn = signed(signed(factor) * signed(value)) >> 3    # low word of the product
@@ -74,12 +74,12 @@ def respond_to_wall(m):
     # 6. Damage, only when the option bit is set and the impact is strong enough.
     events = []
     if m.data[OPTIONS] & DAMAGE_ENABLED and m[IMPACT] >= LIGHT_IMPACT:
-        direction = ((0x80 - m.data[HEADING_ERROR + 1] + 0x0F) & 0xFF) >> 5
+        direction = ((128 - m.data[HEADING_ERROR + 1] + 15) & 0xFF) >> 5
         table = LIGHT_TABLE if m[IMPACT] < HEAVY_IMPACT else HEAVY_TABLE
         damage = m.data[table + direction]
         m.data[DAMAGE_FLAGS] |= damage
         if damage & 0x10:
-            events.append(0x20)
-        events.append(0x24)
+            events.append(32)
+        events.append(36)
     m[STEERING] = 0
     return events

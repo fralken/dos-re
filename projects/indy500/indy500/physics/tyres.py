@@ -9,7 +9,7 @@ Names are interpretations (see docs/README.md).
 Wheels are always in the order rear left, rear right, front left, front right.
 """
 from indy500.physics.engine import AIR_SPEED, AIR_TEMPERATURE
-from indy500.core.fixed_math import signed
+from indy500.core.fixed_math import MAX_SIGNED, SIGN, WORD, signed
 from indy500.physics.suspension import WHEEL_ANGLE
 from indy500.physics.tyre_forces import ROLLING_RESISTANCE, SLIDE_LIMIT, WORK, absolute
 from indy500.core.car_state import DAMAGE_FLAGS
@@ -47,7 +47,7 @@ def high(a, b):
 
 def middle(a, b):
     """imul, then keep bits 8 to 23 of the product."""
-    return signed(a) * signed(b) >> 8 & 0xFFFF
+    return signed(a) * signed(b) >> 8 & WORD
 
 
 def idiv(dividend, divisor):
@@ -58,9 +58,9 @@ def idiv(dividend, divisor):
     quotient = abs(dividend) // abs(divisor)
     if (dividend < 0) != (divisor < 0):
         quotient = -quotient
-    if not -0x8000 <= quotient <= 0x7FFF:
+    if not -SIGN <= quotient <= MAX_SIGNED:
         raise ZeroDivisionError("divide fault")
-    return quotient & 0xFFFF
+    return quotient & WORD
 
 
 def divide(dividend, divisor):
@@ -72,7 +72,7 @@ def divide(dividend, divisor):
 
 def spread(m, hotter, colder):
     """Move heat from one temperature to the other: twice the difference / 256, at least 1."""
-    step = signed((m[hotter] - m[colder]) << 1 & 0xFFFF) >> 8 or 1
+    step = signed((m[hotter] - m[colder]) << 1 & WORD) >> 8 or 1
     m.add(hotter, -step)
     m.add(colder, step)
 
@@ -99,10 +99,10 @@ def heat_tyre(m, wheel):
 def cool_tyre(m, wheel):
     """Exchange heat with the air; return the mean temperature before doing so."""
     inner, middle_point, outer = (record(wheel, field) for field in TEMPERATURES)
-    mean = ((m[middle_point] + (m[outer] >> 1) + (m[inner] >> 1)) & 0xFFFF) >> 1
-    product = signed(m[AIR_TEMPERATURE] - mean & 0xFFFF) * signed(m[record(wheel, COOLING)])
-    speed = (m[AIR_SPEED] >> 2) + 0x2C7
-    change = signed(middle(product >> 16 & 0xFFFF, speed)) >> 4
+    mean = ((m[middle_point] + (m[outer] >> 1) + (m[inner] >> 1)) & WORD) >> 1
+    product = signed(m[AIR_TEMPERATURE] - mean & WORD) * signed(m[record(wheel, COOLING)])
+    speed = (m[AIR_SPEED] >> 2) + 711
+    change = signed(middle(product >> 16 & WORD, speed)) >> 4
     for temperature in (inner, middle_point, outer):
         m.add(temperature, change)
     return mean
@@ -111,7 +111,7 @@ def cool_tyre(m, wheel):
 def wear_tyre(m, wheel):
     """Wear grows with the square of the excess of the hottest point; may blow the tyre."""
     hottest = max(m[record(wheel, field)] for field in TEMPERATURES)
-    excess = ((hottest + 0xC80) & 0xFFFF) - m[record(wheel, BEST_TEMPERATURE)]
+    excess = ((hottest + 3200) & WORD) - m[record(wheel, BEST_TEMPERATURE)]
     excess = max(excess, 0)
     amount = m[HEAT] * (excess * excess >> 16)
     wear = record(wheel, WEAR)
@@ -120,7 +120,7 @@ def wear_tyre(m, wheel):
     if left >= 0 or m.data[DAMAGE_FLAGS] & (1 << wheel):
         return []
     m.data[DAMAGE_FLAGS] |= 1 << wheel
-    m.data[BLOWOUT_MARK] = 0x7F
+    m.data[BLOWOUT_MARK] = 127
     return [BLOWOUT_EVENT]
 
 
@@ -132,8 +132,8 @@ def temperature_and_wear(m, wheel):
         m[record(wheel, HEAT_COUNTER)] = HEAT_PERIOD
         heat_tyre(m, wheel)
         mean = cool_tyre(m, wheel)
-        distance = absolute((mean - m[record(wheel, BEST_TEMPERATURE)]) & 0xFFFF)
-        m[record(wheel, TEMPERATURE_GRIP)] = 0xFFFF - (distance << 1 & 0xFFFF)
+        distance = absolute((mean - m[record(wheel, BEST_TEMPERATURE)]) & WORD)
+        m[record(wheel, TEMPERATURE_GRIP)] = WORD - (distance << 1 & WORD)
         events = wear_tyre(m, wheel)
     factor = SLIDE_LIMIT + 2 * wheel
     m[factor] = high(m[record(wheel, TEMPERATURE_GRIP)], m[factor])
@@ -143,10 +143,10 @@ def temperature_and_wear(m, wheel):
 def pressure_grip(m, wheel):
     """1B7E-1C3D, one wheel: grip lost to wrong pressure and to camber."""
     error = absolute(m[record(wheel, PRESSURE_ERROR)])
-    lean = absolute(m[WHEEL_ANGLE + 2 * wheel]) << 1 & 0xFFFF
-    loss = middle(lean, m[record(wheel, PRESSURE)] - m[GRIP_PRESSURE] & 0xFFFF)
+    lean = absolute(m[WHEEL_ANGLE + 2 * wheel]) << 1 & WORD
+    loss = middle(lean, m[record(wheel, PRESSURE)] - m[GRIP_PRESSURE] & WORD)
     factor = SLIDE_LIMIT + 2 * wheel
-    m[factor] = high((0xFFFF - error - loss) & 0xFFFF, m[factor])
+    m[factor] = high((WORD - error - loss) & WORD, m[factor])
 
 
 def pressure(m, wheel):
@@ -159,7 +159,7 @@ def pressure(m, wheel):
         m[record(wheel, RESISTANCE)] = divide(RESISTANCE_NUMERATOR, m[value])
         wanted = divide(m[record(wheel, PRESSURE_FACTOR)]
                         * m[record(wheel, TEMPERATURES[1])], m[AIR_TEMPERATURE])
-        m.add(value, signed(wanted - m[value] & 0xFFFF) >> 4 | 1)
+        m.add(value, signed(wanted - m[value] & WORD) >> 4 | 1)
     m[ROLLING_RESISTANCE + 2 * wheel] = m[record(wheel, RESISTANCE)]
 
 

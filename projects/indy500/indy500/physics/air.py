@@ -8,7 +8,7 @@ interpretations (see docs/README.md).
 
 Wheels are always in the order rear left, rear right, front left, front right.
 """
-from indy500.core.fixed_math import cos_sin, polar, signed
+from indy500.core.fixed_math import WORD, cos_sin, polar, signed
 from indy500.physics.motion import MASS
 from indy500.physics.suspension import BASE_LOAD
 from indy500.core.car_state import TRACK_ANGLE
@@ -27,13 +27,13 @@ DRAG = 0x9628
 BODY_DRAG = 0x25E4
 REAR_DOWNFORCE, FRONT_DOWNFORCE = 0x962A, 0x962E    # factors
 YAW_FACTOR = 0x982B
-FULL_LOAD = 0x2D41                                  # load plus LOAD_BIAS with no grip left
-LOAD_BIAS = 0x2BC
+FULL_LOAD = 11585                                  # load plus LOAD_BIAS with no grip left
+LOAD_BIAS = 700
 
 
 def scale(value, factor):
     """imul, shift left twice, keep the high word."""
-    return (signed(value) * signed(factor) << 2) >> 16 & 0xFFFF
+    return (signed(value) * signed(factor) << 2) >> 16 & WORD
 
 
 def slope(m):
@@ -48,7 +48,7 @@ def slope(m):
 
 def weight(m):
     """14F9-1524: share the weight between the wheels, 60% on the rear axle."""
-    total = signed(m[MASS]) * GRAVITY >> 8 & 0xFFFF
+    total = signed(m[MASS]) * GRAVITY >> 8 & WORD
     m[WEIGHT] = total
     rear = total * REAR_SHARE >> 16
     front = (total - rear) >> 1
@@ -61,7 +61,7 @@ def downforce(m, squared, factor, forward, wheels):
     """One wing: add its drag and press down on its two wheels."""
     lift = squared * m[factor] >> 16
     m.add(DRAG, lift)
-    part = ((lift << 2) + (lift >> 1)) & 0xFFFF
+    part = ((lift << 2) + (lift >> 1)) & WORD
     force = part * forward >> 16
     for wheel in wheels:
         m.add(BASE_LOAD + 2 * wheel, force)
@@ -71,13 +71,13 @@ def downforce(m, squared, factor, forward, wheels):
 def air(m):
     """1570-1621: downforce and drag, and the moment when the car moves sideways."""
     m[AIR_SPEED], m[AIR_ANGLE] = m[SPEED], m[VELOCITY_ANGLE]
-    cosine, sine = cos_sin((m[HEADING] - m[AIR_ANGLE]) & 0xFFFF)
-    forward = (max(cosine, 0) << 1) & 0xFFFF         # no downforce going backwards
+    cosine, sine = cos_sin((m[HEADING] - m[AIR_ANGLE]) & WORD)
+    forward = (max(cosine, 0) << 1) & WORD         # no downforce going backwards
     squared = m[AIR_SPEED] * m[AIR_SPEED] >> 16
     m[DRAG] = squared * BODY_DRAG >> 16
     downforce(m, squared, REAR_DOWNFORCE, forward, (0, 1))
     downforce(m, squared, FRONT_DOWNFORCE, forward, (2, 3))
-    moment = scale(-m[DRAG] & 0xFFFF, sine)
+    moment = scale(-m[DRAG] & WORD, sine)
     m.add(YAW_RATE, idiv(signed(moment) * signed(m[YAW_FACTOR]), m[MASS]))
     slowing = idiv(m[DRAG] << 8, m[MASS])
     x, y = polar(slowing, m[AIR_ANGLE])
@@ -87,10 +87,10 @@ def air(m):
 
 def grip_for_load(load):
     """44BD: grip factor of a wheel, falling with the square of its load."""
-    x = (load + LOAD_BIAS) & 0xFFFF
+    x = (load + LOAD_BIAS) & WORD
     if x >= FULL_LOAD:
         return 0
-    return 0xFFFF - ((x * x << 4) >> 16)
+    return WORD - ((x * x << 4) >> 16)
 
 
 def air_and_slope(m):

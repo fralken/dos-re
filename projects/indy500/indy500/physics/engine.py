@@ -5,7 +5,7 @@ two rear wheels and, once every 15 steps, fuel use, car mass, engine temperature
 engine damage. It works on game variables in the data segment, so it is rebuilt as a
 function on a 64 KB data image. Names are interpretations (see docs/README.md).
 """
-from indy500.core.fixed_math import signed
+from indy500.core.fixed_math import DWORD, SIGN, WORD, signed
 from indy500.physics.motion import MASS
 from indy500.physics.tyre_forces import DEMAND, DRIVE_PEDAL, LIMIT_BASE, LOAD, absolute
 from indy500.core.car_state import DAMAGE_FLAGS
@@ -27,7 +27,7 @@ FLOW, FLOW_FACTOR = 0x9798, 0x97A6
 FUEL = 0x9792                               # 32 bits; the high word adds to the mass
 EMPTY_MASS = 7500
 TEMPERATURE, AIR_TEMPERATURE, AIR_SPEED = 0x978C, 0x963E, 0x9624
-COLDEST = 0x5120
+COLDEST = 20768
 SAFE_RPM, WEAR_FACTOR = 0x97B0, 0x97B2
 HEALTH = 0x978E                             # 32 bits, counts down
 WARNING = 0x97B4                            # byte
@@ -41,9 +41,9 @@ def engine_speed(m, wheel_speed):
     target = wheel_speed * m[RATIO] >> 16
     if target < IDLE_RPM and not m.data[DAMAGE_FLAGS] & NO_DRIVE:
         target = IDLE_RPM
-    change = (target - m[RPM]) & 0xFFFF
+    change = (target - m[RPM]) & WORD
     step = min(absolute(change), RPM_STEP)
-    m.add(RPM, -step if change & 0x8000 else step)
+    m.add(RPM, -step if change & SIGN else step)
 
 
 def shift_gears(m):
@@ -53,15 +53,15 @@ def shift_gears(m):
                                 (rpm < m[SHIFT_DOWN], 0, -1)):
         if needed and m[GEAR] != limit:
             m.add(GEAR, step)
-            m[RATIO] = m[(RATIOS + 2 * m[GEAR]) & 0xFFFF]
+            m[RATIO] = m[(RATIOS + 2 * m[GEAR]) & WORD]
 
 
 def force_available(m, wheel_speed):
     """Power curve at this engine speed, divided by the wheel speed."""
     rpm = m[RPM]
-    cube = ((m[POWER_FALL] * rpm >> 16) * rpm >> 8 & 0xFFFF) * rpm
-    square = (m[POWER_RISE] * rpm >> 8 & 0xFFFF) * rpm
-    power = (square - cube) & 0xFFFFFFFF
+    cube = ((m[POWER_FALL] * rpm >> 16) * rpm >> 8 & WORD) * rpm
+    square = (m[POWER_RISE] * rpm >> 8 & WORD) * rpm
+    power = (square - cube) & DWORD
     if power >> 16 >= wheel_speed:
         return FORCE_LIMIT
     return min(power // wheel_speed, FORCE_LIMIT)
@@ -76,12 +76,12 @@ def throttle_and_mixture(m):
         broken = not m[FUEL + 2]
     if broken:
         m.data[DAMAGE_FLAGS] |= NO_DRIVE
-        throttle, target = 0, 0x4609
+        throttle, target = 0, 17929
     else:
         m.add(BOOST_SMOOTHED, signed(m[BOOST] - m[BOOST_SMOOTHED]) >> 6)
         pedal = min(m[THROTTLE], m[THROTTLE_LIMIT])
         throttle = m[BOOST_SMOOTHED] * pedal >> 16
-        target = (throttle - (pedal >> 1) + 0x4E20) & 0xFFFF
+        target = (throttle - (pedal >> 1) + 20000) & WORD
     m[MIXTURE_TARGET] = target
     m.add(MIXTURE, signed(target - m[MIXTURE]) >> 5)
     return throttle
@@ -101,7 +101,7 @@ def drive_rear_wheels(m, force):
 
 def use_fuel(m, wheel_speed):
     """Burn fuel and set the mass; return the event for an empty tank, if any."""
-    amount = (m[MIXTURE] * m[RPM] >> 16) * ((wheel_speed + 2000) & 0xFFFF) >> 16
+    amount = (m[MIXTURE] * m[RPM] >> 16) * ((wheel_speed + 2000) & WORD) >> 16
     m[FLOW] = amount * m[FLOW_FACTOR] >> 8
     fuel = (m[FUEL] | m[FUEL + 2] << 16) - 17 * m[FLOW]
     event = []
@@ -117,10 +117,10 @@ def use_fuel(m, wheel_speed):
 
 def temperature(m):
     """Cooling grows with air speed and temperature difference; burning fuel heats."""
-    excess = (m[TEMPERATURE] - m[AIR_TEMPERATURE]) & 0xFFFF
-    air = (m[AIR_SPEED] + 0x6CE) & 0xFFFF
-    cooling = ((air * excess >> 16) * 0x2C3 >> 8) & 0xFFFF
-    drop = (signed(cooling - m[FLOW] + 0x20) >> 6) or 1
+    excess = (m[TEMPERATURE] - m[AIR_TEMPERATURE]) & WORD
+    air = (m[AIR_SPEED] + 1742) & WORD
+    cooling = ((air * excess >> 16) * 0x2C3 >> 8) & WORD
+    drop = (signed(cooling - m[FLOW] + 32) >> 6) or 1
     m.add(TEMPERATURE, -drop)
     if m[TEMPERATURE] < COLDEST:
         m[TEMPERATURE] = COLDEST
@@ -128,31 +128,31 @@ def temperature(m):
 
 def wear(m):
     """Over-revving a hot engine uses up its health; return the failure event, if any."""
-    over = (m[RPM] - m[SAFE_RPM]) & 0xFFFF
-    if over & 0x8000:
+    over = (m[RPM] - m[SAFE_RPM]) & WORD
+    if over & SIGN:
         over = 0
-    stress = (over * over >> 8 & 0xFFFF) * m[FLOW] >> 16
-    heat = (m[TEMPERATURE] - 0x4FC0) & 0xFFFF
-    if heat & 0x8000:
+    stress = (over * over >> 8 & WORD) * m[FLOW] >> 16
+    heat = (m[TEMPERATURE] - 20416) & WORD
+    if heat & SIGN:
         heat = 0
-    loss = (stress * heat >> 8 & 0xFFFF) * m[WEAR_FACTOR]
-    low = loss & 0xFFFF
-    m.data[WARNING] = bool(loss >> 16 or low >= 0xD48)
+    loss = (stress * heat >> 8 & WORD) * m[WEAR_FACTOR]
+    low = loss & WORD
+    m.data[WARNING] = bool(loss >> 16 or low >= 3400)
     health = (m[HEALTH] | m[HEALTH + 2] << 16) - loss
     m[HEALTH], m[HEALTH + 2] = health, health >> 16
     event = []
     if health < 0:
         m.data[DAMAGE_FLAGS] |= ENGINE_BROKEN
-        m.data[FAILURE_MARK] = 0x7F
-        event, low = [ENGINE_FAILURE_EVENT], 0x4E20
-    if (m[HEALTH + 2] < 0x4B and low >= 0x352) or m[HEALTH + 2] < 0x1E:
+        m.data[FAILURE_MARK] = 127
+        event, low = [ENGINE_FAILURE_EVENT], 20000
+    if (m[HEALTH + 2] < 75 and low >= 850) or m[HEALTH + 2] < 30:
         m.data[WARNING] = 1
     return event
 
 
 def engine(m):
     """Run one step; return the events the original passes to 4F52."""
-    wheel_speed = m[REAR_AVERAGE] if not m[REAR_AVERAGE] & 0x8000 else 0
+    wheel_speed = m[REAR_AVERAGE] if not m[REAR_AVERAGE] & SIGN else 0
     engine_speed(m, wheel_speed)
     shift_gears(m)
     available = force_available(m, wheel_speed)
