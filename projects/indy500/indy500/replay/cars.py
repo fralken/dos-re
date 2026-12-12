@@ -17,15 +17,18 @@ LIMITS = 0x2E96, 0x2E98
 LIST = 0xA31E
 VIEW, CAMERA_ALONG = 0x2F4F, 0x2E86
 LAP_START, LAP = 6930, 39600
-ENTRY_HEADING = 0x0C                          # in an entry of the tape: the heading word
+# an entry of a car (ENTRY_BYTES): the next and the previous entry of the list in the order of the places, the offset of the car in a frame of
+# the tape, its record, and its place along the lap, lateral place and heading in the frame shown
+ENTRY_NEXT, ENTRY_PREVIOUS, ENTRY_OFFSET, ENTRY_RECORD = 0x00, 0x02, 0x04, 0x06
+ENTRY_PLACE, ENTRY_LATERAL, ENTRY_HEADING = 0x08, 0x0A, 0x0C
 
 
 def start(m):
     """AA7E: an entry for each car, from the player's round the list of the lap; the count in `2E94`."""
     entry, car, count = ENTRIES, PLAYER, 0
     while True:
-        m[entry + 6] = car
-        m[entry + 4] = (((car - PLAYER) & WORD) // RECORD_BYTES) * 6
+        m[entry + ENTRY_RECORD] = car
+        m[entry + ENTRY_OFFSET] = (((car - PLAYER) & WORD) // RECORD_BYTES) * 6
         car = m[car + PREVIOUS]
         count += 1
         entry += ENTRY_BYTES
@@ -68,26 +71,26 @@ def build(m, buffer):
     frame, count = m[FRAME], m[COUNT]
     for index in range(count):
         entry = ENTRIES + ENTRY_BYTES * index
-        m[SCRATCH + 4 * index] = buffer[(m[entry + 4] + frame) & WORD]
+        m[SCRATCH + 4 * index] = buffer[(m[entry + ENTRY_OFFSET] + frame) & WORD]
         m[SCRATCH + 4 * index + 2] = entry
     sort(m, SCRATCH, (SCRATCH + 4 * (count - 1)) & WORD, SCRATCH)
     for index in range(count):                              # AA15
         entry = m[SCRATCH + 4 * index + 2]
-        offset = m[entry + 4]
+        offset = m[entry + ENTRY_OFFSET]
         for field in range(3):
-            m[entry + 8 + 2 * field] = buffer[(offset + 2 * field + frame) & WORD]
+            m[entry + ENTRY_PLACE + 2 * field] = buffer[(offset + 2 * field + frame) & WORD]
     previous = m[SCRATCH + 2]
     if count == 1:
-        m[previous] = m[previous + 2] = previous
+        m[previous + ENTRY_NEXT] = m[previous + ENTRY_PREVIOUS] = previous
         return
     first = previous
-    for index in range(1, count):
+    for index in range(1, count):                           # a circular list: NEXT is the entry with the place before, PREVIOUS the one after
         entry = m[SCRATCH + 4 * index + 2]
-        m[entry] = previous
-        m[previous + 2] = entry
+        m[entry + ENTRY_NEXT] = previous
+        m[previous + ENTRY_PREVIOUS] = entry
         previous = entry
-    m[first] = previous
-    m[previous + 2] = first
+    m[first + ENTRY_NEXT] = previous
+    m[previous + ENTRY_PREVIOUS] = first
 
 
 def nearest(m):
@@ -99,14 +102,14 @@ def nearest(m):
     first = m[LEADER_ENTRY] if m.data[VIEW] == 5 else ENTRIES
     m[REFERENCE_ENTRY] = first
     entry = first
-    best_entry, best = entry, distance(value, m[entry + 8])
-    entry = m[entry]
+    best_entry, best = entry, distance(value, m[entry + ENTRY_PLACE])
+    entry = m[entry + ENTRY_NEXT]
     while entry != first:
-        current = distance(m[CAMERA_LAP], m[entry + 8])
+        current = distance(m[CAMERA_LAP], m[entry + ENTRY_PLACE])
         if not best > current:
             best, best_entry = current, entry
-        entry = m[entry]
-    m[NEAREST] = m[best_entry]
+        entry = m[entry + ENTRY_NEXT]
+    m[NEAREST] = m[best_entry + ENTRY_NEXT]
 
 
 FAR_LIMIT = 2000
@@ -130,37 +133,37 @@ def visible(m):
     entry = start
     if entry:
         if not (view == 0 and entry == ENTRIES):
-            chosen.append((entry, distance(m[CAMERA_LAP], m[entry + 8])))
-        entry = m[entry]
+            chosen.append((entry, distance(m[CAMERA_LAP], m[entry + ENTRY_PLACE])))
+        entry = m[entry + ENTRY_NEXT]
         while entry != start:
-            value = distance(m[CAMERA_LAP], m[entry + 8])
+            value = distance(m[CAMERA_LAP], m[entry + ENTRY_PLACE])
             if value > FAR_LIMIT:
                 break
             chosen.append((entry, value))
             if len(chosen) == ahead_limit:
                 break
-            entry = m[entry]
+            entry = m[entry + ENTRY_NEXT]
     out = LIST
     m[out] = len(chosen)
     out += 2
     for entry, value in reversed(chosen):
-        for word in (value, m[entry + 6], m[entry + 8], m[entry + 10], m[entry + 12]):
+        for word in (value, m[entry + ENTRY_RECORD], m[entry + ENTRY_PLACE], m[entry + ENTRY_LATERAL], m[entry + ENTRY_HEADING]):
             m[out] = word
             out += 2
     behind = []
     entry = start
     if entry:
-        entry = m[entry + 2]
+        entry = m[entry + ENTRY_PREVIOUS]
         while entry != start:
-            value = (distance(m[CAMERA_LAP], m[entry + 8]) - 1) & WORD
-            if value < 0xF830:
+            value = (distance(m[CAMERA_LAP], m[entry + ENTRY_PLACE]) - 1) & WORD
+            if value < (-FAR_LIMIT & WORD):
                 break
             behind.append((entry, value))
             if len(behind) == behind_limit:
                 break
-            entry = m[entry + 2]
+            entry = m[entry + ENTRY_PREVIOUS]
     m[LIST] = m[LIST] + len(behind)
     for entry, value in reversed(behind):
-        for word in (value, m[entry + 6], m[entry + 8], m[entry + 10], m[entry + 12]):
+        for word in (value, m[entry + ENTRY_RECORD], m[entry + ENTRY_PLACE], m[entry + ENTRY_LATERAL], m[entry + ENTRY_HEADING]):
             m[out] = word
             out += 2

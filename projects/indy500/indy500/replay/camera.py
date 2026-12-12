@@ -8,6 +8,7 @@ and direction of the road, which 9F9C copies to `9540` for the scene.
 The reference car is the first entry of the cars of the replay (`2CA6`: along `2CAE`, lateral `2CB0`, direction `2CB2`).
 """
 from indy500.render3d.camera import product
+from indy500.replay.cars import ENTRY_LATERAL, ENTRY_PLACE
 from indy500.core import fixed_math as f
 from indy500.track import plane, track
 from indy500.core.fixed_math import SIGN, WORD, abs16, signed
@@ -144,9 +145,9 @@ def tv(m):                                                       # AD63
 
 
 def leader(m):                                                   # AD78
-    car = m[LEADER_CAR]
+    entry = m[LEADER_CAR]
     m[UP], m[SLOPE] = 1, 0
-    track_camera(m, m[car + 8], m[car + 10])
+    track_camera(m, m[entry + ENTRY_PLACE], m[entry + ENTRY_LATERAL])
 
 
 def track_view(m):                                               # AD90

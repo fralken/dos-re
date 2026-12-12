@@ -43,7 +43,7 @@ def start(m):
         views = 6
         for index in range(m[cars.COUNT]):
             entry = cars.ENTRIES + cars.ENTRY_BYTES * index
-            if m[entry + 6] == m[recording.CAMERA_CAR]:
+            if m[entry + cars.ENTRY_RECORD] == m[recording.CAMERA_CAR]:
                 m[cars.LEADER_ENTRY] = entry
     m.data[VIEWS], m.data[OVER], m.data[JUST_STARTED] = views, 0, 1
     m.data[STATE] = 1 if m.data[MENU_STATE] & 1 else 0

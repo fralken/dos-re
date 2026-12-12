@@ -23,9 +23,9 @@ def relocate(m, sign):
     m[CAMERA] = m[CAMERA] + sign * cars.PLAYER
     for index in range(33):
         entry = cars.ENTRIES + cars.ENTRY_BYTES * index
-        m[entry] = m[entry] + sign * cars.ENTRIES
-        m[entry + 2] = m[entry + 2] + sign * cars.ENTRIES
-        m[entry + 6] = m[entry + 6] + sign * cars.PLAYER
+        for link in (cars.ENTRY_NEXT, cars.ENTRY_PREVIOUS):
+            m[entry + link] = m[entry + link] + sign * cars.ENTRIES
+        m[entry + cars.ENTRY_RECORD] = m[entry + cars.ENTRY_RECORD] + sign * cars.PLAYER
 
 
 def save(m, buffer):

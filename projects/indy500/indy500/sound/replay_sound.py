@@ -12,7 +12,7 @@ from indy500.field.cars import GAP_SIGN
 from indy500.physics.suspension import BUMP_PHASE, off_track
 from indy500.track.track_limits import LAP_LENGTH
 
-ENTRY_PLACE, ENTRY_LATERAL, ENTRY_RECORD, ENTRY_OFFSET = 8, 0xA, 6, 4
+ENTRY_PLACE, ENTRY_LATERAL, ENTRY_RECORD, ENTRY_OFFSET = 0x08, 0x0A, 0x06, 0x04      # in an entry of the replay (replay/cars.py)
 FRAME, REFERENCE, NEAREST, CAMERA_LAP, TAPE_END = 0x2E8E, 0x2EAC, 0x2EAA, 0x3080, 0x3084
 TAPE_HEADING = 0x0C                      # in an entry of the replay: the heading of the camera's car, as seen in the previous frame
 VIEW, WHEEL_BYTE, SPEED_BASE, SPEED_TABLE, SPEED_LIMIT = 0x2F4F, 0x96FF, 0x2F54, 0x2F6A, 0x4A
@@ -151,7 +151,8 @@ def next_candidate(m, buffer, entry, step, frame):
 
 
 def update(m, buffer):
-    """A0DD."""
+    """A0DD: the engine sounds of the replay: the first moving car ahead of the camera and the one behind it (two slots), and the car the
+    camera follows (its pitch, volume and the sound of the wind by how much it turns); nothing at the end of the tape."""
     if m.data[TAPE_END]:
         return reset(m)
     view = m.data[VIEW]
