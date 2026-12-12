@@ -85,94 +85,81 @@ def _divide(high, divisor):
     return quotient & WORD
 
 
+def _crossing(gap, change):
+    """A gap between two cars after a step of `change`: if it changes sign, the cars pass each other and only the side of the crossing counts (1 or -1)."""
+    after = (gap + change) & WORD
+    if (after ^ gap) & SIGN:
+        return WORD if after & SIGN else 1
+    return gap
+
+
+def _high(first, second):
+    """The high word of the signed product (the multiplications by a share of 8000h)."""
+    return _times(first, second)[0]
+
+
+def _add_speed(m, car, change):
+    """A change of speed along the track; a car of the field does not go backwards (the player's car may)."""
+    m.add(car + SPEED, change)
+    if m[car + SPEED] & SIGN and car != PLAYER:
+        m[car + SPEED] = 0
+
+
 def collide(m, car, other, distance_value):
     """9AA0: the contact test of two cars close along the track.
 
     Return (touching, effects): the effect calls are the argument lists given to C8D1.
     """
-    total = (distance_value + m.data[other + SPEED_HIGH] - m.data[car + SPEED_HIGH]) & WORD
-    sign = WORD if total & SIGN else 0
-    if (total ^ distance_value) & SIGN:
-        distance_value = (((sign << 1) & WORD) + 1) & WORD
+    distance_value = _crossing(distance_value, m.data[other + SPEED_HIGH] - m.data[car + SPEED_HIGH])
     return collide_near(m, car, other, distance_value)
 
 
 def collide_near(m, car, other, distance_value):
     """9AB8: the same, with the distance already given."""
-    effects = []
-    side = (m[other + LATERAL] - m[car + LATERAL]) & WORD
-    total = (side + m[other + LATERAL_SPEED] - m[car + LATERAL_SPEED]) & WORD
-    if (total ^ side) & SIGN:
-        side = 1 if not total & SIGN else WORD
+    side = _crossing((m[other + LATERAL] - m[car + LATERAL]) & WORD, m[other + LATERAL_SPEED] - m[car + LATERAL_SPEED])
     if abs16(side) >= SIDE_LIMIT:
-        return False, effects
+        return False, []
     m[DIRECTION_SIDE], m[DIRECTION_ALONG] = side, distance_value
-    lateral_difference = (m[other + LATERAL_SPEED] - m[car + LATERAL_SPEED]) & WORD
-    slower = ((signed(m[other + SPEED]) >> 1) - (signed(m[car + SPEED]) >> 1)) & WORD
-    along_difference = signed(slower) >> 2 & WORD
-    closing = (abs16(along_difference) + abs16(lateral_difference)) & WORD
+    across = signed(m[other + LATERAL_SPEED] - m[car + LATERAL_SPEED])     # the gaps of the speeds
+    half_speed_gap = (signed(m[other + SPEED]) >> 1) - (signed(m[car + SPEED]) >> 1)
+    along = half_speed_gap >> 2
+    closing = (abs16(along) + abs16(across)) & WORD
     m[CLOSING_SPEED] = closing
     if closing < HARD_HIT:
         _soft(m, car, other)
-        return True, effects
-    effects.append((m[other + ALONG], m[other + LATERAL],
-                    ((along_difference << 2) + m[car + SPEED]) & WORD,
-                    ((signed(lateral_difference) >> 1) + m[car + LATERAL_SPEED]) & WORD,
-                    m.data[car + REAR_WEIGHT] | m.data[other + FRONT_WEIGHT] << 8, closing))
-    speed_part = signed(along_difference) >> 3
-    side_part = signed(lateral_difference) >> 3
-    low = (signed(m[DIRECTION_ALONG]) * side_part) & WORD
-    high = (signed(m[DIRECTION_SIDE]) >> 5) * speed_part & WORD
-    twist = (low + high) & WORD
+        return True, []
+    effects = [(m[other + ALONG], m[other + LATERAL], (m[car + SPEED] + (along << 2)) & WORD,
+                (m[car + LATERAL_SPEED] + (across >> 1)) & WORD,
+                m.data[car + REAR_WEIGHT] | m.data[other + FRONT_WEIGHT] << 8, closing)]
+    # the hit turns both cars the same way, by the distance times the gap across plus the side times the gap along
+    twist = signed(m[DIRECTION_ALONG]) * (across >> 3) + (signed(side) >> 5) * (along >> 3)
     m.add(car + ANGLE_RATE, twist)
     m.add(other + ANGLE_RATE, twist)
-    m[SHARE_ALONG] = _divide(signed(m[DIRECTION_ALONG]) >> 1, 41)
-    m[SHARE_ACROSS] = _divide(signed(-signed(m[DIRECTION_SIDE])) >> 1, 625)
-    along_weight = (MAX_SIGNED - abs16(m[SHARE_ALONG])) & WORD
-    across_gap = (m[other + LATERAL_SPEED] - m[car + LATERAL_SPEED]) & WORD
-    high, _ = _times(along_weight, across_gap)
-    cx = high
-    speed_gap = ((signed(m[other + SPEED]) >> 1) - (signed(m[car + SPEED]) >> 1)) & WORD
-    bx = speed_gap
-    high, _ = _times(abs16(signed(speed_gap) >> 2 & WORD), m[SHARE_ACROSS])
-    cx = (cx + high) & WORD
-    m.add(car + LATERAL_SPEED, cx)
-    m.add(other + LATERAL_SPEED, -cx)
-    scaled = abs16((signed(across_gap) << 3) & WORD)
-    high, _ = _times(scaled, m[SHARE_ALONG])
-    cx = high
-    weight = (MAX_SIGNED - abs16(m[SHARE_ACROSS])) & WORD
-    high, _ = _times(weight, bx)
-    cx = (cx + ((high << 1) & WORD)) & WORD
-    m.add(car + SPEED, cx)
-    if m[car + SPEED] & SIGN and car != PLAYER:
-        m[car + SPEED] = 0
-    m.add(other + SPEED, -cx)
-    if m[other + SPEED] & SIGN and other != PLAYER:
-        m[other + SPEED] = 0
+    # how the push is shared between the two directions: by where the other car is (its distance along and its side)
+    share_along = _divide(signed(m[DIRECTION_ALONG]) >> 1, 41)
+    share_across = _divide(signed(-signed(side)) >> 1, 625)
+    m[SHARE_ALONG], m[SHARE_ACROSS] = share_along, share_across
+    push_across = _high(MAX_SIGNED - abs16(share_along), across) + _high(abs16(along), share_across)
+    m.add(car + LATERAL_SPEED, push_across)
+    m.add(other + LATERAL_SPEED, -push_across)
+    push_along = _high(abs16(across << 3), share_along) + (_high(MAX_SIGNED - abs16(share_across), half_speed_gap) << 1)
+    _add_speed(m, car, push_along)
+    _add_speed(m, other, -push_along)
     crash_start(m, car, other)
     return True, effects
 
 
 def _soft(m, car, other):
-    """9C0B-9C65: a light touch: the cars swap or share their speeds."""
-    if (m[other + LATERAL_SPEED] - m[car + LATERAL_SPEED]) & SIGN != \
-            m[DIRECTION_SIDE] & SIGN:
-        m[car + LATERAL_SPEED], m[other + LATERAL_SPEED] = (m[other + LATERAL_SPEED],
-                                                             m[car + LATERAL_SPEED])
+    """9C0B-9C65: a light touch: the cars swap their speeds across if they move towards each other, and their speeds along if the one behind is faster."""
+    if (m[other + LATERAL_SPEED] - m[car + LATERAL_SPEED]) & SIGN != m[DIRECTION_SIDE] & SIGN:
+        m[car + LATERAL_SPEED], m[other + LATERAL_SPEED] = m[other + LATERAL_SPEED], m[car + LATERAL_SPEED]
     difference = (m[other + SPEED] - m[car + SPEED]) & WORD
     if (difference ^ m[DIRECTION_ALONG]) & SIGN:
-        m.add(car + SPEED, difference)
-        if m[car + SPEED] & SIGN and car != PLAYER:
-            m[car + SPEED] = 0
-        m.add(other + SPEED, -difference)
-        if m[other + SPEED] & SIGN and other != PLAYER:
-            m[other + SPEED] = 0
-    for each in (car, other):
-        value = signed(m[each + ANGLE_RATE]) >> 1 & WORD
-        if value:
-            value = (value + 1) & WORD
-        m[each + ANGLE_RATE] = value
+        _add_speed(m, car, difference)
+        _add_speed(m, other, -difference)
+    for each in (car, other):                     # the spin is halved (rounded away from 0 by one)
+        value = signed(m[each + ANGLE_RATE]) >> 1
+        m[each + ANGLE_RATE] = value + 1 if value & WORD else value
 
 
 def crashed_contacts(m, car):
