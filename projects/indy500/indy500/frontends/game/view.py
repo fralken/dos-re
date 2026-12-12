@@ -11,7 +11,7 @@ docs/notes.md).
 Keys:  H shows the list of all the keys over the window. Arrows or A/D steer, Up/W/N throttle, Space/B/S brake, Down/X reverse (pedals at
        rest), C hold speed, T practice from the pit, Q qualifying, R start the session
        again, P practice standing on the main straight, G damage on/off, PageUp/PageDown
-       zoom, V the view from the cockpit (the scene of the game, 320x200), K the car (red, blue or
+       zoom, V toggles the view from the cockpit (the scene of the game, 320x200: where the game starts with the menus) and the view from above (where --no-menu starts), K the car (red, blue or
        yellow: its dashboard and its engine), Esc the menus (the credits and the main menu, as in the game; --no-menu starts driving at once; --won pretends that the player has won, two seconds into every session, to see the ceremony: Esc).
 Sessions: as in the game. E starts a race with the 32 other cars; L chooses its length: 10,
        30 (yellow flags), 60 or 200 laps (yellow flags and damage). Practice starts in the
@@ -74,7 +74,7 @@ class GameView(TopView):
             del car.driver.writes[:]                         # the car keeps quiet until its first session: the credits have the music
             self.menus.start_music()
             self.audio.source = self.menus
-        self.cockpit, self.view_cockpit = None, False
+        self.cockpit, self.view_cockpit = None, bool(menus)   # the full game starts in the view of the car; V goes to the view from above (--no-menu starts there)
         self.tape = None
         self.tape_keys, self.tape_down = set(), set()
         self.wipe = None
