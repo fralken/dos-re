@@ -1,4 +1,5 @@
 from indy500.core.fixed_math import WORD
+from indy500.hardware.ega import BIT_MASK, GRAPHICS_ADDRESS, SET_RESET, register
 """The state and the helpers that the entries of the EGA driver share: the variables of the data segment, the masks, the colour."""
 
 
@@ -17,7 +18,7 @@ LEFT_MASKS = (0xFF, 0x7F, 0x3F, 0x1F, 0x0F, 0x07, 0x03, 0x01)       # at 60F6 in
 RIGHT_MASKS = (0x80, 0xC0, 0xE0, 0xF0, 0xF8, 0xFC, 0xFE, 0xFF)      # at 60FE
 
 
-BIT_MASK_INDEX = 8
+BIT_MASK_INDEX = BIT_MASK                 # also the AL that some routines write as data after the out
 
 
 def _mask_register(ega, mask):
@@ -34,7 +35,7 @@ PIXEL_MASKS = (0x80, 0x40, 0x20, 0x10, 0x08, 0x04, 0x02, 0x01)     # at 60EE
 
 def set_colour(ega, ax):
     """Entry 1Fh (67E): the colour is AH, in the set/reset register (index 0 of the controller)."""
-    ega.out(0x3CE, 2, ax & 0xFF00)
+    ega.out(GRAPHICS_ADDRESS, 2, register(SET_RESET, ax >> 8 & 0xFF))
 
 
 # --- the fill styles and the textured fill (entries 3Dh and 46h) -----------------------------------

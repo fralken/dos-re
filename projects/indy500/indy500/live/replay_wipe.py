@@ -13,6 +13,7 @@ import time
 
 from indy500.core.gamefiles import WORK
 from indy500.live import link
+from indy500.hardware.ega import GRAPHICS_ADDRESS, GRAPHICS_DATA, READ_MAP
 
 FILE = WORK / "wipe_frames.json"
 CALL = 0x0C71
@@ -37,15 +38,15 @@ def stop_state(seconds=10):
 def read_page(segment):
     pages = []
     for plane in range(4):
-        link.call("write_io_port", {"port": 0x3CE, "value": 4})
-        link.call("write_io_port", {"port": 0x3CF, "value": plane})
+        link.call("write_io_port", {"port": GRAPHICS_ADDRESS, "value": READ_MAP})
+        link.call("write_io_port", {"port": GRAPHICS_DATA, "value": plane})
         data = b""
         for offset in range(0, PAGE_BYTES, 0x1000):
             part = min(0x1000, PAGE_BYTES - offset)
             data += bytes.fromhex(link.call("read_memory", {"segment": segment, "offset": offset, "length": part})["Data"])
         pages.append(data.hex())
-    link.call("write_io_port", {"port": 0x3CE, "value": 4})
-    link.call("write_io_port", {"port": 0x3CF, "value": 0})
+    link.call("write_io_port", {"port": GRAPHICS_ADDRESS, "value": READ_MAP})
+    link.call("write_io_port", {"port": GRAPHICS_DATA, "value": 0})
     return pages
 
 

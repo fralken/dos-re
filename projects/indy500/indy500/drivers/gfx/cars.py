@@ -1,6 +1,7 @@
 """The sprites of the cars: the far set (entry 49h) and the mirrors (6Dh, 4Ch, 70h)."""
 from .common import BIT_MASK_INDEX, ROW_BYTES, TEXTURE_BASE, _paint, _word, set_colour
 from indy500.core.fixed_math import SIGN, WORD, signed
+from indy500.hardware.ega import BIT_MASK, GRAPHICS_ADDRESS, GRAPHICS_DATA, register
 
 
 # --- the sprites of the far cars (entry 49h, routines 1050 and 1152) ---------------------------------
@@ -25,7 +26,7 @@ def _draw_spans(ega, code, stack, groups, colours, shift, sign, scales, place, t
 
     for colour, line, rows in groups:
         set_colour(ega, colours.get(colour, colour) << 8)
-        ega.out(0x3CE, 1, BIT_MASK_INDEX)
+        ega.out(GRAPHICS_ADDRESS, 1, BIT_MASK_INDEX)
         left_out = stack[(scales + line - 0xFA) & WORD]
         placed = place(stack[(scales + line - 0x7D) & WORD], rows)
         if placed is None:
@@ -47,15 +48,15 @@ def _draw_spans(ega, code, stack, groups, colours, shift, sign, scales, place, t
             span = (right_column - left_column) & WORD
             at = (address + left_column) & WORD
             if span:
-                ega.out(0x3CF, 1, left_mask)
+                ega.out(GRAPHICS_DATA, 1, left_mask)
                 _paint(ega, at, left_mask)
-                ega.out(0x3CF, 1, 0xFF)
+                ega.out(GRAPHICS_DATA, 1, 0xFF)
                 for k in range(1, span):
                     ega.write((at + k) & WORD, 0xFF)
                 at += span
                 left_mask = 0xFF
             mask = left_mask & right_mask
-            ega.out(0x3CF, 1, mask)
+            ega.out(GRAPHICS_DATA, 1, mask)
             _paint(ega, at & WORD, mask)
             address = (address + stride) & WORD
 
@@ -92,7 +93,7 @@ def clear_mirrors(ega):
     address = MIRROR_BUFFER
     for colour, count in ((0x0B, 18), (0x07, 82)):
         set_colour(ega, colour << 8)
-        ega.out(0x3CE, 2, 0xFF08)
+        ega.out(GRAPHICS_ADDRESS, 2, register(BIT_MASK, 0xFF))
         for _ in range(count):
             ega.write(address, 0)
             address += 1

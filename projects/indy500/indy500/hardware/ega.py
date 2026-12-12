@@ -7,6 +7,14 @@ planes of 64 KB and the registers it needs, and is hooked to a Unicorn machine b
 Only mode 0Dh (320x200, 16 colours, 40 bytes a row) is looked at by the tests.
 """
 VIDEO_BASE, VIDEO_SIZE = 0xA0000, 0x10000
+SEQUENCER_ADDRESS, SEQUENCER_DATA, GRAPHICS_ADDRESS, GRAPHICS_DATA, INPUT_STATUS = 0x3C4, 0x3C5, 0x3CE, 0x3CF, 0x3DA   # ports
+MAP_MASK = 2                                             # the register of the sequencer that the game uses
+SET_RESET, ENABLE_SET_RESET, COLOUR_COMPARE, DATA_ROTATE, READ_MAP, GRAPHICS_MODE, COLOUR_DONT_CARE, BIT_MASK = 0, 1, 2, 3, 4, 5, 7, 8   # of the graphics controller
+
+
+def register(index, value):
+    """The word of an `out dx,ax` that sets a register: the index in the low byte, the value in the high one."""
+    return value << 8 | index
 
 
 class Ega:
@@ -24,28 +32,28 @@ class Ega:
 
     # --- ports ---------------------------------------------------------------------------------
     def out(self, port, size, value):
-        if size == 2 and port in (0x3CE, 0x3C4):
+        if size == 2 and port in (GRAPHICS_ADDRESS, SEQUENCER_ADDRESS):
             self.out(port, 1, value & 0xFF)
             self.out(port + 1, 1, value >> 8)
-        elif port == 0x3CE:
+        elif port == GRAPHICS_ADDRESS:
             self.graphics_index = value & 0xF
-        elif port == 0x3C4:
+        elif port == SEQUENCER_ADDRESS:
             self.sequencer_index = value & 0x7
-        elif port == 0x3C5 and self.sequencer_index == 2:
+        elif port == SEQUENCER_DATA and self.sequencer_index == MAP_MASK:
             self.map_mask = value & 0xF
-        elif port == 0x3CF:
+        elif port == GRAPHICS_DATA:
             index = self.graphics_index
-            if index == 0: self.set_reset = value & 0xF
-            elif index == 1: self.enable_set_reset = value & 0xF
-            elif index == 2: self.colour_compare = value & 0xF
-            elif index == 3: self.rotate, self.function = value & 7, value >> 3 & 3
-            elif index == 4: self.read_map = value & 3
-            elif index == 5: self.write_mode, self.read_mode = value & 3, value >> 3 & 1
-            elif index == 7: self.dont_care = value & 0xF
-            elif index == 8: self.bit_mask = value & 0xFF
+            if index == SET_RESET: self.set_reset = value & 0xF
+            elif index == ENABLE_SET_RESET: self.enable_set_reset = value & 0xF
+            elif index == COLOUR_COMPARE: self.colour_compare = value & 0xF
+            elif index == DATA_ROTATE: self.rotate, self.function = value & 7, value >> 3 & 3
+            elif index == READ_MAP: self.read_map = value & 3
+            elif index == GRAPHICS_MODE: self.write_mode, self.read_mode = value & 3, value >> 3 & 1
+            elif index == COLOUR_DONT_CARE: self.dont_care = value & 0xF
+            elif index == BIT_MASK: self.bit_mask = value & 0xFF
 
     def read_port(self, port, size):
-        if port == 0x3DA:                   # alternate the vertical retrace and display bits
+        if port == INPUT_STATUS:                   # alternate the vertical retrace and display bits
             self.status ^= 0x09
             return self.status
         return 0

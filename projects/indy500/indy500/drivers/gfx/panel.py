@@ -6,6 +6,7 @@ what the game's own code draws through these entries with the rebuild."""
 from .common import ROW_BYTES, TEXTURE_BASE, set_colour
 from .lines import line_to, move_to
 from indy500.core.fixed_math import SIGN, WORD
+from indy500.hardware.ega import BIT_MASK, GRAPHICS_ADDRESS, GRAPHICS_MODE, register
 
 # the pieces in the off-screen planes: name -> (item of INDY.2, offset, columns of 8 pixels, rows, recoloured at start-up)
 PIECES = {
@@ -57,7 +58,7 @@ def copy(ega, name, destination, page):
 
 def _put(ega, address, mask):
     """`out` the mask, `cmp al,[es:di]` (the latches), `mov [es:di],al`."""
-    ega.graphics_index, ega.bit_mask = 8, mask & 0xFF
+    ega.graphics_index, ega.bit_mask = BIT_MASK, mask & 0xFF
     address &= WORD
     ega.read(address)
     ega.write(address, mask & 0xFF)
@@ -78,8 +79,8 @@ def positions(ega, page=0):                                  # AX = 0
 def little_car(ega, bitmap, row, body, trim, page=0):        # AX = 1
     """The car of a line of the standings (item 20, `bitmap`), painted from the picture with the colours of the car."""
     address = page + LITTLE_CAR_ROWS.get(row, LITTLE_CAR_ELSEWHERE)
-    ega.out(0x3CE, 2, 0x0205)
-    ega.graphics_index = 8
+    ega.out(GRAPHICS_ADDRESS, 2, register(GRAPHICS_MODE, 2))
+    ega.graphics_index = BIT_MASK
     columns = (bitmap.width + 7) // 8
     for y in range(bitmap.height):
         for column in range(columns):
@@ -93,8 +94,8 @@ def little_car(ega, bitmap, row, body, trim, page=0):        # AX = 1
                 ega.write(address & WORD, value)
             address += 1
         address += ROW_BYTES - columns
-    ega.out(0x3CE, 2, 0x0005)
-    ega.out(0x3CE, 2, 0xFF08)
+    ega.out(GRAPHICS_ADDRESS, 2, register(GRAPHICS_MODE, 0))
+    ega.out(GRAPHICS_ADDRESS, 2, register(BIT_MASK, 0xFF))
 
 
 def side_car(ega, page=0):                                   # AX = 2
@@ -120,7 +121,7 @@ def _bars(ega, address, left, right, rows_left, rows_right):  # 317A
         if compound in (0, 1):
             set_colour(ega, (7 if compound == 0 else 8) << 8)
             _bar(ega, address + 5 * number, rows)
-    ega.graphics_index, ega.bit_mask = 8, 0xFF
+    ega.graphics_index, ega.bit_mask = BIT_MASK, 0xFF
 
 
 def rear_tyres(ega, side, left, right, rows_left, rows_right, page=0):    # AX = 4: the car from behind and two tyres
@@ -148,7 +149,7 @@ def rear_tyres(ega, side, left, right, rows_left, rows_right, page=0):    # AX =
         _put(ega, end, 0x03)
     else:
         _dotted(ega, base, rows_right, (0xFE, 0xAB, 0x55), (0x03, 0x06, 0x05), -1)
-    ega.graphics_index, ega.bit_mask = 8, 0xFF
+    ega.graphics_index, ega.bit_mask = BIT_MASK, 0xFF
 
 
 def _dotted(ega, base, rows, inner, edge, side=1):
@@ -181,7 +182,7 @@ def compounds_key(ega, page=0):                              # AX = 5
     """The three little squares of the legend of the compounds: grey, dark grey, dotted dark grey."""
     for address, colour, mask in ((0x25, 7, 0xFF), (0x165, 8, 0xFF), (0x2A5, 8, 0xAA)):
         set_colour(ega, colour << 8)
-        ega.graphics_index = 8
+        ega.graphics_index = BIT_MASK
         ega.latch = [0, 0, 0, 0]                              # the latches of a black byte off the screen (cs:7394)
         for row in range(7):
             ega.bit_mask = mask
@@ -271,7 +272,7 @@ def wing(ega, which, value, other, page=0):                   # 5Eh, AX = 0 and 
         address = page + 0x72 + _quotient(value, 0x2FF8, 0x31B) * ROW_BYTES
         head, middle = 0x78, 0xF8
     set_colour(ega, (7 if other else 0xF) << 8)
-    ega.graphics_index = 8
+    ega.graphics_index = BIT_MASK
     _pointer(ega, address, head)
     _pointer(ega, address + 0x50, head)
     _pointer(ega, address + 0x28, middle)
@@ -312,7 +313,7 @@ def shock_mark(ega, value, page=0):                            # 5Eh, AX = 3
     set_colour(ega, 0x0F00)
     steps = ((((value - 0x7FF) & WORD) >> 8) + 1) & 0xFF
     address = page + 0x24 + 0x50 * steps
-    ega.graphics_index = 8
+    ega.graphics_index = BIT_MASK
     _pointer(ega, address, 0x1E)
     _pointer(ega, address + 0x50, 0x1E)
     _pointer(ega, address + 0x28, 0x1F)
@@ -324,7 +325,7 @@ def camber_mark(ega, m, side, value, page=0):                  # 5Eh, AX = 4
     x, address = (0x9C, 0x12) if side else (0x94, 0x11)
     lean = value if not side else (-value) & WORD
     lean = (lean - 0x10000 if lean >= SIGN else lean) >> 1
-    ega.graphics_index = 8
+    ega.graphics_index = BIT_MASK
     masks = (((0x13, 0xFF, 0xE0), (0x3A, 0xAA, 0xAE), (0x12, 0x00, 0x20)) if side
              else ((0x03, 0xFF, 0xE4), (0x3A, 0xAA, 0xAE), (0x02, 0x00, 0x24)))
     for row, three in enumerate(masks):

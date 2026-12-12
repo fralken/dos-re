@@ -12,7 +12,7 @@ import shutil
 import subprocess
 import time
 
-from indy500.drivers.adlib import AdlibDriver
+from indy500.drivers.adlib import ADDRESS, DATA, AdlibDriver
 from indy500.hardware.opl2 import OPL2, SAMPLE_RATE
 from indy500.sound import layer as sound
 
@@ -41,9 +41,9 @@ def render_process(batches, muted, command):
             if batch is None:
                 return
             for port, value in batch:
-                if port == 0x388:
+                if port == ADDRESS:
                     address = value
-                elif port == 0x389:
+                elif port == DATA:
                     chip.write(address, value)
             owed += SAMPLE_RATE / TICKS_PER_SECOND
             count = int(owed)
@@ -127,8 +127,8 @@ class AudioOutput:
 
     def keys_off(self):
         if self.process:
-            writes = [(0x388, 0xB0 + channel) if port == 0x388 else (0x389, 0) for channel in range(9) for port in (0x388, 0x389)]
-            self.batches.put(writes + [(0x388, 0xBD), (0x389, 0)])
+            writes = [(ADDRESS, 0xB0 + channel) if port == ADDRESS else (DATA, 0) for channel in range(9) for port in (ADDRESS, DATA)]
+            self.batches.put(writes + [(ADDRESS, 0xBD), (DATA, 0)])
 
     def use_car(self):
         """The car takes the sound from the music: everything its driver has written since the program started goes to the chip."""

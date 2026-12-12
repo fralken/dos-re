@@ -1,6 +1,7 @@
 """Fills: the polygon fill (28h), the fill styles and the textured fill (3Dh, 46h) and the pattern fill (40h, 43h)."""
 from .common import FIRST_ROW, LAST_ROW, LEFT_MASKS, LEFT_TABLE, ORIGIN, RIGHT_MASKS, RIGHT_TABLE, ROW_BYTES, TEXTURE_BASE, TEXTURE_OFFSET, _mask_register, _paint, set_colour
 from indy500.core.fixed_math import SIGN, WORD
+from indy500.hardware.ega import GRAPHICS_ADDRESS
 
 
 def _rows(m):
@@ -79,10 +80,10 @@ def _dithered_edge(ega, style, address, mask, pattern):
     """The partial byte at an edge: the second colour on the whole mask, the first on the dither."""
     _mask_register(ega, mask)
     _paint(ega, address)
-    ega.out(0x3CE, 2, style.first)
+    ega.out(GRAPHICS_ADDRESS, 2, style.first)
     _mask_register(ega, mask & pattern)
     _paint(ega, address)
-    ega.out(0x3CE, 2, style.second)
+    ega.out(GRAPHICS_ADDRESS, 2, style.second)
 
 
 def fill_textured(ega, m, style):

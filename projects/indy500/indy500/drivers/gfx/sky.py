@@ -1,6 +1,7 @@
 """The sky disc (entry 37h): the horizon of a camera that looks about level."""
 from .common import _word_at
 from indy500.core.fixed_math import SIGN, WORD
+from indy500.hardware.ega import BIT_MASK, GRAPHICS_ADDRESS, GRAPHICS_DATA, SET_RESET, register
 
 
 # --- the sky disc (entry 37h, 0C96-0DD1): the horizon of a camera that looks about level -------------------------------------------------------
@@ -20,11 +21,11 @@ def sky_disc(ega, m, code, pitch, roll, page=0):
     address = SKY_ORIGIN
 
     def colour(value):
-        ega.out(0x3CE, 2, value << 8)                # set/reset: the colour of the bytes written
+        ega.out(GRAPHICS_ADDRESS, 2, register(SET_RESET, value))            # set/reset: the colour of the bytes written
 
     def mask(value):
-        ega.out(0x3CE, 1, 8)
-        ega.out(0x3CF, 1, value & 0xFF)
+        ega.out(GRAPHICS_ADDRESS, 1, BIT_MASK)
+        ega.out(GRAPHICS_DATA, 1, value & 0xFF)
 
     def fill(count):
         nonlocal address
@@ -53,11 +54,11 @@ def sky_disc(ega, m, code, pitch, roll, page=0):
     mirrored = [(kept, edge, whole) for whole, _, edge, kept in records]
     horizon = _word_at(code, PITCH_ROWS + ((pitch * 2) & WORD))
     rows_below = (m[VIEW_ROWS] - horizon - tilted) & WORD
-    ega.out(0x3CE, 2, 0xFF08)                        # bit mask FFh
+    ega.out(GRAPHICS_ADDRESS, 2, register(BIT_MASK, 0xFF))                  # bit mask FFh
     fill((((horizon - tilted) * 20) & WORD) * 2)     # the sky above the tilted rows (20 words a row)
     colour(GROUND_COLOUR)
     if not turned_left:                              # the ground, over the sky in the latches
-        ega.out(0x3CE, 1, 8)
+        ega.out(GRAPHICS_ADDRESS, 1, BIT_MASK)
         if tilted:
             for each in plain:
                 ega.read(page + address - 1)         # the latches take the byte before
@@ -69,7 +70,7 @@ def sky_disc(ega, m, code, pitch, roll, page=0):
         ega.write(page + address, 0)                 # a byte of the ground, to load the latches with it
         ega.read(page + address)
         colour(SKY_COLOUR)
-        ega.out(0x3CE, 2, 0x0008)                    # bit mask 0
+        ega.out(GRAPHICS_ADDRESS, 2, register(BIT_MASK, 0))                # bit mask 0
         for each in mirrored:
             row(*each)
         for each in reversed(plain):

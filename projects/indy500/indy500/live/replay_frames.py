@@ -15,6 +15,7 @@ import time
 
 from indy500.core.gamefiles import WORK
 from indy500.live import link
+from indy500.hardware.ega import GRAPHICS_ADDRESS, GRAPHICS_DATA, READ_MAP
 
 DS, FOLDER = 0x1600, WORK / "replay_frames"
 STEP, AFTER_CAMERA = 0xA05C, 0x9FBA
@@ -43,15 +44,15 @@ def wait(offset, seconds=10):
 def read_planes(segment):
     """The four planes of 8000 bytes at `segment` through the read map select. The index of the graphics controller and the read map are put back as they were:
     the game may be about to write the register it had selected."""
-    index = link.call("read_io_port", {"port": 0x3CE})["Value"]
-    link.call("write_io_port", {"port": 0x3CE, "value": 4})
-    read_map = link.call("read_io_port", {"port": 0x3CF})["Value"]
+    index = link.call("read_io_port", {"port": GRAPHICS_ADDRESS})["Value"]
+    link.call("write_io_port", {"port": GRAPHICS_ADDRESS, "value": READ_MAP})
+    read_map = link.call("read_io_port", {"port": GRAPHICS_DATA})["Value"]
     planes = []
     for plane in range(4):
-        link.call("write_io_port", {"port": 0x3CF, "value": plane})
+        link.call("write_io_port", {"port": GRAPHICS_DATA, "value": plane})
         planes.append(read(segment, 0, 0x1F40))
-    link.call("write_io_port", {"port": 0x3CF, "value": read_map})
-    link.call("write_io_port", {"port": 0x3CE, "value": index})
+    link.call("write_io_port", {"port": GRAPHICS_DATA, "value": read_map})
+    link.call("write_io_port", {"port": GRAPHICS_ADDRESS, "value": index})
     return planes
 
 
