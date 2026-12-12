@@ -71,3 +71,5 @@ def message_box(menu, message):
 
 # the texts of the File menu (0BAE6, 0BB93): the file could not be opened, read or written; the settings were loaded or saved
 OPEN_ERROR, READ_ERROR, WRITE_ERROR, SETTINGS_LOADED, SETTINGS_SAVED = 0x37DF, 0x37FC, 0x3823, 0x38A3, 0x38B8
+# the same for the instant replay file (0BBEA, 0BD1F)
+REPLAY_OPEN_ERROR, REPLAY_READ_ERROR, REPLAY_WRITE_ERROR, REPLAY_LOADED, REPLAY_SAVED = 0x3848, 0x3863, 0x3883, 0x38CD, 0x38E5

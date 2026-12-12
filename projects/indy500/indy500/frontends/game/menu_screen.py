@@ -65,6 +65,12 @@ class MenuScreen:
         self.m.data[screens.MAIN["attributes"] + RESUME] = AVAILABLE
         self.m.data[screens.MAIN["attributes"] + REPLAY] = AVAILABLE
 
+    def enable_replay(self):
+        """0BCFF: a replay was loaded: Instant Replay can be chosen if the game has a session (bit 0 of `3226`: here, if driving can be resumed)."""
+        attributes = screens.MAIN["attributes"]
+        if self.m.data[attributes + RESUME] == AVAILABLE:
+            self.m.data[attributes + REPLAY] = AVAILABLE
+
     def open_main(self, selected=PRACTICE):
         """Draw the main menu on a black screen; the title music stops (the menus are silent)."""
         self.stop_music()
@@ -118,6 +124,8 @@ class MenuScreen:
                 after, self.after = self.after, None
                 if after == "resume":
                     return ("resume",)
+                if after == "replay":                              # a replay was loaded: back to the main menu on Instant Replay
+                    return self.open_main(REPLAY)
                 self.open_main(FILE)
             return None
         if self.stage == "quit":
@@ -181,7 +189,9 @@ class MenuScreen:
             return None
         if self.stage == "file" and item < 6:                       # 0BAE6 and 0BB93: the three settings files, to load and to save
             return ("load" if item < 3 else "save", item % 3 + 1)
-        return None                                              # the instant replay files: not rebuilt
+        if self.stage == "file":                                   # 0BBEA and 0BD1F: the instant replay
+            return ("load_replay",) if item == 6 else ("save_replay",)
+        return None
 
     def say(self, text, after=None):
         """A message box of the File menu (0C0ED); Enter closes it and goes back to the main menu, or to the car when `after` is 'resume'."""

@@ -6,7 +6,7 @@ Not done yet, planned to complete the work: the image of the victory ceremony.
 
 Menus (connected to the game program on 2026-12-11; details in `menu.md`)
 - The copy-protection question is **not rebuilt on purpose** (user's decision): the credits go straight to the main menu.
-- The items of the File menu that load and save the instant replay do nothing (the settings files work); the Teams, Setup and Race items act as described in `menu.md` but what the original does after each Enter (confirmations, where it returns) was not read: the rebuild's choices are marked there. The graphics detail of Setup has no effect.
+- The File items of the instant replay are rebuilt from the code but not compared with the running game (a file written by the original was not made); the Teams, Setup and Race items act as described in `menu.md` but what the original does after each Enter (confirmations, where it returns) was not read: the rebuild's choices are marked there. The graphics detail of Setup has no effect.
 - Which items are dim at the start (Resume Driving, Instant Replay) and when they become available is assumed, not read.
 - The credits, the main menu and its submenus are compared with the running game for the drawing only (`live_menu`, `live_opening`); the keys, the flips of the pages and the sequence in the program are not.
 

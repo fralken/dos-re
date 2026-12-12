@@ -33,7 +33,8 @@ from indy500.core import gamefiles
 from indy500.core.memory import Memory
 from indy500.engine.demo import Demo
 from indy500.replay import demo as replay_demo
-from indy500.engine.game import starting_state
+from indy500.replay import file as replay_file
+from indy500.engine.game import TAPE_SEGMENT, starting_state
 from indy500.frontends.game.cockpit import Cockpit
 from indy500.frontends.game.menu_screen import MenuScreen
 from indy500.menus import screens
@@ -119,6 +120,8 @@ class GameView(TopView):
             self.menus.enable_driving()
         if action[0] in ("load", "save"):
             return self.settings_file(action[0], action[1])
+        if action[0] in ("load_replay", "save_replay"):
+            return self.replay_file(action[0] == "load_replay")
         if action[0] == "start":
             self.car.session, self.car.laps = action[1], action[2]
             self.keys.clear()
@@ -146,6 +149,28 @@ class GameView(TopView):
                 self.menus.say(screens.SETTINGS_SAVED)
         except (OSError, gamefiles.GameFilesMissing):
             self.menus.say(screens.OPEN_ERROR if kind == "load" else screens.WRITE_ERROR)
+        self.draw()
+
+    def replay_file(self, load):
+        """The File menu: the instant replay of the car loaded from the file REPLAY or saved in it (0BBEA, 0BD1F), with the messages of the game."""
+        car = self.car
+        if car.replay is None:                                  # no step has made the recording yet
+            car.replay = recording.new_buffer()
+            car.m[0x2C20] = TAPE_SEGMENT
+            recording.start(car.m, car.replay)
+        try:
+            if load:
+                replay_file.load(car.m, car.replay, gamefiles.read("REPLAY"))
+                self.menus.enable_replay()
+                self.menus.say(screens.REPLAY_LOADED, after="replay")
+            else:
+                gamefiles.RUN.joinpath("REPLAY").write_bytes(replay_file.save(car.m, car.replay))
+                self.menus.say(screens.REPLAY_SAVED)
+        except ValueError:                                       # too short: the recording starts again
+            replay_file.forget(car.m, car.replay)
+            self.menus.say(screens.REPLAY_READ_ERROR)
+        except (OSError, gamefiles.GameFilesMissing):
+            self.menus.say(screens.REPLAY_OPEN_ERROR if load else screens.REPLAY_WRITE_ERROR)
         self.draw()
 
     def leave_menu(self):
@@ -220,6 +245,8 @@ class GameView(TopView):
         self.driving_sound = (self.car.driver, self.car.layer)
         if self.car.driver is not None:                          # the sound of the replay: the same sound layer on the memory of the tape
             self.car.driver, self.car.layer = audio.new_driver_and_layer(m, self.car.driver)
+        if m.data[replay_file.LOADED] == 1:                      # a replay of a file: its own kind of session (0B68B)
+            m.data[replay_file.SESSION] = m.data[replay_file.FILE_SESSION]
         replay_play.start(m)
         self.keys.clear()
         self.view_cockpit = True
@@ -229,6 +256,8 @@ class GameView(TopView):
 
     def leave_replay(self):
         self.tape = None
+        if self.car.m.data[replay_file.LOADED] == 1:             # 0BAC8: the replay of a file is over, the recording starts again
+            replay_file.forget(self.car.m, self.car.replay)
         if getattr(self, "driving_sound", None) is not None:
             self.car.driver, self.car.layer = self.driving_sound
             self.driving_sound = None

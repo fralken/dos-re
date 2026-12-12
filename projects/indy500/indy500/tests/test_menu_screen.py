@@ -47,6 +47,14 @@ def main():
     screen.say(0x38B8)                                                               # SETTINGS SAVED waits for Enter, then the main menu with File
     assert keys(screen, "escape", "space") is None and screen.stage == "message"
     assert keys(screen, "return") is None and screen.stage == "main" and screen.m[0x3202] == 6
+    screen.open_main(6)
+    keys(screen, "return")
+    assert keys(screen, "down", "down", "down", "down", "down", "down", "return") == ("load_replay",)
+    screen.open_main(6)
+    keys(screen, "return")
+    assert keys(screen, *["down"] * 7, "return") == ("save_replay",)
+    screen.say(0x38CD, after="replay")                                               # INSTANT REPLAY LOADED: back to the main menu on Instant Replay
+    assert keys(screen, "return") is None and screen.stage == "main" and screen.m[0x3202] == 1
     screen.say(0x38A3, after="resume")
     assert keys(screen, "return") == ("resume",)
     screen.open_main(7)                                                              # Setup: sound off, then the detail
