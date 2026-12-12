@@ -7,7 +7,7 @@ from indy500.core.fixed_math import SIGN, WORD, signed
 
 # variables of the data segment used here (the names that start with VAR_ are variables whose role is not studied)
 VAR_220C = 0x220C
-SECTION = 0x9558
+VAR_9558 = 0x9558
 DRAW_FLAGS = 0x957C
 VAR_997A = 0x997A
 VAR_997C = 0x997C
@@ -132,7 +132,7 @@ class Scene:
     def dashes(self, pointer):
         """6ABC: a window on a long array of lines (the dashes of the road): the part around the section."""
         m = self.m
-        first = (m[SECTION] - m[pointer]) & WORD
+        first = (m[VAR_9558] - m[pointer]) & WORD
         step = signed(m.data[pointer + 6], 8)
         start = (signed(first & 0xFF, 8) * step + pointer + 0xA) & WORD
         low = start
