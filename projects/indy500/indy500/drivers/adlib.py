@@ -28,6 +28,7 @@ OPERATOR_REGISTERS, LEVEL_REGISTERS = 0xE8, 0x14D           # tables of chip reg
 LAST_AX, LAST_BL, LAST_DL = 0x4D3, 0x4D7, 0x4D9   # arguments of the last update (bl, bh, dl, dh in a row)
 LAST_FREQUENCIES = (0x4DB, 0x4DD, 0x4DF, 0x4E1)   # di, si, bp, ax
 LAST_LEVELS = (0x4E3, 0x4E4, 0x4E5, 0x4E6)
+SKIP, REPEAT_NOTE, REPEAT_NOTE_KEYED, NOTE, END, AGAIN = 0x80, 0x81, 0x82, 0x83, 0x84, 0x85   # the codes of an effect script
 INSTRUMENTS = ((0, 0x28F), (1, 0x29B), (2, 0x29B), (4, 0x2A7), (5, 0x2BF), (3, 0x2B3))
 EFFECT_SCRIPTS = {"crash": (4, 0x388), "effect 7": (5, 0x393), "effect 8": (5, 0x39E),
                   "effect 9": (5, 937)}
@@ -146,15 +147,11 @@ class AdlibDriver:
         m = self.m
         self.set_word(LAST_AX, ax)
         m[LAST_BL:LAST_BL + 4] = bytes((bl, bh, dl, dh))
-        for index, (value, address) in enumerate(zip((di, si, bp), LAST_FREQUENCIES)):
+        for index, (value, address) in enumerate(zip((di, si, bp, ax), LAST_FREQUENCIES)):   # the four frequencies, sent when they change
             if value != self.word(address):
                 self.set_word(address, value)
                 m[KEY_ON] = 0x20
                 self.scaled_frequency(value, index)
-        if ax != self.word(LAST_FREQUENCIES[3]):
-            self.set_word(LAST_FREQUENCIES[3], ax)
-            m[KEY_ON] = 0x20
-            self.scaled_frequency(ax, 3)
         for index, address in enumerate(LAST_LEVELS):
             value = m[LAST_BL + index]
             if value != m[address]:
@@ -164,54 +161,58 @@ class AdlibDriver:
             self.effect_channel(channel)
 
     def effect_channel(self, channel):           # 5AC-6AA: one step of an effect script
-        m, di = self.m, 2 * channel
+        m, at = self.m, 2 * channel              # the bytes of the channel are at `channel`, its words at `at`
         if m[CHANNEL_ON + channel] != 1:
             return
-        if m[COUNTDOWN + channel]:
-            self.set_word(FREQUENCY + di, self.word(FREQUENCY + di) + self.word(FREQUENCY_STEP + di))
+        if m[COUNTDOWN + channel]:               # a note goes on: its frequency moves by its step
+            self.set_word(FREQUENCY + at, self.word(FREQUENCY + at) + self.word(FREQUENCY_STEP + at))
             m[COUNTDOWN + channel] -= 1
-        elif m[REPEAT + channel]:
+        elif m[REPEAT + channel]:                # the note again from its start (with a new key on, if asked)
             m[REPEAT + channel] -= 1
-            self.set_word(FREQUENCY + di, self.word(FREQUENCY_START + di))
+            self.set_word(FREQUENCY + at, self.word(FREQUENCY_START + at))
             m[COUNTDOWN + channel] = m[REPEAT_START + channel]
             if m[REPEAT_KEEP + channel]:
                 for key_on in (0, 0x20):
                     m[KEY_ON] = key_on
-                    self.frequency(channel, self.word(FREQUENCY_SHOWN + di))
-        else:
-            pointer = self.word(SCRIPT_POINTER + di)
-            m[REPEAT_KEEP + channel] = 0
-            while True:
-                code = m[pointer]
-                pointer = (pointer + 1) & WORD
-                if code == 0x80:
-                    pointer += 1
-                elif code == 0x84:               # end of the script
-                    m[CHANNEL_ON + channel] = 0
-                    m[KEY_ON] = 0
-                    self.frequency(channel, self.word(FREQUENCY_SHOWN + di))
-                    return
-                elif code == 0x83:               # a note: length, start and step of frequency
-                    m[COUNTDOWN + channel] = m[REPEAT_START + channel] = m[pointer]
-                    self.set_word(FREQUENCY_START + di, self.word(pointer + 1))
-                    self.set_word(FREQUENCY + di, self.word(pointer + 1))
-                    self.set_word(FREQUENCY_STEP + di, self.word(pointer + 3))
-                    self.set_word(SCRIPT_POINTER + di, pointer + 5)
-                    break
-                elif code in (0x81, 0x82):       # repeat the last note this many times
-                    m[REPEAT + channel] = m[pointer]
-                    m[REPEAT_KEEP + channel] = code - 0x81
-                    pointer += 1
-                elif code == 0x85:               # back to the start of the script
-                    pointer = self.word(SCRIPT_START + di)
-        value = self.word(FREQUENCY + di)
-        high = 0
-        while value > 1023:
-            high += 1024
+                    self.frequency(channel, self.word(FREQUENCY_SHOWN + at))
+        elif not self.next_note(channel):
+            return
+        value, block = self.word(FREQUENCY + at), 0
+        while value > 1023:                      # the frequency as the chip takes it: 10 bits and the block (octave) above them
+            block += 1024
             value >>= 1
-        self.set_word(FREQUENCY_SHOWN + di, value)
+        self.set_word(FREQUENCY_SHOWN + at, value)
         m[KEY_ON] = 0x20
-        self.frequency(channel, high | value)
+        self.frequency(channel, block | value)
+
+    def next_note(self, channel):
+        """The script of the channel read on to its next note; False at its end (the channel stops)."""
+        m, at = self.m, 2 * channel
+        pointer = self.word(SCRIPT_POINTER + at)
+        m[REPEAT_KEEP + channel] = 0
+        while True:
+            code = m[pointer]
+            pointer = (pointer + 1) & WORD
+            if code == SKIP:
+                pointer += 1
+            elif code == END:
+                m[CHANNEL_ON + channel] = 0
+                m[KEY_ON] = 0
+                self.frequency(channel, self.word(FREQUENCY_SHOWN + at))
+                return False
+            elif code == NOTE:                   # length, start and step of the frequency
+                m[COUNTDOWN + channel] = m[REPEAT_START + channel] = m[pointer]
+                self.set_word(FREQUENCY_START + at, self.word(pointer + 1))
+                self.set_word(FREQUENCY + at, self.word(pointer + 1))
+                self.set_word(FREQUENCY_STEP + at, self.word(pointer + 3))
+                self.set_word(SCRIPT_POINTER + at, pointer + 5)
+                return True
+            elif code in (REPEAT_NOTE, REPEAT_NOTE_KEYED):   # repeat the last note this many times (keyed: with a new key on each time)
+                m[REPEAT + channel] = m[pointer]
+                m[REPEAT_KEEP + channel] = code - REPEAT_NOTE
+                pointer += 1
+            elif code == AGAIN:
+                pointer = self.word(SCRIPT_START + at)
 
     # --- the sequencer of the music ---------------------------------------------------------
     def music_byte(self, position):
