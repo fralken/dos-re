@@ -3,38 +3,40 @@ from .common import FIRST_ROW, LAST_ROW, LEFT_MASKS, LEFT_TABLE, ORIGIN, RIGHT_M
 from indy500.core.fixed_math import SIGN, WORD
 
 
-def fill_polygon(ega, m):
-    """Entry 28h (A3A): fill the rows FIRST_ROW..LAST_ROW between the two edge tables."""
-    rows = (m[LAST_ROW] - m[FIRST_ROW]) & WORD
-    if rows & SIGN:
+def _rows(m):
+    """The rows FIRST_ROW..LAST_ROW between the two edge tables: for each, (its number, the address of its first byte, the left column,
+    the right column); none if LAST_ROW is above FIRST_ROW."""
+    if (m[LAST_ROW] - m[FIRST_ROW]) & SIGN:
         return
-    rows += 1
     first = m[FIRST_ROW]
     left, right = m[LEFT_TABLE] + 2 * first, m[RIGHT_TABLE] + 2 * first
     address = (first * ROW_BYTES + ORIGIN) & WORD
-    for _ in range(rows):
-        a, b = m[left], m[right]
-        left, right = left + 2, right + 2
-        if a > b:
-            a, b = b, a
-        left_mask, right_mask = LEFT_MASKS[a & 7], RIGHT_MASKS[b & 7]
-        di = ((address + ((a >> 3) & 0xFF)) & WORD)
-        count = ((b >> 3) - (a >> 3)) & 0xFF
+    for index in range(((m[LAST_ROW] - first) & WORD) + 1):
+        a, b = m[left + 2 * index], m[right + 2 * index]
+        yield first + index, address, min(a, b), max(a, b)
+        address = (address + ROW_BYTES) & WORD
+
+
+def _span(address, left, right):
+    """The span of a row from column `left` to `right`: the address of its first byte, how many bytes after it, the masks of the two ends."""
+    return (address + ((left >> 3) & 0xFF)) & WORD, ((right >> 3) - (left >> 3)) & 0xFF, LEFT_MASKS[left & 7], RIGHT_MASKS[right & 7]
+
+
+def fill_polygon(ega, m):
+    """Entry 28h (A3A): fill the rows FIRST_ROW..LAST_ROW between the two edge tables."""
+    for _, address, left, right in _rows(m):
+        at, count, left_mask, right_mask = _span(address, left, right)
         if count == 0:
             _mask_register(ega, right_mask & left_mask)
-            _paint(ega, di)
-        else:
-            _mask_register(ega, left_mask)
-            _paint(ega, di)
-            di += 1
-            count -= 1
-            if count:
-                _mask_register(ega, 0xFF)
-                ega.fill(di & WORD, count)                       # rep stosb stores al
-                di += count
-            _mask_register(ega, right_mask)
-            _paint(ega, di & WORD)
-        address = (address + ROW_BYTES) & WORD
+            _paint(ega, at)
+            continue
+        _mask_register(ega, left_mask)
+        _paint(ega, at)
+        if count > 1:
+            _mask_register(ega, 0xFF)
+            ega.fill((at + 1) & WORD, count - 1)                 # rep stosb stores al
+        _mask_register(ega, right_mask)
+        _paint(ega, (at + count) & WORD)
 
 
 STYLE_SKY, STYLE_GREY, STYLE_OTHER = 0x236, 0x234, 0x232    # off-screen part of the planes (A600)
@@ -84,78 +86,51 @@ def _dithered_edge(ega, style, address, mask, pattern):
 
 
 def fill_textured(ega, m, style):
-    """Entry 46h (F2E): fill the rows between the edge tables with the texture and dithered edges."""
-    rows = (m[LAST_ROW] - m[FIRST_ROW]) & WORD
-    if rows & SIGN:
-        return
-    rows += 1
-    first = m[FIRST_ROW]
-    left, right = m[LEFT_TABLE] + 2 * first, m[RIGHT_TABLE] + 2 * first
-    base = (first * ROW_BYTES + ORIGIN) & WORD
-    pattern = 0x55 ^ (0xFF if first & 1 else 0)
-    for _ in range(rows):
-        pattern ^= 0xFF
-        a, b = m[left], m[right]
-        left, right = left + 2, right + 2
-        if a > b:
-            a, b = b, a
-        left_mask, right_mask = LEFT_MASKS[a & 7], RIGHT_MASKS[b & 7]
-        di = (base + ((a >> 3) & 0xFF)) & WORD
-        count = ((b >> 3) - (a >> 3)) & 0xFF
-        source = lambda address: (TEXTURE_BASE + (base & 0xFF) + m[TEXTURE_OFFSET] + address - base) & WORD
+    """Entry 46h (F2E): fill the rows between the edge tables with the texture (copied through the latches from the texture page) and
+    dithered edges (AAh on the even rows, 55h on the odd)."""
+    for row, address, left, right in _rows(m):
+        pattern = 0x55 if row & 1 else 0xAA
+
+        def source(at):                                          # the byte of the texture for the screen byte `at`
+            return (TEXTURE_BASE + (address & 0xFF) + m[TEXTURE_OFFSET] + at - address) & WORD
+
+        at, count, left_mask, right_mask = _span(address, left, right)
         if count == 0:
             mask = left_mask & right_mask
         else:
             if left_mask != 0xFF:
-                _dithered_edge(ega, style, di, left_mask, pattern)
-                di += 1
+                _dithered_edge(ega, style, at, left_mask, pattern)
+                at += 1
                 count -= 1
             if count:
                 _mask_register(ega, 0)
-                _copy_bytes(ega, source(di), di, count)
-                di += count
+                _copy_bytes(ega, source(at), at, count)
+                at += count
             mask = right_mask
         if mask == 0xFF:
             _mask_register(ega, 0)
-            _copy_bytes(ega, source(di), di, 1)
+            _copy_bytes(ega, source(at), at, 1)
         else:
-            _dithered_edge(ega, style, di & WORD, mask, pattern)
-        base = (base + ROW_BYTES) & WORD
+            _dithered_edge(ega, style, at & WORD, mask, pattern)
 
 
 def fill_pattern(ega, m, pattern_word=0x55AA):
     """Entries 40h and 43h (E6E): fill the rows between the edge tables with the current colour on a pattern of bytes:
     the low byte of AX on the even rows, the high byte on the odd (entry 40h gives 55AAh, a checkerboard): the pixels of the pattern only."""
-    rows = (m[LAST_ROW] - m[FIRST_ROW]) & WORD
-    if rows & SIGN:
-        return
-    rows += 1
-    first = m[FIRST_ROW]
-    left, right = m[LEFT_TABLE] + 2 * first, m[RIGHT_TABLE] + 2 * first
-    base = (first * ROW_BYTES + ORIGIN) & WORD
     even, odd = pattern_word & 0xFF, pattern_word >> 8
-    for index in range(rows):
-        pattern = even if not (first + index) & 1 else odd
-        a, b = m[left], m[right]
-        left, right = left + 2, right + 2
-        if a > b:
-            a, b = b, a
-        left_mask, right_mask = LEFT_MASKS[a & 7] & pattern, RIGHT_MASKS[b & 7] & pattern
-        di = (base + ((a >> 3) & 0xFF)) & WORD
-        count = ((b >> 3) - (a >> 3)) & 0xFF
+    for row, address, left, right in _rows(m):
+        pattern = odd if row & 1 else even
+        at, count, left_mask, right_mask = _span(address, left, right)
+        left_mask, right_mask = left_mask & pattern, right_mask & pattern
         if count == 0:
             _mask_register(ega, left_mask & right_mask)
-            _paint(ega, di)
-        else:
-            _mask_register(ega, left_mask)
-            _paint(ega, di)
-            di += 1
-            count -= 1
-            if count:
-                _mask_register(ega, pattern)
-                for _ in range(count):
-                    _paint(ega, di & WORD)
-                    di += 1
-            _mask_register(ega, right_mask)
-            _paint(ega, di & WORD)
-        base = (base + ROW_BYTES) & WORD
+            _paint(ega, at)
+            continue
+        _mask_register(ega, left_mask)
+        _paint(ega, at)
+        if count > 1:
+            _mask_register(ega, pattern)
+            for k in range(1, count):
+                _paint(ega, (at + k) & WORD)
+        _mask_register(ega, right_mask)
+        _paint(ega, (at + count) & WORD)
