@@ -4,6 +4,17 @@ from indy500.track import plane
 from indy500.render3d.common import signed
 from indy500.core.fixed_math import DWORD, SIGN, WORD
 
+# variables of the data segment used here (the names that start with VAR_ are variables whose role is not studied)
+CAMERA_PITCH = 0x954A
+CAMERA_LATERAL = 0x9550
+SCENE_FLAGS = 0x957B
+EYE_PITCH = 0x9922
+EYE_X = 0x9924
+EYE_Y = 0x9926
+EYE_Z = 0x9928
+VAR_A31E = 0xA31E
+VAR_A51E = 0xA51E
+
 
 # --- the other cars (7F8B builds the list, 83B3 and 8440 draw one car) -----------------------------------------
 CARS_PREVIOUS, CARS_NEXT, PLAYER = 0x02, 0x00, 0x9A5A
@@ -54,7 +65,7 @@ def visible_cars(m):
 
 def listed_cars(m):
     """The cars as a list at A31E that something else made (the replay's AFBF): (distance, car, along, lateral, angle), the farthest first."""
-    count, address, entries = m[0xA31E], 0xA320, []
+    count, address, entries = m[VAR_A31E], 0xA320, []
     for _ in range(count):
         entries.append(tuple(m[address + 2 * k] for k in range(5)))
         address += 10
@@ -74,7 +85,7 @@ def divide_toward_zero(number, divisor):
 
 def _camera_numbers(m, x, y, z):
     """The side, the height and the depth of a point of the plane in the camera (64F3-658E)."""
-    cx, di, si = signed(x - m[0x9924]), signed(y - m[0x9926]), signed(z - m[0x9928])
+    cx, di, si = signed(x - m[EYE_X]), signed(y - m[EYE_Y]), signed(z - m[EYE_Z])
 
     def combine(addresses, shift):
         total = sum(signed(m[a]) * v for a, v in zip(addresses, (cx, di, si)))
@@ -92,7 +103,7 @@ def car_point(m, x, y, z):
         return None
     column = divide_toward_zero(side * 0xA0, depth)
     row = -divide_toward_zero(up * 0x3E, depth)
-    if m[0x9922] & 1:
+    if m[EYE_PITCH] & 1:
         depth = signed(depth << 1)
     return CarPoint(depth, column, row)
 
@@ -108,7 +119,7 @@ def mirror_point(m, x, y, z):
     if depth == 0 or signed(depth << 1) <= abs(side) or signed(depth + 0x3E) <= abs(side):
         return None
     column = divide_toward_zero(side * 0x24, depth)
-    if m[0x9922] & 1:
+    if m[EYE_PITCH] & 1:
         depth = signed(depth << 1)
     return CarPoint(depth, column, 0)
 
@@ -122,7 +133,7 @@ MIRROR_DEPTHS, MIRROR_COLUMN_ANGLES, MIRROR_LIMIT = 0x25CF, 0x2B75, 0x320
 
 def mirror_sprite(m, directory, car, angle, point):
     """8498-8552: the sprite of a car behind the camera for the mirrors, or None."""
-    if not m.data[0x957B] & 1 or m.data[0xA51E] & 1:
+    if not m.data[SCENE_FLAGS] & 1 or m.data[VAR_A51E] & 1:
         return None
     depth = point.depth
     if depth >= MIRROR_LIMIT:
@@ -235,7 +246,7 @@ def far_sprite(m, directory, entry):
     fraction = ((0x10 * ((depth - threshold) & WORD)) // upper if upper else 0) & 0xFE
     scales = m[SCALE_POINTERS + fraction]
     correction = signed(m[(COLUMN_ANGLES + 2 * point.column) & WORD])
-    looking_down = 0 if signed(m[0x954A]) > 0 else min((-m[0x954A]) & WORD, 0x3FFF)
+    looking_down = 0 if signed(m[CAMERA_PITCH]) > 0 else min((-m[CAMERA_PITCH]) & WORD, 0x3FFF)
     scaled = (((0x3FFF - looking_down) * correction) << 2 & DWORD) >> 16
     heading = (((angle - m[CAMERA_HEADING]) & WORD) >> 6) - scaled & 0x3FF
     mirror = 0
@@ -296,7 +307,7 @@ def sort_cars(m, entries):
         d = signed(entry[0])
         (far if d > NEAR_DISTANCE or d < -NEAR_DISTANCE else near).append(entry)
     def key(entry):
-        lateral = (signed(entry[3]) >> 4) - signed(m[0x9550])
+        lateral = (signed(entry[3]) >> 4) - signed(m[CAMERA_LATERAL])
         return abs(signed(entry[0])) + (abs(lateral) >> 1)
     near.sort(key=key, reverse=True)
     return far, near

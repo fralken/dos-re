@@ -16,6 +16,19 @@ from indy500.drivers import gfx as g
 from indy500.core import archive, bitmap
 from indy500.core.fixed_math import SIGN, WORD
 
+# variables of the data segment used here (the names that start with VAR_ are variables whose role is not studied)
+CAR = 0x348A
+REAR_AVERAGE = 0x9708
+RPM = 0x977A
+MIXTURE = 0x977C
+GEAR = 0x978A
+TEMPERATURE = 0x978C
+VAR_9794 = 0x9794
+WARNING = 0x97B4
+FRONT_BAR = 0x9805
+REAR_BAR = 0x9811
+BOOST = 0x984B
+
 RECORD, SECTION_BYTES, GAUGES = 0x3980, 12, 11
 BLINKS = 0x3A8C
 DASHBOARD_COPY = 0x43A                  # [4C68]: where the driver keeps the dashboard, in the off-screen planes
@@ -48,7 +61,7 @@ def signed(value):
 
 def initialise(m):
     """C619: the types of the 11 gauges for the car, the old values 'nothing drawn yet'."""
-    base = TYPE_BASE[m.data[0x348A]] if m.data[0x348A] < 3 else 0
+    base = TYPE_BASE[m.data[CAR]] if m.data[CAR] < 3 else 0
     for index in range(GAUGES):
         entry = RECORD + SECTION_BYTES * index
         m[entry] = base + 2 * index
@@ -58,28 +71,28 @@ def initialise(m):
 def update(m):
     """C693: the values of the gauges from the car."""
     entry = lambda index: RECORD + SECTION_BYTES * index + 2
-    m[entry(4)] = (m[0x978A] + 1) & WORD
-    m[entry(5)] = ((m[0x9794] + 0x10) & WORD) >> 5
-    m[entry(0)] = (m[0x977A] << 1) & WORD
-    m[entry(2)] = ((m[0x978C] >> 5) - 0x1CB) & WORD
-    m[entry(3)] = (m[0x977C] * 0x35) >> 16
-    speed = m[0x9708]
+    m[entry(4)] = (m[GEAR] + 1) & WORD
+    m[entry(5)] = ((m[VAR_9794] + 0x10) & WORD) >> 5
+    m[entry(0)] = (m[RPM] << 1) & WORD
+    m[entry(2)] = ((m[TEMPERATURE] >> 5) - 0x1CB) & WORD
+    m[entry(3)] = (m[MIXTURE] * 0x35) >> 16
+    speed = m[REAR_AVERAGE]
     m[entry(1)] = 0 if speed & SIGN else (speed * 0x369) >> 16
     blink = 0
-    if m[0x9794] <= 0xA0:
+    if m[VAR_9794] <= 0xA0:
         counter = (m.data[BLINKS] - 1) & 0xFF or 8
         m.data[BLINKS] = counter
         blink = 0 if counter > 4 else 1
     m[entry(6)] = blink
     blink = 0
-    if m.data[0x97B4] & 1:
+    if m.data[WARNING] & 1:
         counter = (m.data[BLINKS + 1] - 1) & 0xFF or 8
         m.data[BLINKS + 1] = counter
         blink = 0 if counter > 4 else 1
     m[entry(10)] = blink
-    m[entry(7)] = m[0x9805]                              # C661: the settings of the car
-    m[entry(8)] = m[0x9811]
-    m[entry(9)] = ((((m[0x984B] - 0xBFFF) & WORD) >> 8) >> 3) + 1
+    m[entry(7)] = m[FRONT_BAR]                              # C661: the settings of the car
+    m[entry(8)] = m[REAR_BAR]
+    m[entry(9)] = ((((m[BOOST] - 0xBFFF) & WORD) >> 8) >> 3) + 1
 
 
 def erase(ega, m, code, page=0):

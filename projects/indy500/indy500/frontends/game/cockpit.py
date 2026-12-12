@@ -19,6 +19,9 @@ from indy500.replay import screen as replay_screen
 from indy500.core.memory import Memory
 from indy500.hardware.ega import Ega
 
+# variables of the data segment used here (the names that start with VAR_ are variables whose role is not studied)
+CAR = 0x348A
+
 WIDTH, HEIGHT = 320, 200
 BODY_COLOURS = (12, 9, 14)                      # the colour of the body of the red, blue and yellow car (the livery of `car_choice`)
 
@@ -61,7 +64,7 @@ class Cockpit:
         """The needles of the dashboard (C693 and entry 58h): what changed since the last frame is erased and drawn again, so the
         record is made again when the dashboard or the memory of the car is a new one."""
         if (self.needles_for is not m) or m[gauges.RECORD] != gauges.TYPE_BASE[self.colour]:
-            m.data[0x348A] = self.colour
+            m.data[CAR] = self.colour
             gauges.initialise(m)
             self.needles_for = m
         gauges.update(m)
@@ -96,7 +99,7 @@ class Cockpit:
     def render(self, m, item=0):
         """Draw the frame of the view of the car in the memory `m` into the planes; `item` is what the status bar shows (0 the lap information, else the
         item selected by a function key, `9851`)."""
-        self.set_colour(min(m[0x348A], 2))               # the car (its gearing, 348Ah, chooses the dashboard)
+        self.set_colour(min(m[CAR], 2))               # the car (its gearing, 348Ah, chooses the dashboard)
         gfx.initialise_memory(m)
         stack = getattr(m, "stack", None) or self.stack      # the stack segment of the car: its effects have their points in it
         view = scene.Scene(self.ega, m, stack)
@@ -135,7 +138,7 @@ class Cockpit:
             index = gfx.CEREMONY_ITEM + number - 4
             if index not in self.items:
                 self.items[index] = archive.item(self.data, index)
-            gfx.draw_picture(self.ega, self.items[index][:gfx.CEREMONY_SIZE], number, 0, m[0x348A])
+            gfx.draw_picture(self.ega, self.items[index][:gfx.CEREMONY_SIZE], number, 0, m[CAR])
         gfx.blit_picture(self.ega, gfx.TV_BAND_OFFSET)
         self.colour, self.needles_for = None, None           # the dashboard is gone from the page, as after the replay
         status_bar.clear(self.ega)

@@ -15,10 +15,10 @@ CAR_Y = 0x95FC
 HEADING = 0x9606
 SHAKE_A = 0x960C
 SHAKE_B = 0x960E
-CAMERA_PITCH = 0x9922
-CAMERA_X = 0x9924
-CAMERA_Y = 0x9926
-CAMERA_Z = 0x9928
+EYE_PITCH = 0x9922
+EYE_X = 0x9924
+EYE_Y = 0x9926
+EYE_Z = 0x9928
 SIN_HEADING = 0x992A
 SIN_PITCH = 0x992C
 SIN_ROLL = 0x992E
@@ -67,8 +67,8 @@ def product(a, b):
 
 def set_camera(m, x, y, z, heading, pitch, roll):
     """607C: the position and the matrix from three angles (the arguments pushed at 0D5E-0D84)."""
-    m[CAMERA_X], m[CAMERA_Y], m[CAMERA_Z] = x, y, z
-    m[CAMERA_PITCH] = m[SIN_PITCH] = pitch & WORD
+    m[EYE_X], m[EYE_Y], m[EYE_Z] = x, y, z
+    m[EYE_PITCH] = m[SIN_PITCH] = pitch & WORD
     m[SIN_ROLL] = roll & WORD
     m[SIN_HEADING], m[COS_HEADING] = sine_cosine(m, -heading & WORD)
     m[SIN_ROLL], m[COS_ROLL] = sine_cosine(m, m[SIN_ROLL])
@@ -99,9 +99,9 @@ def set_camera(m, x, y, z, heading, pitch, roll):
     value = product(s(SIN_PITCH), s(SIN_ROLL))
     m[SCALED_9952], m[SCALED_994C] = scaled(value)
     old_pitch = signed(pitch)
-    m[CAMERA_PITCH] = 0
+    m[EYE_PITCH] = 0
     if abs(old_pitch) >= WIDE_ANGLE:
-        m[CAMERA_PITCH] = WORD
+        m[EYE_PITCH] = WORD
         for address in (0x993C, 0x993E, 0x9940, 0x994E, 0x9942, 0x9944, 0x9946, 0x9950, 0x9948,
                         0x994A, 0x994C, 0x9952):
             m[address] = signed(m[address]) >> 1

@@ -5,6 +5,15 @@ from indy500.render3d.car_sprites import divide_toward_zero
 from indy500.render3d.common import BACKDROP, BACKDROP_LINES, CAMERA, CAMERA_FLAGS, CENTRE_COLUMN, CENTRE_ROW, COLUMNS, DASHES, DEFER_LIST, DEFER_OBJECT, LEVEL, LINES, MATRIX, PATTERN, POINT, ROWS, SECTION, SOLID, SOLID_IF_NOT_TV, STRIPS, TEXTURED, TEXTURED_IN_CAR, X, Y, Z, signed
 from indy500.core.fixed_math import SIGN, WORD
 
+# variables of the data segment used here (the names that start with VAR_ are variables whose role is not studied)
+VAR_220C = 0x220C
+SECTION = 0x9558
+DRAW_FLAGS = 0x957C
+VAR_997A = 0x997A
+VAR_997C = 0x997C
+VAR_997E = 0x997E
+VAR_A8A4 = 0xA8A4
+
 
 class Point:
     """A point seen from the camera: depth (the way it looks), side, up (twice the size of the others)."""
@@ -123,11 +132,11 @@ class Scene:
     def dashes(self, pointer):
         """6ABC: a window on a long array of lines (the dashes of the road): the part around the section."""
         m = self.m
-        first = (m[0x9558] - m[pointer]) & WORD
+        first = (m[SECTION] - m[pointer]) & WORD
         step = signed(m.data[pointer + 6], 8)
         start = (signed(first & 0xFF, 8) * step + pointer + 0xA) & WORD
         low = start
-        if m.data[0x957C] & 1:
+        if m.data[DRAW_FLAGS] & 1:
             low = (start - m[pointer + 4]) & WORD
         end = (start + m[pointer + 4]) & WORD
         if end > m[pointer + 2]:
@@ -242,7 +251,7 @@ class Scene:
         if found is None:
             return
         column, row, radius = found
-        self.disc(m[(0x220C + 2 * (word & 0xFF)) & WORD], column, row, radius)
+        self.disc(m[(VAR_220C + 2 * (word & 0xFF)) & WORD], column, row, radius)
 
     def disc_edge(self, column, row, x, y):
         """6F49: the left edge of the rows around the centre for the offsets (x, y) of the circle."""
@@ -258,7 +267,7 @@ class Scene:
         """6FB5: the circle by the midpoint steps into the edge tables, the right edge the mirror of the left about the column, and the fill with
         the pattern (entry 43h)."""
         m = self.m
-        m[0x997A] = pattern
+        m[VAR_997A] = pattern
         radius, row, column = signed(radius), signed(row), signed(column)
         if radius <= 0:
             return
@@ -268,7 +277,7 @@ class Scene:
         m[0x24], m[0x26] = top, bottom & WORD
         if bottom < top or column + radius < 0 or column - radius > signed(m[0x22]):
             return
-        m[0x997C], m[0x997E] = column & WORD, row & WORD
+        m[VAR_997C], m[VAR_997E] = column & WORD, row & WORD
         x, y, decision = 0, radius, 3 - 2 * radius
         while x < y:
             self.disc_edge(column, row, x, y)
@@ -281,7 +290,7 @@ class Scene:
         if x == y:
             self.disc_edge(column, row, x, y)
         middle = (column << 1) & WORD
-        m[0x997C] = middle
+        m[VAR_997C] = middle
         limit = m[0x22]
         left_table, right_table = m[0x28], m[0x2A]
         for index in range(top, bottom + 1):
@@ -296,7 +305,7 @@ class Scene:
     def draw_effects(self):
         """C88D (via C8BE): the 8 particles of every used effect are objects at +0Ah, 18 bytes apart."""
         m = self.m
-        if not m[0xA8A4]:
+        if not m[VAR_A8A4]:
             return
         for index in range(0x12):
             slot = 0xA8A6 + 0x94 * index

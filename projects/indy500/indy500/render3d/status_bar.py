@@ -9,6 +9,19 @@ from indy500.drivers.text import Text
 from indy500.render3d import gauges
 from indy500.core.fixed_math import WORD
 
+# variables of the data segment used here (the names that start with VAR_ are variables whose role is not studied)
+VAR_15DE = 0x15DE
+VAR_18A5 = 0x18A5
+VAR_18AD = 0x18AD
+VAR_18EA = 0x18EA
+VAR_18EC = 0x18EC
+FLAG_STATE = 0x985A
+GAP_AHEAD = 0x9A48
+GAP_BEHIND = 0x9A4A
+GAP_AHEAD_LAPS = 0x9A4C
+GAP_BEHIND_LAPS = 0x9A4D
+RACE_PLACE = 0x9A52
+
 SESSION, VIEW = 0x9560, 0x9578
 PLAYER = 0x9A5A
 TITLES = 0x1682                       # the three lists of the title, a word each
@@ -53,7 +66,7 @@ def update(text, m, session):
     if session != 2:
         text.time(0x14, 2, CURRENT)
     elif not m.data[PLAYER + 0x18] & 1:
-        text.number(0x26, 2, 0x1748, m[0x9A52])
+        text.number(0x26, 2, 0x1748, m[RACE_PLACE])
 
 
 def practice(text, m):
@@ -105,30 +118,30 @@ def average(text, m, column, row, car=PLAYER):
 
 def gap(text, m):
     """5326-53D6: the gap to the car ahead or behind (`9A48`-`9A4D`)."""
-    behind = m.data[0x9A4D]
-    if behind or m[0x9A4A]:
+    behind = m.data[GAP_BEHIND_LAPS]
+    if behind or m[GAP_BEHIND]:
         count = behind
         if count:
             mask = 0x17AE if count > 0x63 else 0x17AA if count > 9 else 0x17A6
             text.number(0x13, 2, mask, count)
-            minutes_text(m, m[0x9A4A], 0x18A6)
-            m.data[0x18A5] = 0x2B
+            minutes_text(m, m[GAP_BEHIND], 0x18A6)
+            m.data[VAR_18A5] = 0x2B
             text.run(0x18A4)
-            m.data[0x18A5] = 0x2D
+            m.data[VAR_18A5] = 0x2D
         else:
-            minutes_text(m, m[0x9A4A], 0x18AE)
-            m.data[0x18AD] = 0x2B
+            minutes_text(m, m[GAP_BEHIND], 0x18AE)
+            m.data[VAR_18AD] = 0x2B
             text.run(0x18AD)
-            m.data[0x18AD] = 0x2D
+            m.data[VAR_18AD] = 0x2D
         return
-    ahead = m.data[0x9A4C]
+    ahead = m.data[GAP_AHEAD_LAPS]
     if ahead:
         mask = 0x17AE if ahead > 0x63 else 0x17A2 if ahead > 9 else 0x179E
         text.number(0x13, 2, mask, ahead)
-        minutes_text(m, m[0x9A48], 0x18A6)
+        minutes_text(m, m[GAP_AHEAD], 0x18A6)
         text.run(0x18A4)
     else:
-        minutes_text(m, m[0x9A48], 0x18AE)
+        minutes_text(m, m[GAP_AHEAD], 0x18AE)
         text.run(0x18AD)
 
 
@@ -142,7 +155,7 @@ def race(text, m):
     """51D7-5301."""
     if m.data[PLAYER + 0x18] & 1:
         text.run(RACE_FLAGGED)
-        text.number(0x26, 2, 0x1748, m[0x9A52])
+        text.number(0x26, 2, 0x1748, m[RACE_PLACE])
         text.move(0x14, 1)
         text.colour(0xF)
         if m.data[PLAYER + 4] == 0 and m[PLAYER + 0x1E] < 10:
@@ -184,24 +197,24 @@ FLAG_COUNTERS = (0x15DE, 0x18EA, 0x18EC)
 def flag_state(m, shown):
     """4E8B-4F1A: what the flag of the bar shows now, from the flags of the lap (`985Ah`): the state 0-5 of its picture, or
     'blank' for the dark phase of the flashing that bit 4 starts (nine phases of five frames); `shown` if nothing changes."""
-    state = m.data[0x985A]
-    m.data[0x985A] &= 0xEF
-    if m[0x18EA] == 0 and state == m.data[0x15DE]:
+    state = m.data[FLAG_STATE]
+    m.data[FLAG_STATE] &= 0xEF
+    if m[VAR_18EA] == 0 and state == m.data[VAR_15DE]:
         return shown
-    m.data[0x15DE] = state
+    m.data[VAR_15DE] = state
     if state & 0x10:
-        m[0x18EC], m[0x18EA] = 5, 9
+        m[VAR_18EC], m[VAR_18EA] = 5, 9
     if state & 2:
         picture = 5 if state & 8 else 4 if state & 4 else 1
     else:
         picture = 3 if state & 8 else 2 if state & 4 else 0
-    if m[0x18EA] != 0:
-        m[0x18EC] = (m[0x18EC] - 1) & WORD
-        if m[0x18EC] != 0:
+    if m[VAR_18EA] != 0:
+        m[VAR_18EC] = (m[VAR_18EC] - 1) & WORD
+        if m[VAR_18EC] != 0:
             return shown
-        m[0x18EA] = (m[0x18EA] - 1) & WORD
-        m[0x18EC] = 5
-        if m[0x18EA] & 1:
+        m[VAR_18EA] = (m[VAR_18EA] - 1) & WORD
+        m[VAR_18EC] = 5
+        if m[VAR_18EA] & 1:
             return "blank"
     return picture
 

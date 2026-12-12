@@ -11,6 +11,14 @@ from indy500.drivers.gfx import panel
 from indy500.drivers.text import CURSOR, FIRST_CHARACTER, FONT, GLYPH_ROWS, ROW_BYTES, Text
 from indy500.render3d.status_bar import average, minutes_text
 
+# variables of the data segment used here (the names that start with VAR_ are variables whose role is not studied)
+VAR_17DC = 0x17DC
+VAR_1892 = 0x1892
+COMPOUND = 0x9648
+VAR_966C = 0x966C
+VAR_9690 = 0x9690
+VAR_96B4 = 0x96B4
+
 SESSION, IN_BOX = 0x9560, 0x9855
 FUEL_MASK, MPG_MASK, COUNT_MASK = 0x1757, 0x175A, 0x1776
 RANK_MASK, NUMBER_MASK, QUALIFYING_MASK, TYRE_MASK = 0x1748, 0x174B, 0x1760, 0x1773
@@ -62,11 +70,11 @@ class Bar:
 
     def tyres_from_front(self, side):
         m = self.m
-        panel.front_tyres(self.ega, side, m[0x9690], m[0x96B4], 0xB, 0xB, self.page)
+        panel.front_tyres(self.ega, side, m[VAR_9690], m[VAR_96B4], 0xB, 0xB, self.page)
 
     def tyres_from_behind(self, side):
         m = self.m
-        panel.rear_tyres(self.ega, side, m[0x9648], m[0x966C], 0xC, 0xC, self.page)
+        panel.rear_tyres(self.ega, side, m[COMPOUND], m[VAR_966C], 0xC, 0xC, self.page)
 
     def lit(self, value, side, bit):
         """584F: the pressure of a tyre (blank, as zero, while its light is on)."""
@@ -106,10 +114,10 @@ class Bar:
         if m[SESSION] != 2:
             text.number(0x1E, row, QUALIFYING_MASK, m[car + 0x3E])
             return
-        text.run(m[0x1892 + 2 * row])
+        text.run(m[VAR_1892 + 2 * row])
         status = data[car + 0x34]
         if status:
-            text.run(m[0x17DC + status])
+            text.run(m[VAR_17DC + status])
         elif place == 1:
             average(text, m, 0x1D, row, car)
         else:
@@ -166,7 +174,7 @@ class Bar:
             shift >>= 1
             left = 0xC + shift + carry if value < 0 else 0xC - shift - carry
             right = 0xC - shift if value < 0 else 0xC + shift
-            panel.rear_tyres(ega, 0, m[0x9648], m[0x966C], left, right, page)
+            panel.rear_tyres(ega, 0, m[COMPOUND], m[VAR_966C], left, right, page)
         elif view in (10, 11, 12, 13):                        # 578E: pressures
             self.dim()
             text.run(0x1D6A)

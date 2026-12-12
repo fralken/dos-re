@@ -47,6 +47,10 @@ from indy500.frontends.topview.help import FOOTER
 from indy500.frontends.topview.view import TopView
 from indy500.replay import play as replay_play
 
+# variables of the data segment used here (the names that start with VAR_ are variables whose role is not studied)
+TAPE_POINTER = 0x2C20
+VIEW = 0x2F4F
+
 CEREMONY_FLAG = 0x986F               # bit 2: the player won (3667); the ceremony sets it to 3 (BF41)
 
 
@@ -208,7 +212,7 @@ class GameView(TopView):
         car = self.car
         if car.replay is None:                                  # no step has made the recording yet
             car.replay = recording.new_buffer()
-            car.m[0x2C20] = TAPE_SEGMENT
+            car.m[TAPE_POINTER] = TAPE_SEGMENT
             recording.start(car.m, car.replay)
         try:
             if load:
@@ -382,7 +386,7 @@ class GameView(TopView):
         self.show_cockpit()
         self.draw_help(replay=True, centred=True)
         self.canvas.create_text(12, 12, anchor="nw", fill="yellow", font=("sans", 14, "bold"), tags="panel",
-                                text=f"REPLAY · VIEW: {self.VIEW_NAMES[m.data[0x2F4F]]}")
+                                text=f"REPLAY · VIEW: {self.VIEW_NAMES[m.data[VIEW]]}")
         self.canvas.create_text(self.canvas.winfo_width() / 2, self.canvas.winfo_height() - 6, anchor="s", fill="white",
                                 font=("sans", 9), tags="panel",
                                 text="Space/Tab view · Left/Right backwards/forward fast · P pause · H all keys · I or Esc leave")
