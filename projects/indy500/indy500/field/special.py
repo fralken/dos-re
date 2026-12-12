@@ -10,7 +10,7 @@ Left out: the crash behaviour 9614 and its start 9C68.
 """
 from indy500.field.behaviour import LANE, WANTED_LANE, abs16, distance, distance_between, drive, follow_lanes, random
 from indy500.field.cars import ACCELERATION, ALONG, BEHAVIOUR, CHANGING, COUNTDOWN, FLAGS, LATERAL, LATERAL_SPEED, NEXT, PREVIOUS, SPEED, TARGET, _ROLL_DRAG, steer
-from indy500.core.fixed_math import signed
+from indy500.core.fixed_math import DWORD, SIGN, WORD, signed
 from indy500.race.settings import SESSION, PRACTICE
 from indy500.track.track_limits import LAP_LENGTH
 
@@ -26,9 +26,9 @@ PIT_TARGET = 0x9A40
 PIT_OPEN = 0xA51C               # byte
 DRIVING, FOLLOWING, PIT_ROUTE, FOLLOW_QUEUE = 0x8A66, 0x8C35, 0x8C8F, 0x8F0A
 RETIRED, CRASH, PLAYER_ROUTE = 0x910C, 0x9614, 0x8918
-PIT_LATERAL = 0x270             # lateral of the pit box times 16
-SLOW_SPEED, FOLLOW_SPEED = 0x1194, 0x1A68
-PIT_START, PIT_END = 0x61A8, 0x6978
+PIT_LATERAL = 624               # lateral of the pit box times 16
+SLOW_SPEED, FOLLOW_SPEED = 4500, 6760
+PIT_START, PIT_END = 25000, 27000
 _BOUND = 100000
 
 
@@ -48,20 +48,20 @@ def gap(m, car, other):
     The carry is set when the other car is ahead; not above is carry or zero.
     """
     borrow = m[car + ALONG] < m[other + ALONG]
-    low = (m[car + ALONG] - m[other + ALONG]) & 0xFFFF
+    low = (m[car + ALONG] - m[other + ALONG]) & WORD
     if borrow:
-        low = (low + LAP_LENGTH) & 0xFFFF
+        low = (low + LAP_LENGTH) & WORD
     laps = (m.data[other + LAPS_DONE] - m.data[car + LAPS_DONE] - borrow) & 0xFF
     laps = laps - 0x100 if laps & 0x80 else laps
-    total = (laps * 0x4D58 * 2 + low) & 0xFFFFFFFF
-    high, ax = total >> 16, total & 0xFFFF
-    if high & 0x8000:
-        high = (high + 1) & 0xFFFF
+    total = (laps * 19800 * 2 + low) & DWORD
+    high, ax = total >> 16, total & WORD
+    if high & SIGN:
+        high = (high + 1) & WORD
         if high or ax < 0xB2A8:
             ax = 0xB2A8
         return ax, True, True
-    if high or ax >= 0xFA0:
-        return 0x4D58, False, False
+    if high or ax >= 4000:
+        return 19800, False, False
     return ax, False, True
 
 
@@ -73,44 +73,44 @@ def divide(dividend, divisor):
 
 def stopping(m, speed_byte, distance_left):
     """8DB9-8DD3: deceleration that stops the car in the distance left."""
-    quotient = divide(_ROLL_DRAG[speed_byte] * 0x348, distance_left)
-    if signed(quotient) <= 0x1F4:
+    quotient = divide(_ROLL_DRAG[speed_byte] * 840, distance_left)
+    if signed(quotient) <= 500:
         quotient = 0xFED4
-    return -quotient & 0xFFFF
+    return -quotient & WORD
 
 
 def route_target(along):
     """8E36-8E71: lateral position of the road to the pit lane at this distance."""
     if along >= 0x926C:
-        return 0xBC0
+        return 3008
     if along >= 0x8E6C:
-        return (0x926C - along + 0xBC0) & 0xFFFF
-    if along >= 0x61A8:
-        return 0xFC0
-    if along >= 0x1EDC:
-        return 0x1310
-    if along < 0x178C:
-        return 0xBC0
-    return (along - 0x178C + 0xBC0) & 0xFFFF
+        return (0x926C - along + 3008) & WORD
+    if along >= 25000:
+        return 4032
+    if along >= 7900:
+        return 4880
+    if along < 6028:
+        return 3008
+    return (along - 6028 + 3008) & WORD
 
 
 def keep_clear(m, car, wanted):
     """8E72-8F09: leave a lateral position taken by a car ahead; slow for cars behind."""
     m[PIT_TARGET] = wanted
-    if abs16((wanted - m[car + TARGET]) & 0xFFFF) >= 0x340:
+    if abs16((wanted - m[car + TARGET]) & WORD) >= 832:
         other, counter = m[car + NEXT], [0]
         while other != car:
             _guard(counter)
-            ahead = (distance(m, car, other) - 1) & 0xFFFF
+            ahead = (distance(m, car, other) - 1) & WORD
             if ahead < 0xF830:
                 break
-            ahead = (ahead + 0x32) & 0xFFFF
-            if ahead & 0x8000:
-                speed = (m[car + SPEED] - m[other + SPEED]) & 0xFFFF
-                if not speed & 0x8000 or signed(ahead) < signed(speed) >> 3:
+            ahead = (ahead + 50) & WORD
+            if ahead & SIGN:
+                speed = (m[car + SPEED] - m[other + SPEED]) & WORD
+                if not speed & SIGN or signed(ahead) < signed(speed) >> 3:
                     other = m[other + NEXT]
                     continue
-            if abs16((m[PIT_TARGET] - m[other + TARGET]) & 0xFFFF) >= 0x340:
+            if abs16((m[PIT_TARGET] - m[other + TARGET]) & WORD) >= 832:
                 other = m[other + NEXT]
                 continue
             m[PIT_TARGET] = m[car + TARGET]
@@ -119,13 +119,13 @@ def keep_clear(m, car, wanted):
     while other != car:
         _guard(counter)
         ahead = distance(m, car, other)
-        if ahead >= 0x3E8:
+        if ahead >= 1000:
             break
-        if abs16((m[PIT_TARGET] - m[other + TARGET]) & 0xFFFF) < 0x340:
-            speed = (m[car + SPEED] - m[other + SPEED]) & 0xFFFF
-            urge = (((0xB4 - ahead) & 0xFFFF) << 1) & 0xFFFF
+        if abs16((m[PIT_TARGET] - m[other + TARGET]) & WORD) < 832:
+            speed = (m[car + SPEED] - m[other + SPEED]) & WORD
+            urge = (((180 - ahead) & WORD) << 1) & WORD
             if signed(urge) + signed(speed) > 0:
-                brake = -((urge + speed) & 0xFFFF) & 0xFFFF
+                brake = -((urge + speed) & WORD) & WORD
                 if signed(brake) <= signed(m[car + ACCELERATION]):
                     if signed(brake) < signed(0xF8F8):
                         brake = 0xFB50
@@ -143,9 +143,9 @@ def _on_the_road(m, car):
 def _slow_road(m, car):
     """8D8E-8DA6."""
     along = m[car + ALONG]
-    if 0xFBC <= along < 0x926C:
+    if 4028 <= along < 0x926C:
         return keep_clear(m, car, m[car + TARGET])
-    return keep_clear(m, car, 0x710)
+    return keep_clear(m, car, 1808)
 
 
 def pit_route(m, car):
@@ -153,34 +153,34 @@ def pit_route(m, car):
     if not (m.data[car + COUNTDOWN] - 1) & 0x80:
         return _serviced(m, car)
     if not m.data[car + SERVICE]:
-        if m[car + ALONG] >= 0x2F2B:
+        if m[car + ALONG] >= 12075:
             return drive(m, car)
         value = random(m)
-        low = (value & 0x7F) + 0x80
+        low = (value & 0x7F) + 128
         if m[SESSION] != PRACTICE:
             low >>= 1
-            if value >> 8 > 0x19:
-                low = (low & 0xF) + 0x18
+            if value >> 8 > 25:
+                low = (low & 0xF) + 24
         m.data[car + SERVICE] = low
     left = distance_between(m[car + ALONG], m[car + STALL])
     if signed(left) <= 1:
         return _arrived(m, car)
-    if signed(left) <= 0x96:
+    if signed(left) <= 150:
         return _stopping(m, car, left, m.data[car + SPEED + 1])
-    if signed(left) <= 0xFA0:
+    if signed(left) <= 4000:
         return _braking(m, car, left)
-    if signed(left) <= 0x2328:
+    if signed(left) <= 9000:
         return _lane_change(m, car)
     return drive(m, car)
 
 
 def _arrived(m, car):
     """8CEC-8D13: the car stands in its stall."""
-    for field in (SPEED, 0x0A, 0x10, LATERAL_SPEED):
+    for field in (SPEED, 10, 16, LATERAL_SPEED):
         m[car + field] = 0
     low = random(m) & 0x1F
-    if m.data[car + SERVICE] < 0x40:
-        low = (low & 3) + 0x1F
+    if m.data[car + SERVICE] < 64:
+        low = (low & 3) + 31
     m.data[car + COUNTDOWN] = (m.data[car + COUNTDOWN] + low + 2) & 0xFF
     return _serviced(m, car)
 
@@ -191,14 +191,14 @@ def _serviced(m, car):
         if m[SESSION] != PRACTICE:
             if m.data[car + FLAGS] & 1:
                 m[car + BEHAVIOUR] = RETIRED
-            elif m.data[car + SERVICE] >= 0x60:
+            elif m.data[car + SERVICE] >= 96:
                 return retire(m, car)
         m.data[car + SERVICE] = (m.data[car + SERVICE] - 1) & 0xFF
         m[car + ACCELERATION] = 0
         return m[car + TARGET]
     m[car + ACCELERATION] = m[car + CHANGING]
     along = m[car + ALONG]
-    if along & 0x8000 and along < 0x91AA:
+    if along & SIGN and along < 0x91AA:
         m.data[car + ON_ROUTE] = 0
     if signed(m[car + SPEED]) <= SLOW_SPEED:
         return _slow_road(m, car)
@@ -207,7 +207,7 @@ def _serviced(m, car):
     m[car + BEHAVIOUR] = FOLLOWING if m.data[PIT_OPEN] else DRIVING
     m.data[car + LANE] = 0
     m.data[car + WANTED_LANE] = m.data[car + LANE_SAVED]
-    return keep_clear(m, car, 0x1310)
+    return keep_clear(m, car, 4880)
 
 
 def _stopping(m, car, left, speed_byte):
@@ -221,7 +221,7 @@ def _stopping(m, car, left, speed_byte):
 def _braking(m, car, left):
     """8DDA-8E0B."""
     m[car + ACCELERATION] = stopping(m, m.data[car + SPEED + 1], left)
-    if signed(m[car + SPEED]) > 0x1770 or signed(left) > 0x3E8:
+    if signed(m[car + SPEED]) > 6000 or signed(left) > 1000:
         return _on_the_road(m, car)
     return _slow_road(m, car)
 
@@ -234,7 +234,7 @@ def _lane_change(m, car):
     m.data[car + WANTED_LANE] = 0
     result = follow_lanes(m, car)
     if m.data[car + LANE]:
-        if not m[car + ACCELERATION] & 0x8000:
+        if not m[car + ACCELERATION] & SIGN:
             m[car + ACCELERATION] >>= 1
         return result
     m.data[car + ON_ROUTE] = 0xFF
@@ -244,13 +244,13 @@ def _lane_change(m, car):
 def retire(m, car):
     """8F3A-8FA1: the car fails; a random reason is kept."""
     value = random(m) & 0x3F
-    for width, reason in ((0x13, 0x02), (8, 0x0E), (7, 0x06), (7, 0x08), (7, 0x0A),
-                          (4, 0x0C), (6, 0x04), (3, 0x10), (1, 0x12), (1, 0x14)):
+    for width, reason in ((19, 2), (8, 14), (7, 6), (7, 8), (7, 10),
+                          (4, 12), (6, 4), (3, 16), (1, 18), (1, 20)):
         if value < width:
             break
         value -= width
     else:
-        reason = 0x16
+        reason = 22
     m.data[car + REASON] = reason
     m[car + BEHAVIOUR] = RETIRED
     m[car + ACCELERATION] = 0
@@ -316,7 +316,7 @@ def _find_ahead(m, car, ahead, depth):
         if not m[other + SPEED]:
             continue
         along = m[other + ALONG]
-        if not along & 0x8000 or along >= 0x91AA:
+        if not along & SIGN or along >= 0x91AA:
             continue
         m.data[other + ON_ROUTE] = 0
         join_queue(m, other, depth + 1)
@@ -327,7 +327,7 @@ def follow_tail(m, car, wanted):
     """8C38-8C8E: keep behind the car this one follows."""
     ahead = m[car + QUEUE]
     if not ahead:
-        m[car + ACCELERATION] = signed(m[car + ACCELERATION]) >> 2 & 0xFFFF
+        m[car + ACCELERATION] = signed(m[car + ACCELERATION]) >> 2 & WORD
         if m[car + SPEED] >= FOLLOW_SPEED:
             m[car + ACCELERATION] = 0
         return wanted
@@ -335,13 +335,13 @@ def follow_tail(m, car, wanted):
     ax, carry, below = gap(m, car, ahead)
     if below:
         speed = m[car + SPEED]
-        m[car + ACCELERATION] = signed(m[car + ACCELERATION]) >> 1 & 0xFFFF
-        urge = (-((ax - 0x168) & 0xFFFF)) & 0xFFFF
-        total = (urge + ((speed - m[ahead + SPEED]) & 0xFFFF)) & 0xFFFF
-        if not total & 0x8000:
-            if speed < 0x1310:
+        m[car + ACCELERATION] = signed(m[car + ACCELERATION]) >> 1 & WORD
+        urge = (-((ax - 360) & WORD)) & WORD
+        total = (urge + ((speed - m[ahead + SPEED]) & WORD)) & WORD
+        if not total & SIGN:
+            if speed < 4880:
                 total = 0
-            m[car + ACCELERATION] = (m[car + ACCELERATION] - total) & 0xFFFF
+            m[car + ACCELERATION] = (m[car + ACCELERATION] - total) & WORD
             if signed(m[car + ACCELERATION]) <= signed(0xFBB4):
                 m[car + ACCELERATION] = 0xFBB4
     return m[car + TARGET]
@@ -373,11 +373,11 @@ def player_route(m, car):
     if not m[car + SPEED]:
         m.data[car + ON_ROUTE] = 0xFF
         return 0
-    if signed(m[car + LATERAL]) > 0x12C0:
+    if signed(m[car + LATERAL]) > 4800:
         m.data[car + ON_ROUTE] = 0
         return m[car + LATERAL]
     along = m[car + ALONG]
-    if along < 0x100E or along >= 0x91AA:
+    if along < 4110 or along >= 0x91AA:
         m.data[car + ON_ROUTE] = 0xFF
     else:
         m.data[car + ON_ROUTE] = 0

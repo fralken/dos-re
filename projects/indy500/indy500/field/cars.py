@@ -8,7 +8,7 @@ and their rates of change. Names are interpretations (see docs/README.md).
 
 Left out: 92DB, called before, and everything 8732 calls after the ordering.
 """
-from indy500.core.fixed_math import STACK_SEGMENT, _table, signed
+from indy500.core.fixed_math import SIGN, STACK_SEGMENT, WORD, _table, signed
 from indy500.race.laps import PLAYER, SESSION_TIME
 from indy500.race.settings import RACE, SELECTED, SESSION
 from indy500.track.track_limits import LAP_LENGTH
@@ -34,6 +34,9 @@ BEHAVIOUR = 0x26                    # address of the routine that chooses the ta
 LAPS_DONE = 0x2C                    # byte
 BEHIND, AHEAD = 0x36, 0x38          # list of the race order
 TIME_GAP, LAP_GAP = 0x40, 0x42
+GAP_SIGN = 0x43                     # byte, bit 7: the gap to the car ahead is negative
+WEIGHT = 0x19                       # word: the two weight bytes (front, rear)
+CHANCE_COUNTER = 0x35               # byte, counts steps between two chances of an incident
 
 LEADER = 0x9A50                     # head of the race order
 LAST_CROSSED, FIRST_CAR = 0x9A58, 0x9A56
@@ -98,7 +101,7 @@ def crossed_line(m, car):
     if m.data[car + FLAGS] & 1:
         return
     m[car + LINE_TIME] = time
-    gap = (time - m[leader + LINE_TIME]) & 0xFFFF
+    gap = (time - m[leader + LINE_TIME]) & WORD
     m[car + TIME_GAP] = gap
     m[car + LINE_CLOCK] = m[LINE_COUNTER]
     _byte(m, car + LAPS_LEFT, -1)
@@ -189,7 +192,7 @@ def after_the_line(m):
     car = m[LAST_CROSSED]
     while car != first:
         guard()
-        wrapped = m[car + ALONG] & 0x8000
+        wrapped = m[car + ALONG] & SIGN
         car = m[car + PREVIOUS]
         if wrapped:
             continue
@@ -249,14 +252,14 @@ def steer(m, car, target):
     """
     sideways = signed(m[car + LATERAL_SPEED])
     limit = m[car + SPEED] >> 3
-    if (abs(sideways) & 0xFFFF) >= limit:
+    if (abs(sideways) & WORD) >= limit:
         m[car + LATERAL_SPEED] = -limit if sideways < 0 else limit
     speed_across = m[car + LATERAL_SPEED]
     m[car + TARGET] = target
-    expected = (m[car + LATERAL] + 4 * speed_across) & 0xFFFF
+    expected = (m[car + LATERAL] + 4 * speed_across) & WORD
     wanted = signed(target - expected - 8 * speed_across) >> 6
     limit = m[car + SPEED] >> 6
-    if (abs(wanted) & 0xFFFF) >= limit:
+    if (abs(wanted) & WORD) >= limit:
         wanted = -limit if wanted < 0 else limit
     m[car + LATERAL_ACCELERATION] = wanted
     index = limit >> 2
@@ -264,10 +267,10 @@ def steer(m, car, target):
     lean = -(signed(low << 8 | low) >> 2)
     if _BANKED[m.data[car + ALONG + 1]] & 1:
         lean += _BANK_PULL[index]
-    lean &= 0xFFFF
+    lean &= WORD
     m[car + ANGLE_RATE] = signed((signed(lean) >> 2) - m[car + ANGLE]) >> 3
     speed = m[car + SPEED]
-    speed -= (abs(signed(lean)) & 0xFFFF) * m[car + CORNER_DRAG] >> 16
+    speed -= (abs(signed(lean)) & WORD) * m[car + CORNER_DRAG] >> 16
     speed -= _ROLL_DRAG[index] * m[car + DRAG] >> 16
-    speed = (speed + m[car + ACCELERATION]) & 0xFFFF
-    m[car + SPEED] = 0 if speed & 0x8000 else speed
+    speed = (speed + m[car + ACCELERATION]) & WORD
+    m[car + SPEED] = 0 if speed & SIGN else speed

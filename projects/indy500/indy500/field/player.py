@@ -7,8 +7,8 @@ get a random jolt, and a hard hit may damage the car. Names are interpretations 
 docs/README.md).
 """
 from indy500.field.behaviour import distance, random
-from indy500.field.crash import CLOSING_SPEED, DIRECTION_ALONG, DIRECTION_SIDE, SEARCH, collide, collide_near, pair_known
-from indy500.core.fixed_math import angle_of, length, polar, signed
+from indy500.field.crash import SPEED_HIGH, CLOSING_SPEED, DIRECTION_ALONG, DIRECTION_SIDE, SEARCH, collide, collide_near, pair_known
+from indy500.core.fixed_math import SIGN, WORD, angle_of, length, polar, signed
 from indy500.race.laps import PLAYER
 from indy500.core.car_state import TRACK_ANGLE
 from indy500.core.car_state import DAMAGE_FLAGS, HEADING, OPTIONS, SPEED, STEERING, VELOCITY_ANGLE, VELOCITY_X, VELOCITY_Y, YAW_RATE
@@ -21,24 +21,24 @@ DAMAGE_ENABLED = 2
 PREVIOUS_YAW_RATE = 0x960A
 CAMERA_SHAKE = (0x9590, 0x958E)
 DAMAGE_TABLES = (0x152E, 0x1536)        # by the side of the hit, in the data segment
-LIGHT_HIT, HARD_HIT = 0xFA, 0x258
+LIGHT_HIT, HARD_HIT = 250, 600
 EVENTS = (("event", 0x20), ("event", 0x24))
-STEERING_LIMIT = 0xC80
+STEERING_LIMIT = 3200
 
 
 def s16(value):
-    return signed(value & 0xFFFF)
+    return signed(value & WORD)
 
 
 def jolt(m, limit, size, scale):
     """99CF-9A0E: a random signed amount, at most the word at limit shifted left by scale."""
-    value = ((random(m) & size) - (size + 1) // 2) & 0xFFFF
-    sign = 0xFFFF if value & 0x8000 else 0
-    value = ((value ^ sign) - sign) & 0xFFFF
-    bound = (m[limit] << scale) & 0xFFFF
+    value = ((random(m) & size) - (size + 1) // 2) & WORD
+    sign = WORD if value & SIGN else 0
+    value = ((value ^ sign) - sign) & WORD
+    bound = (m[limit] << scale) & WORD
     if value >= bound:
         value = bound
-    return ((value ^ sign) - sign) & 0xFFFF
+    return ((value ^ sign) - sign) & WORD
 
 
 def response(m, car):
@@ -47,17 +47,17 @@ def response(m, car):
     Return the calls of 4F52.
     """
     calls = []
-    sideways = (m[car + LATERAL_SPEED] << 3) & 0xFFFF
+    sideways = (m[car + LATERAL_SPEED] << 3) & WORD
     speed = length(m[car + RECORD_SPEED], sideways)
     m[SPEED] = speed
-    angle = (angle_of(m[car + RECORD_SPEED], sideways) + m[TRACK_ANGLE]) & 0xFFFF
+    angle = (angle_of(m[car + RECORD_SPEED], sideways) + m[TRACK_ANGLE]) & WORD
     m[VELOCITY_ANGLE] = angle
     x, y = polar(speed, angle)
-    m[VELOCITY_X], m[VELOCITY_Y] = x, (-y) & 0xFFFF
+    m[VELOCITY_X], m[VELOCITY_Y] = x, (-y) & WORD
     if m.data[OPTIONS] & DAMAGE_ENABLED:
-        side = angle_of((-m[DIRECTION_ALONG]) & 0xFFFF, s16(m[DIRECTION_SIDE]) >> 4)
-        side = (side + m[TRACK_ANGLE] - m[HEADING]) & 0xFFFF
-        octant = (((side >> 8) + 0xF) & 0xFF) >> 5
+        side = angle_of((-m[DIRECTION_ALONG]) & WORD, s16(m[DIRECTION_SIDE]) >> 4)
+        side = (side + m[TRACK_ANGLE] - m[HEADING]) & WORD
+        octant = (((side >> 8) + 15) & 0xFF) >> 5
         closing = m[CLOSING_SPEED]
         if closing >= LIGHT_HIT:
             table = DAMAGE_TABLES[1] if closing >= HARD_HIT else DAMAGE_TABLES[0]
@@ -67,13 +67,13 @@ def response(m, car):
                 calls.append(EVENTS[0])
             calls.append(EVENTS[1])
     for target in CAMERA_SHAKE:
-        m[target] = jolt(m, CLOSING_SPEED, 0x3FF, 1)
-    m.add(STEERING, jolt(m, CLOSING_SPEED, 0xFFF, 3))
+        m[target] = jolt(m, CLOSING_SPEED, 1023, 1)
+    m.add(STEERING, jolt(m, CLOSING_SPEED, 4095, 3))
     if s16(m[STEERING]) > STEERING_LIMIT:
         m[STEERING] = STEERING_LIMIT
     if s16(m[STEERING]) < s16(0xF380):
         m[STEERING] = 0xF380
-    m.add(YAW_RATE, (m[car + ANGLE_RATE] << 1) & 0xFFFF)
+    m.add(YAW_RATE, (m[car + ANGLE_RATE] << 1) & WORD)
     m[PREVIOUS_YAW_RATE] = m[YAW_RATE]
     m[car + ANGLE_RATE] = 0
     return calls
@@ -81,9 +81,9 @@ def response(m, car):
 
 def _bias(m, car, other, value):
     """98D2-98E8 and 9917-992B: the distance corrected by the speeds of the two records."""
-    total = (value + m.data[other + 0xD] - m.data[car + 0xD] + 0x100) & 0xFFFF
-    if (total ^ value) & 0x8000:
-        return True, ((0xFFFF if total & 0x8000 else 0) << 1 & 0xFFFF) + 1 & 0xFFFF
+    total = (value + m.data[other + SPEED_HIGH] - m.data[car + SPEED_HIGH] + 256) & WORD
+    if (total ^ value) & SIGN:
+        return True, ((WORD if total & SIGN else 0) << 1 & WORD) + 1 & WORD
     return False, value
 
 
@@ -109,8 +109,8 @@ def contacts(m):
             other = m[other + NEXT]
             if other == car:
                 break
-            value = (-distance(m, car, other)) & 0xFFFF
-            if value & 0x8000 or s16(value) >= SEARCH:
+            value = (-distance(m, car, other)) & WORD
+            if value & SIGN or s16(value) >= SEARCH:
                 break
             touch(collide, other, value)
         other = car
@@ -119,9 +119,9 @@ def contacts(m):
             if other == car:
                 break
             ahead = distance(m, car, other)
-            if ahead & 0x8000:
+            if ahead & SIGN:
                 break
-            value = (-ahead) & 0xFFFF
+            value = (-ahead) & WORD
             if s16(value) <= -SEARCH:
                 break
             touch(collide, other, value)
@@ -132,8 +132,8 @@ def contacts(m):
         other = m[other + NEXT]
         if other == car:
             break
-        value = (-distance(m, car, other)) & 0xFFFF
-        if value & 0x8000 or s16(value) >= 0x50:
+        value = (-distance(m, car, other)) & WORD
+        if value & SIGN or s16(value) >= 80:
             break
         changed, value = _bias(m, car, other, value)
         if not changed and s16(value) >= SEARCH:
@@ -145,10 +145,10 @@ def contacts(m):
         if other == car:
             break
         ahead = distance(m, car, other)
-        if ahead & 0x8000:
+        if ahead & SIGN:
             break
-        value = (-ahead) & 0xFFFF
-        if s16(value) <= -0x50:
+        value = (-ahead) & WORD
+        if s16(value) <= -80:
             break
         changed, value = _bias(m, car, other, value)
         if not changed and s16(value) <= -SEARCH:
@@ -162,7 +162,7 @@ LAP_FLAG, CROSSING = 0x95C6, 0x959E
 REPLAY_FLAG = 0x0272            # byte: 1 while the cars are driven from their records
 TRACK_ALONG, TRACK_LATERAL = 0x9592, 0x9594
 RECORD_TARGET, RECORD_LEAN = 0x24, 0x0A
-ORIGIN = 0x1B12
+ORIGIN = 6930
 
 
 def sync_record(m):
@@ -170,32 +170,32 @@ def sync_record(m):
     if m.data[REPLAY_FLAG] == 1:
         return
     car = PLAYER
-    side = (m[TRACK_LATERAL] << 4) & 0xFFFF
-    gap = (side - m[car + LATERAL]) & 0xFFFF
+    side = (m[TRACK_LATERAL] << 4) & WORD
+    gap = (side - m[car + LATERAL]) & WORD
     m[car + LATERAL_SPEED] = gap
-    if s16(gap) > 0x7D0 or s16(gap) < s16(0xF830):
+    if s16(gap) > 2000 or s16(gap) < s16(0xF830):
         wanted = m[car + LATERAL]
     else:
-        wanted = ((gap << 3) + m[car + LATERAL]) & 0xFFFF
+        wanted = ((gap << 3) + m[car + LATERAL]) & WORD
     m[car + RECORD_TARGET] = wanted
-    m[car + RECORD_LEAN] = (m[HEADING] - m[TRACK_ANGLE]) & 0xFFFF
+    m[car + RECORD_LEAN] = (m[HEADING] - m[TRACK_ANGLE]) & WORD
     along = m[car + ALONG]
-    new = (ORIGIN - m[TRACK_ALONG]) & 0xFFFF
-    if new & 0x8000:
-        new = (new + 0x9AB0) & 0xFFFF
-    difference = (along - new) & 0xFFFF
+    new = (ORIGIN - m[TRACK_ALONG]) & WORD
+    if new & SIGN:
+        new = (new + 0x9AB0) & WORD
+    difference = (along - new) & WORD
     speed = (difference & 0xFF) << 8
     m[RECORD_SPEED_ALONG] = speed
-    if difference & 0x8000:
+    if difference & SIGN:
         m[car + ALONG] = new
         speed = 0
     m[car + RECORD_SPEED] = speed
     if not m.data[LAP_FLAG] & 1:
         return
-    speed = (-m[CROSSING]) & 0xFFFF
+    speed = (-m[CROSSING]) & WORD
     low = (speed & 0xFF) << 8
     m[RECORD_SPEED_ALONG] = low
-    if not speed & 0x8000:
+    if not speed & SIGN:
         m[car + RECORD_SPEED] = low
         return
     m[car + RECORD_SPEED] = 0
