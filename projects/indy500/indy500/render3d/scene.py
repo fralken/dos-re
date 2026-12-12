@@ -4,15 +4,20 @@ from indy500.render3d import clip, edges
 from indy500.render3d.car_sprites import divide_toward_zero
 from indy500.render3d.common import BACKDROP, BACKDROP_LINES, CAMERA, CAMERA_FLAGS, CENTRE_COLUMN, CENTRE_ROW, COLUMNS, DASHES, DEFER_LIST, DEFER_OBJECT, LEVEL, LINES, MATRIX, PATTERN, POINT, ROWS, SECTION, SOLID, SOLID_IF_NOT_TV, STRIPS, TEXTURED, TEXTURED_IN_CAR, X, Y, Z
 from indy500.core.fixed_math import SIGN, WORD, signed
+from indy500.render3d.clip import BOTTOM_ROW, RIGHT_COLUMN
 
 # variables of the data segment used here (the names that start with VAR_ are variables whose role is not studied)
 VAR_220C = 0x220C
 VAR_9558 = 0x9558
 DRAW_FLAGS = 0x957C
+# an object of dashes (6ABC): the first section, the end of its array, the bytes of the window, the bytes a section (signed byte), the bytes a
+# polyline, the colour, then the array of polylines ([n] and n + 1 point addresses each)
+DASH_SECTION, DASH_END, DASH_WINDOW, DASH_STEP, DASH_SIZE, DASH_COLOUR, DASH_ARRAY = 0x00, 0x02, 0x04, 0x06, 0x07, 0x09, 0x0A
 VAR_997A = 0x997A
 VAR_997C = 0x997C
 VAR_997E = 0x997E
-VAR_A8A4 = 0xA8A4
+EFFECTS_USED, EFFECT_POOL, EFFECT_BYTES, EFFECT_SLOTS = 0xA8A4, 0xA8A6, 0x94, 18   # the effects of the crashes (gameplay/effects.py)
+PARTICLE_OBJECT, PARTICLE_BYTES, PARTICLES = 0x0A, 18, 8     # in a slot: the object of each particle
 
 
 class Point:
@@ -129,23 +134,23 @@ class Scene:
     def dashes(self, pointer):
         """6ABC: a window on a long array of lines (the dashes of the road): the part around the section."""
         m = self.m
-        first = (m[VAR_9558] - m[pointer]) & WORD
-        step = signed(m.data[pointer + 6], 8)
-        start = (signed(first & 0xFF, 8) * step + pointer + 0xA) & WORD
+        first = (m[VAR_9558] - m[pointer + DASH_SECTION]) & WORD
+        step = signed(m.data[pointer + DASH_STEP], 8)
+        start = (signed(first & 0xFF, 8) * step + pointer + DASH_ARRAY) & WORD
         low = start
         if m.data[DRAW_FLAGS] & 1:
-            low = (start - m[pointer + 4]) & WORD
-        end = (start + m[pointer + 4]) & WORD
-        if end > m[pointer + 2]:
-            end = m[pointer + 2]
-        array_start = (pointer + 0xA) & WORD
+            low = (start - m[pointer + DASH_WINDOW]) & WORD
+        end = (start + m[pointer + DASH_WINDOW]) & WORD
+        if end > m[pointer + DASH_END]:
+            end = m[pointer + DASH_END]
+        array_start = (pointer + DASH_ARRAY) & WORD
         if array_start > low:
             low = array_start
         span = (end - low) & WORD
         if end <= low or not span:
             return
-        count = (span // m.data[pointer + 7]) & 0xFF
-        colour = m.data[pointer + 9]
+        count = (span // m.data[pointer + DASH_SIZE]) & 0xFF
+        colour = m.data[pointer + DASH_COLOUR]
         g.set_colour(self.ega, colour << 8)
         for _ in range(count):
             n = m[low]
@@ -253,7 +258,7 @@ class Scene:
     def disc_edge(self, column, row, x, y):
         """6F49: the left edge of the rows around the centre for the offsets (x, y) of the circle."""
         m = self.m
-        left_table, last = m[0x28], m[0x1C]
+        left_table, last = m[g.LEFT_TABLE], m[BOTTOM_ROW]
         for offset_x, offset_y in ((x, y), (y, x)):
             for sign in (1, -1):
                 index = row + sign * offset_y
@@ -268,11 +273,11 @@ class Scene:
         radius, row, column = signed(radius), signed(row), signed(column)
         if radius <= 0:
             return
-        radius = min(radius, 0xC8)
+        radius = min(radius, 200)
         top = max(row - radius, 0)
-        bottom = min(row + radius, signed(m[0x1C]))
-        m[0x24], m[0x26] = top, bottom & WORD
-        if bottom < top or column + radius < 0 or column - radius > signed(m[0x22]):
+        bottom = min(row + radius, signed(m[BOTTOM_ROW]))
+        m[g.FIRST_ROW], m[g.LAST_ROW] = top, bottom & WORD
+        if bottom < top or column + radius < 0 or column - radius > signed(m[RIGHT_COLUMN]):
             return
         m[VAR_997C], m[VAR_997E] = column & WORD, row & WORD
         x, y, decision = 0, radius, 3 - 2 * radius
@@ -288,8 +293,8 @@ class Scene:
             self.disc_edge(column, row, x, y)
         middle = (column << 1) & WORD
         m[VAR_997C] = middle
-        limit = m[0x22]
-        left_table, right_table = m[0x28], m[0x2A]
+        limit = m[RIGHT_COLUMN]
+        left_table, right_table = m[g.LEFT_TABLE], m[g.RIGHT_TABLE]
         for index in range(top, bottom + 1):
             left = signed(m[left_table + 2 * index])
             stored = 0 if left < 0 else limit if left > signed(limit) else left
@@ -302,13 +307,13 @@ class Scene:
     def draw_effects(self):
         """C88D (via C8BE): the 8 particles of every used effect are objects at +0Ah, 18 bytes apart."""
         m = self.m
-        if not m[VAR_A8A4]:
+        if not m[EFFECTS_USED]:
             return
-        for index in range(0x12):
-            slot = 0xA8A6 + 0x94 * index
+        for index in range(EFFECT_SLOTS):
+            slot = EFFECT_POOL + EFFECT_BYTES * index
             if m[slot]:
-                for particle in range(8):
-                    self.draw_object(slot + 0xA + 18 * particle)
+                for particle in range(PARTICLES):
+                    self.draw_object(slot + PARTICLE_OBJECT + PARTICLE_BYTES * particle)
 
     def draw_list(self, pointer):
         """1046: [n] then n pointers to objects."""

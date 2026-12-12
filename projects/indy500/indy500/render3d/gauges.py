@@ -30,6 +30,9 @@ REAR_BAR = 0x9811
 BOOST = 0x984B
 
 RECORD, SECTION_BYTES, GAUGES = 0x3980, 12, 11
+# an entry of the record: the kind (the routine, even), the new and the old value (FFFFh: nothing drawn yet), and the box to erase: row, x,
+# width in bytes, height in rows
+KIND, NEW, OLD, BOX_ROW, BOX_X, BOX_WIDTH, BOX_HEIGHT = 0x00, 0x02, 0x04, 0x06, 0x08, 0x0A, 0x0B
 BLINKS = 0x3A8C
 DASHBOARD_COPY = 0x43A                  # [4C68]: where the driver keeps the dashboard, in the off-screen planes
 PICTURE_ROWS = 0x1720                   # the first byte of the picture on the screen: row 124 of the view
@@ -60,13 +63,13 @@ def initialise(m):
     base = TYPE_BASE[m.data[CAR]] if m.data[CAR] < 3 else 0
     for index in range(GAUGES):
         entry = RECORD + SECTION_BYTES * index
-        m[entry] = base + 2 * index
-        m[entry + 4] = WORD
+        m[entry + KIND] = base + 2 * index
+        m[entry + OLD] = WORD
 
 
 def update(m):
     """C693: the values of the gauges from the car."""
-    entry = lambda index: RECORD + SECTION_BYTES * index + 2
+    entry = lambda index: RECORD + SECTION_BYTES * index + NEW
     m[entry(4)] = m[GEAR] + 1
     m[entry(5)] = ((m[VAR_9794] + 0x10) & WORD) >> 5
     m[entry(0)] = m[RPM] << 1
@@ -96,11 +99,11 @@ def erase(ega, m, code, page=0):
     ega.write_mode = 1
     for index in range(GAUGES):
         entry = RECORD + SECTION_BYTES * index
-        new, old = m[entry + 2], m[entry + 4]
+        new, old = m[entry + NEW], m[entry + OLD]
         if old == WORD or old == new:
             continue
-        row, x = m[entry + 6], m[entry + 8]
-        width, height = m.data[entry + 10], m.data[entry + 11]
+        row, x = m[entry + BOX_ROW], m[entry + BOX_X]
+        width, height = m.data[entry + BOX_WIDTH], m.data[entry + BOX_HEIGHT]
         destination = (word(code, ROW_ADDRESSES + 2 * row) + (x >> 3)) & WORD
         source = (DASHBOARD_COPY + destination - PICTURE_ROWS) & WORD       # an offset of the segment A600h: it wraps
         for _ in range(height):
@@ -145,11 +148,11 @@ def remember(m, entry, centre, tip):
     a &= 0xFFF8
     c = (((c - a) & WORD) >> 3) + 1
     d = (d - b) & WORD
-    m[entry + 8] = a & WORD
-    m[entry + 6] = b & WORD
-    m.data[entry + 10] = c & 0xFF
-    m.data[entry + 11] = d & 0xFF
-    m[entry + 4] = m[entry + 2]
+    m[entry + BOX_X] = a & WORD
+    m[entry + BOX_ROW] = b & WORD
+    m.data[entry + BOX_WIDTH] = c & 0xFF
+    m.data[entry + BOX_HEIGHT] = d & 0xFF
+    m[entry + OLD] = m[entry + NEW]
 
 
 # the routines of the needles: each gives the table of the tip, the centre and the pair (AX, BX) of the original, which are the
@@ -213,7 +216,7 @@ def draw(ega, m, code, page=0):
     erase(ega, m, code, page)
     for index in range(GAUGES):
         entry = RECORD + SECTION_BYTES * index
-        kind, new, old = m[entry], m[entry + 2], m[entry + 4]
+        kind, new, old = m[entry + KIND], m[entry + NEW], m[entry + OLD]
         if new == old:
             continue
         routine = ROUTINES.get(kind // 2)
@@ -270,9 +273,9 @@ def digit(ega, code, value, destination, page=0):
 
 def box(m, entry, x, row, columns, rows):
     """The box of a drawing, for the erasing, and the value it shows."""
-    m[entry + 8], m[entry + 6] = x, row
-    m.data[entry + 10], m.data[entry + 11] = columns, rows
-    m[entry + 4] = m[entry + 2]
+    m[entry + BOX_X], m[entry + BOX_ROW] = x, row
+    m.data[entry + BOX_WIDTH], m.data[entry + BOX_HEIGHT] = columns, rows
+    m[entry + OLD] = m[entry + NEW]
 
 
 def gear(ega, m, code, entry, value, page):             # 374A
@@ -339,7 +342,7 @@ def glyph_digits(ega, code, value, destination, count, base, stride, rows, page,
 def revolutions_bar(ega, m, code, entry, new, page):
     """3BCC: the bar of the revolutions, a vertical line a column for each threshold, drawn lit (colour 8) or erased
     (colour 7) between the old and the new value."""
-    old = m[entry + 4]
+    old = m[entry + OLD]
     box(m, entry, 0, 0x80, 1, 1)
     low, high = new, new
     pointer, column = BAR_TABLE, BAR_FIRST_COLUMN
