@@ -124,3 +124,6 @@ The sound devices and the launch options, and the sound system of the game (the 
   by distance, the crash level), the driver (sequencer, instruments and effects), then the
   OPL2 itself to make a sound. Only the second can be compared with the original, through the
   writes to the chip.
+
+## Live comparison of the nearby cars in a race (2026-12-12)
+`python3 -m indy500.live.live_car_sound LOG.jsonl` samples the original routine 3360-3715 in Spice86 (a 10-lap race, the player's car on the grid among the others, Up held): 28 samples, the sound variables that the rebuilt `car_sound.engine_and_nearby` writes (the slots A820-A89F, `985C`, `9864`) were **identical** to the original's in the 23 that were compared, among them samples with a car heard ahead (level 15 and 17). So the variables of the Doppler pitch are right in a real race; the layer that smooths them (`sound/layer.py`) and the driver were compared before. Not found: why the effect sounds wrong in the program (reported by the user); the frame rate is a suspect (the layer adds the step at every one of 60 ticks, the step is a quarter of the gap per game step: with 15 steps a second the gap closes in one step, with another rate it overshoots or lags).
