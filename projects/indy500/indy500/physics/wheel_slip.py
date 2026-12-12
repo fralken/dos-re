@@ -14,7 +14,7 @@ from indy500.core.car_state import HEADING, STEERING, VELOCITY_X, VELOCITY_Y, YA
 
 # Position of each wheel: direction from the centre relative to the heading, and the factor
 # that turns the yaw rate into its speed around the centre.
-WHEEL_PLACE = ((-23376, 22169), (-9392, 22169), (21456, 29490), (11312, 29490))
+WHEEL_PLACE = ((-23376, 22169), (-9392, 22169), (21456, 29474), (11312, 29474))
 STOP_FACTOR, STOP_DIVISOR = 0x9726, 0x9632  # force that would stop a unit of velocity
 ALONG, ACROSS, WHEEL_LIMIT = 0x96F4, 0x96F6, 0x96EA    # of the wheel being computed
 REAR_AVERAGE = 0x9708
