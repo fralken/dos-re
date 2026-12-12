@@ -122,37 +122,50 @@ LAP_FLAG, CROSSING = 0x95C6, 0x959E
 REPLAY_FLAG = 0x0272            # byte: 1 while the cars are driven from their records
 TRACK_ALONG, TRACK_LATERAL = 0x9592, 0x9594
 RECORD_TARGET, RECORD_LEAN = 0x24, 0x0A
-ORIGIN = 6930
+ORIGIN, LAP_LENGTH = 6930, 39600
 
 
 def sync_record(m):
     """92DB-93F3: the player's record takes the position and speeds of the real car."""
     if m.data[REPLAY_FLAG] == 1:
         return
-    car = PLAYER
-    side = (m[TRACK_LATERAL] << 4) & WORD
-    gap = (side - m[car + LATERAL]) & WORD
+    _follow_across(m, PLAYER)
+    along = _follow_along(m, PLAYER)
+    if m.data[LAP_FLAG] & 1:
+        _cross_line(m, PLAYER, along)
+
+
+def _follow_across(m, car):
+    """The lateral speed of the record is the gap to the real car; it aims at eight gaps on (or stays where it is if the gap is over 2000)."""
+    gap = (m[TRACK_LATERAL] << 4) - m[car + LATERAL]
     m[car + LATERAL_SPEED] = gap
-    if signed(gap) > 2000 or signed(gap) < signed(0xF830):
-        wanted = m[car + LATERAL]
+    if abs(signed(gap)) > 2000:
+        m[car + RECORD_TARGET] = m[car + LATERAL]
     else:
-        wanted = ((gap << 3) + m[car + LATERAL]) & WORD
-    m[car + RECORD_TARGET] = wanted
+        m[car + RECORD_TARGET] = (gap << 3) + m[car + LATERAL]
     m[car + RECORD_LEAN] = m[HEADING] - m[TRACK_ANGLE]
-    along = m[car + ALONG]
-    new = (ORIGIN - m[TRACK_ALONG]) & WORD
-    if new & SIGN:
-        new = (new + 0x9AB0) & WORD
-    difference = (along - new) & WORD
+
+
+def _follow_along(m, car):
+    """The speed of the record along the lap is the step to the real car's place (the low byte of the gap, times 256); a record that would go
+    backwards is put at the place and stands. Return the place of the real car (counted backwards from ORIGIN, as the records count)."""
+    along = (ORIGIN - m[TRACK_ALONG]) & WORD
+    if along & SIGN:
+        along = (along + LAP_LENGTH) & WORD
+    difference = (m[car + ALONG] - along) & WORD
     speed = (difference & 0xFF) << 8
     m[RECORD_SPEED_ALONG] = speed
     if difference & SIGN:
-        m[car + ALONG] = new
+        m[car + ALONG] = along
         speed = 0
     m[car + RECORD_SPEED] = speed
-    if not m.data[LAP_FLAG] & 1:
-        return
-    speed = (-m[CROSSING]) & WORD
+    return along
+
+
+def _cross_line(m, car, along):
+    """The real car crossed the line in this step: the speed is the movement across it; if it went forward, the record counts the lap and moves
+    up the race order past the cars it has caught."""
+    speed = -m[CROSSING] & WORD
     low = (speed & 0xFF) << 8
     m[RECORD_SPEED_ALONG] = low
     if not speed & SIGN:
@@ -161,31 +174,33 @@ def sync_record(m):
     m[car + RECORD_SPEED] = 0
     m.data[car + LAPS_LEFT] = (m.data[car + LAPS_LEFT] + 1) & 0xFF or 0xFF
     m.data[car + LAPS_DONE] = (m.data[car + LAPS_DONE] - 1) & 0xFF
-    m[car + ALONG] = new
+    m[car + ALONG] = along
     if car == m[FIRST_CAR]:
         m[FIRST_CAR] = m[car + PREVIOUS]
         return
-    counter = 0
-    while True:
-        counter += 1
-        if counter > 100000:
-            raise RuntimeError("the car lists do not close")
+    for _ in range(100000):
         other = m[car + NEXT]
         _swap(m, car, other)
         if (m[car + BEHIND] == other and m.data[car + LAPS_LEFT] >= m.data[other + LAPS_LEFT]
                 and not m.data[other + FLAGS] & 1):
-            m.add(RACE_PLACE, -1)
-            behind = m[other + BEHIND]
-            if behind:
-                m[behind + AHEAD] = car
-            m[car + BEHIND] = behind
-            ahead = m[car + AHEAD]
-            m[other + AHEAD] = ahead
-            m[other + BEHIND] = car
-            m[car + AHEAD] = other
-            if ahead:
-                m[ahead + BEHIND] = other
-            else:
-                m[LEADER] = other
+            _pass(m, car, other)
         if other == m[FIRST_CAR]:
             return
+    raise RuntimeError("the car lists do not close")
+
+
+def _pass(m, car, other):
+    """The car takes the place of the one ahead of it in the race order (the list BEHIND/AHEAD) and the player's place goes up by one."""
+    m.add(RACE_PLACE, -1)
+    behind = m[other + BEHIND]
+    if behind:
+        m[behind + AHEAD] = car
+    m[car + BEHIND] = behind
+    ahead = m[car + AHEAD]
+    m[other + AHEAD] = ahead
+    m[other + BEHIND] = car
+    m[car + AHEAD] = other
+    if ahead:
+        m[ahead + BEHIND] = other
+    else:
+        m[LEADER] = other
