@@ -2,8 +2,8 @@
 910E-91FF, 9200-9299, 93F4-9413 and 6056-607B).
 
 Every car has three lanes and a target lateral position taken from the lane it follows. The
-routine looks at the cars around it, notes which lanes are blocked and how hard it is pressed
-from behind, and returns the lateral position to steer toward (cars.steer). Names are
+routine looks at the cars around it, notes which lanes are blocked and how hard the traffic
+ahead presses on each, and returns the lateral position to steer toward (cars.steer). Names are
 interpretations (see docs/README.md).
 
 Left out: what follows an incident (the original jumps to 9614 through 9C68).
@@ -76,7 +76,7 @@ def blocked_lanes(m, car, index):
     free = 7
     other = m[car + PREVIOUS]
     m.data[COUNT] = 3
-    while other != car:                         # the cars behind
+    while other != car:                         # the cars ahead (ALONG counts down: PREVIOUS is the car ahead)
         ahead = distance(m, car, other)
         if ahead >= NEAR:
             break
@@ -99,14 +99,14 @@ def blocked_lanes(m, car, index):
             break
     other = m[car + NEXT]
     m.data[COUNT] = 3
-    while other != car:                         # the cars ahead
-        ahead = (distance(m, car, other) - 1) & WORD
-        if ahead < 0xFF4C:
+    while other != car:                         # the cars behind, if they close in
+        behind = (distance(m, car, other) - 1) & WORD     # negative for a car behind
+        if behind < (-NEAR & WORD):
             break
         counted = True
-        if ahead < 0xFFA6:
-            faster = (m[car + SPEED] - m[other + SPEED]) & WORD
-            counted = bool(faster & SIGN) and ((signed(faster) >> 4) & WORD) < ahead
+        if behind < (-CLOSE & WORD):                       # farther than CLOSE: only if it catches up within 16 steps
+            gain = (m[car + SPEED] - m[other + SPEED]) & WORD
+            counted = bool(gain & SIGN) and ((signed(gain) >> 4) & WORD) < behind
         if counted:
             where = m[other + TARGET]
             for base, keep in zip(LANE_TABLES, (3, 5, 6)):
@@ -119,8 +119,8 @@ def blocked_lanes(m, car, index):
     return free | m[LANE_MASKS + m.data[car + LANE]] & 0xFF
 
 
-def pressure_from_behind(m, car, index):
-    """9200: for each lane, how hard the cars close behind press on it."""
+def pressure_from_ahead(m, car, index):
+    """9200: for each lane, how hard the cars just ahead in it (within 1000) press on it: the car is slowed by the pressure of its lane."""
     for lane in range(3):
         m[PRESSURE + 2 * lane] = 0
     other = m[car + PREVIOUS]
@@ -173,7 +173,7 @@ def follow_lanes(m, car):
     index = (along >> 7) << 1
     m[car + ACCELERATION] = m[car + CHANGING] - m.data[car + COUNTDOWN]
     mask = blocked_lanes(m, car, index)
-    pressure_from_behind(m, car, index)
+    pressure_from_ahead(m, car, index)
     lane = m.data[car + LANE]
     free = mask & m[LANE_FREE + lane]
     weight = m[PRESSURE + lane]

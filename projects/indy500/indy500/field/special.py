@@ -8,7 +8,7 @@ Names are interpretations (see docs/README.md).
 
 Left out: the crash behaviour 9614 and its start 9C68.
 """
-from indy500.field.behaviour import LANE, WANTED_LANE, distance, distance_between, drive, follow_lanes, random
+from indy500.field.behaviour import LANE, LANE_SIZE, WANTED_LANE, distance, distance_between, drive, follow_lanes, random
 from indy500.field.cars import ANGLE, ANGLE_RATE, ACCELERATION, ALONG, BEHAVIOUR, CHANGING, COUNTDOWN, FLAGS, LATERAL, LATERAL_SPEED, NEXT, PREVIOUS, SPEED, TARGET, _ROLL_DRAG, steer
 from indy500.core.fixed_math import DWORD, SIGN, WORD, abs16, signed
 from indy500.race.settings import SESSION, PRACTICE
@@ -77,16 +77,19 @@ def stopping(m, speed_byte, distance_left):
     """8DB9-8DD3: deceleration that stops the car in the distance left."""
     quotient = divide(_ROLL_DRAG[speed_byte] * 840, distance_left)
     if signed(quotient) <= 500:
-        quotient = 0xFED4
+        quotient = -300 & WORD
     return -quotient & WORD
+
+
+ROAD_END = 37484                     # the place on the lap where the road to the pit lane has reached it
 
 
 def route_target(along):
     """8E36-8E71: lateral position of the road to the pit lane at this distance."""
-    if along >= 0x926C:
+    if along >= ROAD_END:
         return 3008
-    if along >= 0x8E6C:
-        return (0x926C - along + 3008) & WORD
+    if along >= ROAD_END - 1024:
+        return (ROAD_END - along + 3008) & WORD
     if along >= 25000:
         return 4032
     if along >= 7900:
@@ -96,41 +99,46 @@ def route_target(along):
     return (along - 6028 + 3008) & WORD
 
 
+def _same_lane(one, other):
+    """Two lateral targets nearer than LANE_SIZE are in the same lane."""
+    return abs16((one - other) & WORD) < LANE_SIZE
+
+
 def keep_clear(m, car, wanted):
-    """8E72-8F09: leave a lateral position taken by a car ahead; slow for cars behind."""
+    """8E72-8F09: keep the lane if a car behind is in the wanted one; brake for the car ahead in the lane."""
     m[PIT_TARGET] = wanted
-    if abs16((wanted - m[car + TARGET]) & WORD) >= 832:
+    if not _same_lane(wanted, m[car + TARGET]):               # a change of lane: not if a car just behind (2000 at most) is in the new one
         other, counter = m[car + NEXT], [0]
         while other != car:
             _guard(counter)
-            ahead = (distance(m, car, other) - 1) & WORD
-            if ahead < 0xF830:
+            behind = (distance(m, car, other) - 1) & WORD     # negative: the other car is behind
+            if behind < (-2000 & WORD):
                 break
-            ahead = (ahead + 50) & WORD
-            if ahead & SIGN:
-                speed = (m[car + SPEED] - m[other + SPEED]) & WORD
-                if not speed & SIGN or signed(ahead) < signed(speed) >> 3:
+            behind = (behind + 50) & WORD
+            if behind & SIGN:                                  # more than 50 behind: it counts only if it closes in within 8 steps
+                closing = (m[car + SPEED] - m[other + SPEED]) & WORD
+                if not closing & SIGN or signed(behind) < signed(closing) >> 3:
                     other = m[other + NEXT]
                     continue
-            if abs16((m[PIT_TARGET] - m[other + TARGET]) & WORD) >= 832:
+            if not _same_lane(m[PIT_TARGET], m[other + TARGET]):
                 other = m[other + NEXT]
                 continue
-            m[PIT_TARGET] = m[car + TARGET]
+            m[PIT_TARGET] = m[car + TARGET]                    # it keeps its lane
             break
     other, counter = m[car + PREVIOUS], [0]
-    while other != car:
+    while other != car:                                        # the first car within 1000 ahead in the lane: this one brakes for it
         _guard(counter)
         ahead = distance(m, car, other)
         if ahead >= 1000:
             break
-        if abs16((m[PIT_TARGET] - m[other + TARGET]) & WORD) < 832:
-            speed = (m[car + SPEED] - m[other + SPEED]) & WORD
+        if _same_lane(m[PIT_TARGET], m[other + TARGET]):
+            closing = (m[car + SPEED] - m[other + SPEED]) & WORD
             urge = (((180 - ahead) & WORD) << 1) & WORD
-            if signed(urge) + signed(speed) > 0:
-                brake = -((urge + speed) & WORD) & WORD
+            if signed(urge) + signed(closing) > 0:
+                brake = -((urge + closing) & WORD) & WORD
                 if signed(brake) <= signed(m[car + ACCELERATION]):
-                    if signed(brake) < signed(0xF8F8):
-                        brake = 0xFB50
+                    if signed(brake) < -1800:
+                        brake = -1200 & WORD
                     m[car + ACCELERATION] = brake
                 break
         other = m[other + PREVIOUS]
@@ -145,7 +153,7 @@ def _on_the_road(m, car):
 def _slow_road(m, car):
     """8D8E-8DA6."""
     along = m[car + ALONG]
-    if 4028 <= along < 0x926C:
+    if 4028 <= along < ROAD_END:
         return keep_clear(m, car, m[car + TARGET])
     return keep_clear(m, car, 1808)
 

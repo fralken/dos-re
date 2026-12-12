@@ -163,7 +163,7 @@ def _soft(m, car, other):
 
 
 def cars_near(m, car, link, limit):
-    """The cars next to this one in the list (link NEXT: those ahead, PREVIOUS: those behind), with their distance (negative ahead, as the contact
+    """The cars next to this one in the list (link NEXT: those behind, PREVIOUS: those ahead: ALONG counts down to the line), with their distance (negative ahead, as the contact
     routines take it), while they are nearer than `limit`."""
     other = car
     while True:
