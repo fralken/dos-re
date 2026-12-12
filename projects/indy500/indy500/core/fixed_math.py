@@ -11,9 +11,13 @@ LOAD_SEGMENT = 0x017D
 DATA_SEGMENT, STACK_SEGMENT = 0x1600, 0x25A5    # as seen at run time in Spice86
 
 
+WORD, DWORD = 0xFFFF, 0xFFFFFFFF                # masks of a 16-bit and a 32-bit value
+SIGN, MAX_SIGNED = 0x8000, 0x7FFF               # the sign bit of a word, the largest positive word
+
+
 def signed(value):
-    value &= 0xFFFF
-    return value - 0x10000 if value & 0x8000 else value
+    value &= WORD
+    return value - 0x10000 if value & SIGN else value
 
 
 def _table(segment, offset, count, code):
