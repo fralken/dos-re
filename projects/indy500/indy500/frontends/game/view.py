@@ -68,6 +68,7 @@ class GameView(TopView):
         self.demo = None                                      # the demo of the opening, made when the credits are over
         self.pretend_win = False                              # --won
         self.menus_music = False                              # the title music is playing (the winner's, until the ceremony ends)
+        self.ceremony_shown = None                            # the screen of the ceremony that is on the canvas
         self.ceremony = None                                  # the screen (0 to 2) of the victory ceremony that is shown
         if menus and self.audio.available and not no_sound:
             del car.driver.writes[:]                         # the car keeps quiet until its first session: the credits have the music
@@ -116,7 +117,7 @@ class GameView(TopView):
 
     def start_ceremony(self):
         """BECD: the title music, then three screens of pictures with the bar of the standings, each until a key."""
-        self.ceremony = 0
+        self.ceremony, self.ceremony_shown = 0, None
         self.start_winner_music()                              # (C4C2 starts it only if it is not playing)
         self.canvas.itemconfigure("world", state="hidden")
         self.canvas.delete("cockpit", "car", "panel", "menu")
@@ -134,9 +135,13 @@ class GameView(TopView):
         self.draw()
 
     def draw_ceremony(self):
+        """The screen is drawn once (the pictures take long to paint, and the music goes on meanwhile): a later call only moves the colours."""
         if self.cockpit is None:
             self.cockpit = Cockpit()
+        if self.ceremony_shown == self.ceremony:
+            return self.show_palette()
         self.cockpit.render_ceremony(self.car.m, self.ceremony)
+        self.ceremony_shown = self.ceremony
         self.show_cockpit()
 
     def menu_key(self, name):
