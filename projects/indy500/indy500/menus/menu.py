@@ -36,8 +36,8 @@ class Menu:
         self.text.move(m[COLUMN], m[ROW])
         for _ in range(m[LAST_ROW] - m[ROW]):
             for _ in range(m[LAST_COLUMN] - m[COLUMN] + 1):
-                self.text.character(0x20)
-            self.text.character(0x0D)
+                self.text.character(32)
+            self.text.character(13)
         self.text.colour(WHITE)
         left, right = m[COLUMN] * 8, m[LAST_COLUMN] * 8 + 7
         top, bottom = m[ROW] * 8 - 24, m[LAST_ROW] * 8 - 24

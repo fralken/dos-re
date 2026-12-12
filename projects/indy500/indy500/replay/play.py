@@ -9,6 +9,7 @@ from indy500.field.behaviour import distance_between
 from indy500.replay import cars as cars
 from indy500.sound import replay_sound
 from indy500.replay import camera as replay_camera
+from indy500.core.fixed_math import WORD
 
 FRAME, OLDEST, NEWEST = 0x2E8E, 0x2E90, 0x2E92
 STATE, TOGGLE, HELD, AT_END, OVER = 0x2F4C, 0x2F4D, 0x2F4E, 0x3084, 0x3085
@@ -18,21 +19,24 @@ STEP = recording.RECORD_BYTES
 LAST_FRAME = recording.RING_END
 LOG_FIRST, LOG_LAST, LOG_BYTES = recording.LOG_FIRST, recording.LOG_LAST, recording.LOG_BYTES
 VIEWS = 0x30AC
+FRAME_COUNT, PREVIOUS_ANGLE, TRACK_ANGLE, REDRAW_MARK = 0x9584, 0x2E8C, 0x95CA, 0x9854     # of the game
+LOADED, JUST_STARTED, MENU_STATE, MENU_FLAGS = 0x356F, 0x3087, 0x986D, 0x986F          # bytes: a replay file was loaded; the replay has just begun; flags the menus read
+VIEW, BEHIND_LATERAL, BEHIND_AHEAD, NEAREST = 0x2F4F, 0x2F50, 0x2F52, 0x2EAA          # the camera views and settings (replay/camera.py)
 
 
 def start(m):
     """9EAD (without the driver calls and the short tape): the first and the last frame of the tape and the first view."""
-    m[0x9584] = 0
-    m[0x2E8C] = m[0x95CA]
-    m.data[0x9854] = 1
-    newest = (m[recording.WRITE] - STEP) & 0xFFFF
+    m[FRAME_COUNT] = 0
+    m[PREVIOUS_ANGLE] = m[TRACK_ANGLE]
+    m.data[REDRAW_MARK] = 1
+    newest = (m[recording.WRITE] - STEP) & WORD
     if newest > LAST_FRAME:
         newest = LAST_FRAME
     m[NEWEST] = newest
-    m[OLDEST] = m[recording.WRITE] if m[recording.FRAMES] >= 0x12C else 0
+    m[OLDEST] = m[recording.WRITE] if m[recording.FRAMES] >= 300 else 0
     m[FRAME] = m[OLDEST]
     m[LOG_NEXT] = m[recording.LOG_START]
-    if m.data[0x356F] != 1:
+    if m.data[LOADED] != 1:
         cars.start(m)
     views = 5
     if m[recording.SESSION] == 2:
@@ -41,20 +45,20 @@ def start(m):
             entry = cars.ENTRIES + cars.ENTRY_BYTES * index
             if m[entry + 6] == m[recording.CAMERA_CAR]:
                 m[cars.LEADER_ENTRY] = entry
-    m.data[VIEWS], m.data[OVER], m.data[0x3087] = views, 0, 1
-    m.data[STATE] = 1 if m.data[0x986D] & 1 else 0
-    m.data[TOGGLE], m.data[0x2F4F] = 1, 0
-    m[0x2F50], m[0x2F52] = 0x12C0, 0x46
-    m[LOG_PLAYED], m[0x2EAA] = 0, 0
+    m.data[VIEWS], m.data[OVER], m.data[JUST_STARTED] = views, 0, 1
+    m.data[STATE] = 1 if m.data[MENU_STATE] & 1 else 0
+    m.data[TOGGLE], m.data[VIEW] = 1, 0
+    m[BEHIND_LATERAL], m[BEHIND_AHEAD] = 4800, 70
+    m[LOG_PLAYED], m[NEAREST] = 0, 0
 
 
 def skip_logged(m, buffer, frame, stack=None):
     """A6EE: going forward fast, the log entries of the frame that is left behind are passed over; then the effects are moved (C77C)."""
     if m.data[STATE] & 4:
-        before = (frame - STEP) & 0xFFFF                      # (the original compares with 0 and never takes the wrap)
+        before = (frame - STEP) & WORD                      # (the original compares with 0 and never takes the wrap)
         position = m[LOG_NEXT]
         while buffer[position] == before:
-            position = (position + LOG_BYTES) & 0xFFFF
+            position = (position + LOG_BYTES) & WORD
             if position > LOG_LAST:
                 position = LOG_FIRST
             m[LOG_NEXT] = position
@@ -98,7 +102,7 @@ def move(m, buffer, stack=None):
         if frame != m[OLDEST]:
             while True:
                 rewind_logged(m, buffer, frame)
-                frame = (frame - STEP) & 0xFFFF
+                frame = (frame - STEP) & WORD
                 if frame > LAST_FRAME:
                     frame = LAST_FRAME
                 if frame == m[OLDEST]:
@@ -133,8 +137,8 @@ def end_of_tape(m, stack=None):
     """A75E: at the oldest frame the first time the replay ends; the effects are cleared (C765)."""
     if m[FRAME] != m[OLDEST]:
         return
-    if m.data[0x3087] == 1:
-        m.data[0x3087] = 0
+    if m.data[JUST_STARTED] == 1:
+        m.data[JUST_STARTED] = 0
         return
     if m.data[STATE] & 1 or m.data[STATE] & 8:
         return
@@ -161,18 +165,18 @@ def play_effects(m, buffer, stack):
 def speed(m):
     """AFAE: the wheel word from the movement of the reference car along the lap since the last frame."""
     value = distance_between(m[PREVIOUS_ALONG], m[REFERENCE_ALONG])
-    m[WHEEL] = ((value & 0xFF) << 8 | (value & 0xFF)) & 0xFFFF
+    m[WHEEL] = ((value & 0xFF) << 8 | (value & 0xFF)) & WORD
 
 
 # The keys of A798 are bytes of the keyboard table of the code segment (cs:4C89 + the scan code): bit 7 is a new press (cleared when read), bit 0 a key that is down.
 KEYS = {"escape": 0x4C8A, "backspace": 0x4C97, "tab": 0x4C98, "p": 0x4CA2, "ctrl": 0x4CA6, "s": 0x4CA8, "lshift": 0x4CB3, "c": 0x4CB7,
-        "comma": 0x4CBC, "period": 0x4CBD, "rshift": 0x4CBF, "space": 0x4CC2, "up": 0x4CD1, "left": 0x4CD4, "right": 0x4CD6, "down": 0x4CD9}
+        "comma": 19644, "period": 19645, "rshift": 19647, "space": 19650, "up": 19665, "left": 19668, "right": 19670, "down": 19673}
 
 
 def change_view(m, step):
     views = m.data[VIEWS]
-    m.data[0x2F4F] = (m.data[0x2F4F] + step) % views
-    m.data[0x9854] = 1
+    m.data[VIEW] = (m.data[VIEW] + step) % views
+    m.data[REDRAW_MARK] = 1
 
 
 def keys(m, pressed, down=()):
@@ -184,7 +188,7 @@ def keys(m, pressed, down=()):
     shifted = bool({"lshift", "rshift"} & set(down))
 
     def leave():
-        m.data[0x986F] |= 1
+        m.data[MENU_FLAGS] |= 1
         m[WHEEL] = 0
         return True
 

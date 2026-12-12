@@ -6,6 +6,7 @@ of the recording, sorts the entries by them (A9B3, a quicksort: the order of equ
 finds the entry that the camera passes and AFBF makes, for the drawing, the list at `A31E` of the cars near it, as `visible_cars` of the scene does.
 """
 from indy500.field.behaviour import distance_between as distance
+from indy500.core.fixed_math import SIGN, WORD
 
 ENTRIES, ENTRY_BYTES, COUNT = 0x2CA6, 0x0E, 0x2E94
 SCRATCH = 0x2C22
@@ -15,7 +16,8 @@ CAMERA_LAP, NEAREST, REFERENCE_ENTRY, LEADER_ENTRY = 0x3080, 0x2EAA, 0x2EAC, 0x2
 LIMITS = 0x2E96, 0x2E98
 LIST = 0xA31E
 VIEW, CAMERA_ALONG = 0x2F4F, 0x2E86
-LAP_START, LAP = 0x1B12, 0x9AB0
+LAP_START, LAP = 6930, 39600
+ENTRY_HEADING = 0x0C                          # in an entry of the tape: the heading word
 
 
 def start(m):
@@ -23,7 +25,7 @@ def start(m):
     entry, car, count = ENTRIES, PLAYER, 0
     while True:
         m[entry + 6] = car
-        m[entry + 4] = ((((car - PLAYER) & 0xFFFF) // RECORD_BYTES) * 6) & 0xFFFF
+        m[entry + 4] = ((((car - PLAYER) & WORD) // RECORD_BYTES) * 6) & WORD
         car = m[car + PREVIOUS]
         count += 1
         entry += ENTRY_BYTES
@@ -36,15 +38,15 @@ def sort(m, first, last, start):
     """A9B3: sort the pairs (place, entry) of 4 bytes from `first` to `last` by the place, ascending (the quicksort of the original, step by step)."""
     if not last > first:
         return
-    si, di = (first - 4) & 0xFFFF, last
+    si, di = (first - 4) & WORD, last
     while True:
         pivot = m[last]
         while True:
-            si = (si + 4) & 0xFFFF
+            si = (si + 4) & WORD
             if not m[si] < pivot:
                 break
         while True:
-            di = (di - 4) & 0xFFFF
+            di = (di - 4) & WORD
             if di <= start or not m[di] > pivot:
                 break
         value = m[di + 2]
@@ -59,8 +61,8 @@ def sort(m, first, last, start):
     m[di] = m[si]
     m[si] = m[last]
     m[last] = pivot
-    sort(m, first, (si - 4) & 0xFFFF, start)
-    sort(m, (si + 4) & 0xFFFF, last, start)
+    sort(m, first, (si - 4) & WORD, start)
+    sort(m, (si + 4) & WORD, last, start)
 
 
 def build(m, buffer):
@@ -69,14 +71,14 @@ def build(m, buffer):
     frame, count = m[FRAME], m[COUNT]
     for index in range(count):
         entry = ENTRIES + ENTRY_BYTES * index
-        m[SCRATCH + 4 * index] = buffer[(m[entry + 4] + frame) & 0xFFFF]
+        m[SCRATCH + 4 * index] = buffer[(m[entry + 4] + frame) & WORD]
         m[SCRATCH + 4 * index + 2] = entry
-    sort(m, SCRATCH, (SCRATCH + 4 * (count - 1)) & 0xFFFF, SCRATCH)
+    sort(m, SCRATCH, (SCRATCH + 4 * (count - 1)) & WORD, SCRATCH)
     for index in range(count):                              # AA15
         entry = m[SCRATCH + 4 * index + 2]
         offset = m[entry + 4]
         for field in range(3):
-            m[entry + 8 + 2 * field] = buffer[(offset + 2 * field + frame) & 0xFFFF]
+            m[entry + 8 + 2 * field] = buffer[(offset + 2 * field + frame) & WORD]
     previous = m[SCRATCH + 2]
     if count == 1:
         m[previous] = m[previous + 2] = previous
@@ -93,9 +95,9 @@ def build(m, buffer):
 
 def nearest(m):
     """A091: the camera's place on the lap and the entry after the one whose distance to the camera is the greatest (the list is circular)."""
-    value = (-((m[CAMERA_ALONG] - LAP_START) & 0xFFFF)) & 0xFFFF
-    if value & 0x8000:
-        value = (value + LAP) & 0xFFFF
+    value = (-((m[CAMERA_ALONG] - LAP_START) & WORD)) & WORD
+    if value & SIGN:
+        value = (value + LAP) & WORD
     m[CAMERA_LAP] = value
     first = m[LEADER_ENTRY] if m.data[VIEW] == 5 else ENTRIES
     m[REFERENCE_ENTRY] = first
@@ -110,7 +112,7 @@ def nearest(m):
     m[NEAREST] = m[best_entry]
 
 
-FAR_LIMIT = 0x7D0
+FAR_LIMIT = 2000
 
 
 def visible(m):
@@ -120,12 +122,12 @@ def visible(m):
     start = m[NEAREST]
     view = m.data[VIEW]
     if view == 0:
-        if (m[start + 0x0C] + 0x4000) & 0x8000:
-            ahead_limit, behind_limit = 2, 0x0A
+        if (m[start + ENTRY_HEADING] + 0x4000) & SIGN:
+            ahead_limit, behind_limit = 2, 10
         else:
-            ahead_limit, behind_limit = 0x0A, 2
+            ahead_limit, behind_limit = 10, 2
     else:
-        ahead_limit = behind_limit = 0x21
+        ahead_limit = behind_limit = 33
     m[LIMITS[0]], m[LIMITS[1]] = ahead_limit, behind_limit
     chosen = []
     entry = start
@@ -153,14 +155,14 @@ def visible(m):
     if entry:
         entry = m[entry + 2]
         while entry != start:
-            value = (distance(m[CAMERA_LAP], m[entry + 8]) - 1) & 0xFFFF
+            value = (distance(m[CAMERA_LAP], m[entry + 8]) - 1) & WORD
             if value < 0xF830:
                 break
             behind.append((entry, value))
             if len(behind) == behind_limit:
                 break
             entry = m[entry + 2]
-    m[LIST] = (m[LIST] + len(behind)) & 0xFFFF
+    m[LIST] = (m[LIST] + len(behind)) & WORD
     for entry, value in reversed(behind):
         for word in (value, m[entry + 6], m[entry + 8], m[entry + 10], m[entry + 12]):
             m[out] = word

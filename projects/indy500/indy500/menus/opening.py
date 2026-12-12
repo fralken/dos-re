@@ -6,6 +6,7 @@ until compared (see `tests/test_opening.py`)."""
 from indy500.core import archive
 from indy500.drivers import gfx
 from indy500.drivers.text import Text
+from indy500.core.fixed_math import WORD
 
 DELAY, DEADLINE, POINTER, FLAG = 0x38C, 0x38E, 0x390, 0x392     # data segment: ticks a screen stays, when the next is due, the script, set when it is over
 SCRIPT, END, LAST_RECORD, TICKS = 0x393, 0x3A9, 0x3A7, 0x9865        # the first word, the pointer when the script is over, the last word, the tick counter
@@ -20,7 +21,7 @@ def start(m, ega, indy1):
         gfx.draw_picture(ega, archive.item(indy1, item)[:gfx.ITEM_SIZE], number)
     m[DEADLINE] = m[TICKS]
     m[POINTER] = SCRIPT
-    m[DELAY] = 0xF0
+    m[DELAY] = 240
     m.data[FLAG] = 0
 
 
@@ -45,5 +46,5 @@ def step(m, ega, code, key_pressed=False):
         if record:
             m[POINTER] += 2
             show(m, ega, code, record)
-            m[DEADLINE] = (m[TICKS] + m[DELAY]) & 0xFFFF
+            m[DEADLINE] = (m[TICKS] + m[DELAY]) & WORD
     return m[POINTER] == END

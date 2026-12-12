@@ -10,8 +10,9 @@ Status: `hypothesized` (read in the code; the game's own file loads and its stru
 from indy500.core.memory import Memory
 from indy500.gameplay import recording
 from indy500.replay import cars
+from indy500.core.fixed_math import WORD
 
-RING, ENTRIES_BYTES, LOG_BYTES, LOG_AT = 0xE808, 0x1CE, 0x17CA, 0xE808
+RING, ENTRIES_BYTES, LOG_BYTES, LOG_AT = 0xE808, 462, 6090, 0xE808
 COUNT, WRITE, FRAMES, CAMERA, LOG_START, LEADER_FLAG, SESSION = 0x2E94, 0x2E74, 0x2E76, 0x2EB8, 0x2F44, 0x30AB, 0x9560
 LOADED, FILE_SESSION, SAVED_SESSION = 0x356F, 0x3570, 0x3571       # a replay was loaded; the session kind in the file; the session of the game while it is shown
 SIZE = RING + ENTRIES_BYTES + 8 + LOG_BYTES + 2 + 2
@@ -19,12 +20,12 @@ SIZE = RING + ENTRIES_BYTES + 8 + LOG_BYTES + 2 + 2
 
 def relocate(m, sign):
     """0BD2E-0BD3D / 0BE14-0BE23: the pointers of the 33 entries and of the camera car, as offsets (-1) or as addresses (+1)."""
-    m[CAMERA] = (m[CAMERA] + sign * cars.PLAYER) & 0xFFFF
-    for index in range(0x21):
+    m[CAMERA] = (m[CAMERA] + sign * cars.PLAYER) & WORD
+    for index in range(33):
         entry = cars.ENTRIES + cars.ENTRY_BYTES * index
-        m[entry] = (m[entry] + sign * cars.ENTRIES) & 0xFFFF
-        m[entry + 2] = (m[entry + 2] + sign * cars.ENTRIES) & 0xFFFF
-        m[entry + 6] = (m[entry + 6] + sign * cars.PLAYER) & 0xFFFF
+        m[entry] = (m[entry] + sign * cars.ENTRIES) & WORD
+        m[entry + 2] = (m[entry + 2] + sign * cars.ENTRIES) & WORD
+        m[entry + 6] = (m[entry + 6] + sign * cars.PLAYER) & WORD
 
 
 def save(m, buffer):
