@@ -12,8 +12,8 @@ EYE_PITCH = 0x9922
 EYE_X = 0x9924
 EYE_Y = 0x9926
 EYE_Z = 0x9928
-VAR_A31E = 0xA31E
-VAR_A51E = 0xA51E
+VISIBLE_CARS = 0xA31E                   # the list of the cars to draw, right after the 33 records (replay/cars.LIST)
+PIT_STRETCH = 0xA51E                    # byte: FFh when the car being placed is on the stretch of the pits (set by 8223 and 826E): not in the mirrors
 UP_SCALED = (0x994E, 0x9950, 0x9952)          # the up row of the camera matrix at the other scale (camera.py writes it with 9940-994C)
 
 
@@ -67,7 +67,7 @@ def visible_cars(m):
 
 def listed_cars(m):
     """The cars as a list at A31E that something else made (the replay's AFBF): (distance, car, along, lateral, angle), the farthest first."""
-    count, address, entries = m[VAR_A31E], 0xA320, []
+    count, address, entries = m[VISIBLE_CARS], 0xA320, []
     for _ in range(count):
         entries.append(tuple(m[address + 2 * k] for k in range(5)))
         address += 10
@@ -169,7 +169,7 @@ def _heading(m, heading, table, step):
 
 def mirror_sprite(m, directory, car, angle, point):
     """8498-8552: the sprite of a car behind the camera for the mirrors, or None."""
-    if not m.data[SCENE_FLAGS] & 1 or m.data[VAR_A51E] & 1:
+    if not m.data[SCENE_FLAGS] & 1 or m.data[PIT_STRETCH] & 1:
         return None
     depth = point.depth
     if depth >= MIRROR_LIMIT:
