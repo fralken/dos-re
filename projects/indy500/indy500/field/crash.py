@@ -326,43 +326,36 @@ def _pit_wall(m, car, bp):
     return effects
 
 
+def _with_sign(value, negative):
+    """The word of a value, negated if `negative`."""
+    return -value & WORD if negative else value & WORD
+
+
 def crash_motion(m, car):
     """9614-96D4: a crashed car slides, slows down and loses its lean.
 
     The routine drops its return address: the steering of the caller is skipped.
     """
     angle = m[car + ANGLE]
-    mask = WORD if angle & SIGN else 0
-    value = abs16(angle)
-    if value > 0x4000:
-        value = (0x4000 - value) & WORD
-    grip = m[GRIP_CURVE + 2 * (value >> 8)]
-    speed_byte = m.data[car + SPEED + 1]
-    push = (((50 - speed_byte) & WORD) << 2) & WORD
-    if not m[car + ANGLE_RATE] & SIGN:
-        push = (-push) & WORD
-    m.add(car + ANGLE_RATE, push)
+    turned = abs16(angle)
+    if turned > 0x4000:
+        turned = (0x4000 - turned) & WORD
+    grip = m[GRIP_CURVE + 2 * (turned >> 8)]
+    speed_byte = m.data[car + SPEED_HIGH]
+    spin = (50 - speed_byte) << 2                   # the spin changes against its sign, less at speed
+    m.add(car + ANGLE_RATE, spin if m[car + ANGLE_RATE] & SIGN else -spin)
     pull = max(_BANK_PULL[speed_byte], 1500)
-    along, across = polar(_mul_high(grip, pull), m[car + ANGLE])
-    drag = abs16(across)
-    drag = ((_mul_high(_ROLL_DRAG[speed_byte], m[car + DRAG]) + drag) & WORD)
-    if drag < 800:
-        drag = 800
-    drag >>= 1
-    borrow = m[car + SPEED] < drag
-    m.add(car + SPEED, -drag)
-    if borrow:
+    along, across = polar(_mul_high(grip, pull), angle)
+    drag = max((_mul_high(_ROLL_DRAG[speed_byte], m[car + DRAG]) + abs16(across)) & WORD, 800) >> 1
+    if m[car + SPEED] < drag:                       # the car stops
         for field in (SPEED, ANGLE_RATE, LATERAL_SPEED, LATERAL_ACCELERATION):
             m[car + field] = 0
         m[car + TARGET] = m[car + LATERAL]
         return
-    lateral = (((-along) & WORD) << 2) & WORD
-    value = lateral >> 8 | (0xFF00 if lateral & SIGN else 0)
-    value = ((value & WORD) ^ mask) - mask & WORD
-    limit = m[car + SPEED] >> 6
-    kept = value
-    if abs16(value) >= limit:
-        kept = ((limit ^ (WORD if value & SIGN else 0))
-                - (WORD if value & SIGN else 0)) & WORD
-    m[car + LATERAL_ACCELERATION] = kept
+    m.add(car + SPEED, -drag)
+    sideways = _with_sign(signed(-along << 2) >> 8, angle & SIGN)
+    limit = m[car + SPEED] >> 6                     # it slides sideways at most by a 64th of its speed
+    if abs16(sideways) >= limit:
+        sideways = _with_sign(limit, sideways & SIGN)
+    m[car + LATERAL_ACCELERATION] = sideways
     m[car + TARGET] = m[car + LATERAL]
