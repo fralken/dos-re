@@ -48,17 +48,17 @@ def impact_effect(m):
     if not energy:
         return None
     lateral = (m[LATERAL] << 4) & WORD
-    offset = (lateral - m[PLAYER + 8]) & WORD
+    offset = (lateral - m[PLAYER + c.LATERAL]) & WORD
     along = (-((m[ALONG_LAP] - LAP_START) & WORD)) & WORD
     if along & SIGN:
         along = (along + LAP_BYTES) & WORD
-    difference = ((m[PLAYER + 6] >> 1) - (along >> 1)) & WORD
+    difference = ((m[PLAYER + c.ALONG] >> 1) - (along >> 1)) & WORD
     if not difference & SIGN:
         if difference >= 200:
             difference = (difference - HALF_LAP) & WORD
-    elif difference <= 0xFF38:
+    elif difference <= (-200 & WORD):
         difference = (difference + HALF_LAP) & WORD
-    return along, lateral, (difference & 0xFF) << 8, offset, m[PLAYER + c.WEIGHT], energy
+    return along, lateral, (difference & 0xFF) << 8, offset, m[PLAYER + c.COLOURS], energy
 
 
 def world_step(m, keys, stack=None):

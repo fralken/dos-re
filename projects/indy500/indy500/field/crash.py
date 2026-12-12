@@ -25,7 +25,7 @@ CRASHED_NEXT = 0x32
 SPEED_HIGH = SPEED + 1            # the high byte of the speed word
 CAMERA_QUEUE, CAMERA_TIME = 0x2F42, 0x12C
 CRASH_FLAG, PIT_OPEN = 0xA51D, 0xA51C
-FRONT_WEIGHT, REAR_WEIGHT = 0x19, 0x1A      # bytes read for the effect
+FIRST_COLOUR, SECOND_COLOUR = 0x19, 0x1A    # the two colours of the livery (cars.COLOURS), one of each car goes to the effect
 HARD_HIT = 160
 SIDE_LIMIT = 624
 CRASH_REASON = 0x18
@@ -130,7 +130,7 @@ def collide_near(m, car, other, distance_value):
         return True, []
     effects = [(m[other + ALONG], m[other + LATERAL], (m[car + SPEED] + (along << 2)) & WORD,
                 (m[car + LATERAL_SPEED] + (across >> 1)) & WORD,
-                m.data[car + REAR_WEIGHT] | m.data[other + FRONT_WEIGHT] << 8, closing)]
+                m.data[car + SECOND_COLOUR] | m.data[other + FIRST_COLOUR] << 8, closing)]
     # the hit turns both cars the same way, by the distance times the gap across plus the side times the gap along
     twist = signed(m[DIRECTION_ALONG]) * (across >> 3) + (signed(side) >> 5) * (along >> 3)
     m.add(car + ANGLE_RATE, twist)
@@ -231,13 +231,13 @@ def wall_limits(m, along, lateral):
 
 
 def _table_limits(m, along):
-    """95D2-95EA."""
+    """95D2-95EA: the inner and the outer limit of the walls at this place on the lap (the tables of the stack segment, times 16)."""
     index = ((along >> 3) << 1) & WORD
     return (stack_word(INNER_TABLE, index) << 4) & WORD, (stack_word(OUTER_TABLE, index) << 4) & WORD
 
 
 def _end_of_lap(lateral):
-    """9598-95AB."""
+    """9598-95AB: the limits at the end of the lap, by the side of the pit wall the car is on (the pit lane, or the track)."""
     if lateral < 4800:
         return 320, 4480
     return 5120, 9280

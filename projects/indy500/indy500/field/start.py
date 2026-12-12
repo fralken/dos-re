@@ -75,7 +75,7 @@ def prepare_cars(m):
             m.data[address] = 4
         entry = m[TABLE_POINTER]
         if car != PLAYER:
-            m[car + c.WEIGHT] = m[entry]
+            m[car + c.COLOURS] = m[entry]
             m.data[car + c.GAP_SIGN] = m.data[entry + 2]
         for field, base, scale in ((c.CHANGING, 3, 5), (c.DRAG, 7, 9), (c.CORNER_DRAG, 11, 13)):
             word = random(m)
@@ -87,7 +87,7 @@ def prepare_cars(m):
         m[car + s.STALL] = m[STALL_POSITION]
         position = (m[STALL_POSITION] - STALL_STEP) & WORD
         m[STALL_POSITION] = FIRST_STALL if position == LAST_STALL else position
-        m.data[car + 5] = 0
+        m.data[car + c.POSITION] = 0
         for field in (c.SPEED, c.LATERAL_SPEED, c.LATERAL_ACCELERATION, c.ANGLE, c.ANGLE_RATE):
             m[car + field] = 0
         m.data[car + c.FLAGS] = 0

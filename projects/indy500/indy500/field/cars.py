@@ -34,8 +34,8 @@ BEHAVIOUR = 0x26                    # address of the routine that chooses the ta
 LAPS_DONE = 0x2C                    # byte
 BEHIND, AHEAD = 0x36, 0x38          # list of the race order
 TIME_GAP, LAP_GAP = 0x40, 0x42
-GAP_SIGN = 0x43                     # byte, bit 7: the gap to the car ahead is negative
-WEIGHT = 0x19                       # word: the two weight bytes (front, rear)
+GAP_SIGN = NUMBER = 0x43            # byte: bits 0-6 the car's number (shown in the standings), bit 7 the gap to the car ahead is negative
+COLOURS = 0x19                      # word: the two colours of the livery (AL and AH of the sprites, the colours of the effects)
 CHANCE_COUNTER = 0x35               # byte, counts steps between two chances of an incident
 
 LEADER = 0x9A50                     # head of the race order

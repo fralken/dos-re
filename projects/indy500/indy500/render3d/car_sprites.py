@@ -22,6 +22,7 @@ CARS_PREVIOUS, CARS_NEXT, PLAYER = 0x02, 0x00, 0x9A5A
 
 
 CAR_ALONG, CAR_LATERAL, CAR_ANGLE, CAR_COLOURS = 0x06, 0x08, 0x0A, 0x19
+TAKEN_AWAY = -9000                            # a car with a lateral below this is not on the track (gameplay/rules.GONE is -10000)
 
 
 CAMERA_HEADING, CAMERA_REFERENCE = 0x9548, 0x9552
@@ -185,7 +186,7 @@ def car_sprite(m, directory, entry, mirrors=False):
     """83B3 and 8440-8497: what to draw for one car, as (groups, colours, column, row, mirror, scales),
     or None when the car is not in view. With `mirrors`, a car behind the camera gives a `MirrorSprite`."""
     _, car, along, lateral, angle = entry
-    if signed(lateral) <= signed(0xDCD8):
+    if signed(lateral) <= TAKEN_AWAY:
         return None
     colours = m[car + CAR_COLOURS]
     plane.track_to_plane(m, along, lateral)
@@ -211,7 +212,7 @@ def far_sprite(m, directory, entry):
     """8553: what to draw for one car when the camera is high (the far set of sprites): (groups, colours, column, row, mirror, scales), or None.
     Like `car_sprite` but with 11 sizes of 32 headings, and the heading is corrected for the camera looking down (85DC-85FC)."""
     _, car, along, lateral, angle = entry
-    if signed(lateral) <= signed(0xDCD8):
+    if signed(lateral) <= TAKEN_AWAY:
         return None
     colours = m[car + CAR_COLOURS]
     plane.track_to_plane(m, along, lateral)
