@@ -18,7 +18,8 @@ The [documentation](../README.md) says what is known (its index lists the topic 
 | 10 | [Graphics I: the EGA](10-ega.md) | done |
 | 11 | [Graphics II: the 3D scene and the cockpit](11-cockpit.md) | done |
 | 12 | [Instant Replay](12-replay.md) | done |
-| 13 | [Epilogue: architecture, open points, lessons](13-epilogue.md) | done |
+| 13 | [The opening, the menus and the ceremony](13-menus.md) | done |
+| 14 | [Epilogue: architecture, open points, lessons](14-epilogue.md) | done |
 
 Words used in all of them: [glossary.md](glossary.md).
 

@@ -1,20 +1,20 @@
-# 13. Epilogue: architecture, open points, lessons
+# 14. Epilogue: architecture, open points, lessons
 
 ## The problem
-After twelve instalments the question is: what exists now, how much of it can be trusted, and what would one do differently? An honest answer needs three things: a map of the code, a list of what is not done, and the lessons that apply beyond this game.
+After thirteen instalments the question is: what exists now, how much of it can be trusted, and what would one do differently? An honest answer needs three things: a map of the code, a list of what is not done, and the lessons that apply beyond this game.
 
 ## The investigation
 **What was built.** A set of Python packages that reproduce the logic of the game, a software model of the two chips it drives (video and sound), and two programs on top of them: a stylised view from above, and the full game with the view from the cockpit and the Instant Replay.
-At the time of writing the rebuilt logic is about 12,500 lines of Python in 13 packages; the comparisons with the original are about 6,800 lines in 61 test programs, plus about 2,000 lines of scripts for the live comparisons. Everything reads the user's own copy of the game; nothing of it is in the repository.
+At the time of writing the rebuilt logic is about 14,000 lines of Python in 14 packages (the programs included); the comparisons with the original are about 7,300 lines in 69 test programs, plus about 2,400 lines of live comparisons for the live comparisons. Everything reads the user's own copy of the game; nothing of it is in the repository.
 
-**What was added after the instalments were written:** the opening (credits and title music), the demo (a race simulated while it is shown, compared with the running game's tape), the menus with the File items (settings and instant replay files), and the victory ceremony; the full game program starts with them and drives from the cockpit. They are in [menu.md](../menu.md); they have no instalment of their own yet. Nothing of the planned list is left.
+**What was built last:** the opening (credits and title music), the demo, the menus with their files, and the victory ceremony (instalment 13). With them the full game program starts as the original does and drives from the cockpit. Nothing of the planned list is left.
 
 ## The algorithm
 ### The architecture
-![The layers of the code](13-layers.svg)
+![The layers of the code](14-layers.svg)
 
 The shape came late (the last commits of the history put the code in layers). Three of its properties matter:
-- the **logic knows nothing of the screen**, so the same step runs in a window, in a test and in the replay (instalments 4 to 8);
+- the **logic knows nothing of the screen**, so the same step runs in a window, in a test and in the replay (instalments 4 to 8, and the demo of 13 runs the same step);
 - the **hardware models know nothing of the game** (`Ega`, `OPL2`), so they could be checked on their own (instalments 9 and 10);
 - the **tests import the code, never the other way round**, and a script that the tests run first rejects imports in the wrong direction.
 
@@ -42,6 +42,7 @@ The table summarises *how much* each area was verified. The detail, and the limi
 | EGA driver | 10 | planes compared in Unicorn; some exhaustive checks |
 | 3D scene, cockpit | 11 | the picture pixel by pixel: 0 to a few pixels apart in the frames compared (the crowd and the Sky view aside) |
 | Instant Replay | 12 | Unicorn and live; the Sky view still differs |
+| Menus, demo, ceremony | 13 | the drawing of the menus and credits and the pictures of the ceremony pixel for pixel; the demo's tape frame by frame; the flow and the music not compared |
 
 The common property of the checks is that they compare *everything* (the whole data segment, the four planes, the writes to the chip), so an error that the author did not think of is still found. A second property is that each check was **tried against a planted error** before it was believed.
 
@@ -53,6 +54,7 @@ The list is kept in `open-points.md`, from where the main points come:
 - **sound**: the rarer one-shot effects and the options of the sound menu; the chip checked by ear only;
 - the **burst tyre** (which tyre, which bit), and **causes never found** of two live anomalies (an abort and a car that stayed still);
 - **not played end to end**: a long race with pit stops, flags, damage and retirements;
+- **menus, demo, ceremony**: the flow (what each key does, when the music starts) is the rebuild's reading; the replay file was never compared with one the original wrote; three dark dashes in the demo's crash;
 - **assumed**: the liveries of the red and yellow car are copied from the blue one's measurement.
 The names of variables and routines are interpretations everywhere.
 

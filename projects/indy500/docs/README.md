@@ -20,7 +20,7 @@ Facts and findings about the game (read in the code, measured in the running gam
 | [replay.md](replay.md) | The Instant Replay: recording, playback, cameras, keys, end of tape, sound, comparisons with the game |
 | [menu.md](menu.md) | The command line, the credits, the menus, the demo of the opening, the instant replay file, the victory ceremony |
 | [programs.md](programs.md) | The driving programs built on the rebuild (the view from above, the full game with its options) |
-| [story/](story/README.md) | The same work told in instalments for a reader new to it (13 instalments, the glossary, the figures) |
+| [story/](story/README.md) | The same work told in instalments for a reader new to it (14 instalments, the glossary, the figures) |
 
 Where to start: a newcomer reads [story/](story/README.md) first (how it was found), then the topic files above (what is known, with the evidence); someone who wants to continue starts from
 [open-points.md](open-points.md). The package layout of the sources is in [`../indy500/README.md`](../indy500/README.md) and the rules of the project in [`../CLAUDE.md`](../CLAUDE.md).
