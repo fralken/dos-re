@@ -9,16 +9,17 @@ docs/README.md).
 Wheels are always in the order rear left, rear right, front left, front right.
 """
 from indy500.core.car_state import ALONG_LAP, LATERAL, TRACK_ANGLE
-from indy500.core.fixed_math import cos_sin, signed
+from indy500.core.fixed_math import SIGN, WORD, cos_sin, signed
 from indy500.physics.motion import TOTAL_ACROSS, TOTAL_ALONG, divide
 from indy500.physics.tyre_forces import LOAD, ROLLING_RESISTANCE, SLIDE_LIMIT, SURFACE_FLAGS
 from indy500.core.car_state import HEADING
 
 WHEEL_ALONG_LAP, WHEEL_LATERAL = 0x9758, 0x9760
 BUMP_PHASE, BUMP_TABLE = 0x97B5, 0x09E6          # table: 256 words
-GRASS_GRIP, GRASS_DRAG = 0x6666, 0x8F5
+GRASS_GRIP, GRASS_DRAG = 26214, 2293
 HEIGHT, HEIGHT_CHANGE = 0x97D3, 0x97CB           # of the surface under each wheel
-CHANGE_SUMS = ((0x97DB, (0, 2)), (0x97DD, (1, 3)), (0x97DF, (2, 3)), (0x97E1, (0, 1)))
+SUM_A, SUM_B, SUM_C, SUM_D = 0x97DB, 0x97DD, 0x97DF, 0x97E1       # sums of the changes of height of two wheels
+CHANGE_SUMS = ((SUM_A, (0, 2)), (SUM_B, (1, 3)), (SUM_C, (2, 3)), (SUM_D, (0, 1)))
 BASE_LOAD = 0x9634                               # per wheel, before transfers
 # Weight transfers: front and rear (sideways), left and right (lengthwise).
 FRONT_ROLL, REAR_ROLL, LEFT_PITCH, RIGHT_PITCH = 0x97C3, 0x97C5, 0x97C7, 0x97C9
@@ -38,7 +39,7 @@ def shift_right(value, places=1):
 
 def place_wheels(m):
     """1D1E-1DAC: position of each wheel along and across the track."""
-    cosine, sine = cos_sin((m[HEADING] - m[TRACK_ANGLE]) & 0xFFFF)
+    cosine, sine = cos_sin((m[HEADING] - m[TRACK_ANGLE]) & WORD)
     c, s = cosine >> 9, sine >> 9
     half_c, half_s = c >> 1, s >> 1
     along = (-(half_s + c) >> 1, (half_s - c) >> 1, (c - half_s) >> 1, (half_s + c) >> 1)
@@ -50,45 +51,45 @@ def place_wheels(m):
 
 def kerb_before(along, across):
     """Stretches before 26ACh: the original adds in turn until an addition carries."""
-    a = (along - 0x26AC) & 0xFFFF
-    for add, test in ((0x15E, lambda a: across < 0x85),
-                      (0x136, lambda a: False),
-                      (0x12C, lambda a: ((a >> 2) + 0xE1) < across),
-                      (0x16BC, lambda a: 0xE1 < across),
-                      (0x12C, lambda a: ((0x12C - (a >> 2)) & 0xFFFF) < across)):
+    a = (along - 9900) & WORD
+    for add, test in ((350, lambda a: across < 133),
+                      (310, lambda a: False),
+                      (300, lambda a: ((a >> 2) + 225) < across),
+                      (5820, lambda a: 225 < across),
+                      (300, lambda a: ((300 - (a >> 2)) & WORD) < across)):
         a += add
-        if a > 0xFFFF:
-            return test(a & 0xFFFF)
+        if a > WORD:
+            return test(a & WORD)
     return False
 
 
 def off_track(along, across):
     """420A, first part: is this point of the track on grass or a kerb? across is >= 0."""
-    if across >= 0x128 or along >= 0x92F4:
+    if across >= 296 or along >= 0x92F4:
         return False
-    if along >= 0x289B:
-        a = along - 0x4D58
-        if 0 <= a < 0x5A0:
-            return across < (a >> 4) + 0xD2
-        if 0x5A0 <= a < 0x210C:
-            return across < 0x128
-        if 0x210C <= a < 0x26AC:
-            return across < ((0x26AC - a) >> 4) + 0xD2
-        if a >= 0x4308:
-            return across < (0xD2 - (a - 0x4308) * 0xD2 // 0x294) & 0xFFFF
-        return across < 0xD2
-    if along >= 0x26AC:
-        return across < (along - 0x26AC) * 0x4D // 0x1EF + 0x85
+    if along >= 10395:
+        a = along - 19800
+        if 0 <= a < 1440:
+            return across < (a >> 4) + 210
+        if 1440 <= a < 8460:
+            return across < 296
+        if 8460 <= a < 9900:
+            return across < ((9900 - a) >> 4) + 210
+        if a >= 17160:
+            return across < (210 - (a - 17160) * 210 // 660) & WORD
+        return across < 210
+    if along >= 9900:
+        return across < (along - 9900) * 77 // 495 + 133
     return kerb_before(along, across)
 
 
 def surface(m, along, across):
     """420A: return (off the asphalt, height of the surface) at a point of the track."""
     m[BUMP_PHASE] = along
-    across = 0 if across & 0x8000 else across
+    across = 0 if across & SIGN else across
     if off_track(along, across):
         return True, m[BUMP_TABLE + 2 * ((across + along) & 0xFF)]
-    if across < 0xF0:
+    if across < 240:
         return False, 0xFF80 if along & 0x80 else 0x0080
     return False, 0
 
@@ -117,15 +118,15 @@ def bumps(m):
 
 def fraction(a, b):
     """imul, shift left once, keep the high word."""
-    return (signed(a) * signed(b) << 1) >> 16 & 0xFFFF
+    return (signed(a) * signed(b) << 1) >> 16 & WORD
 
 
 def transfer(m, force, divisor, damping, split, first, second, total):
     """Move the two weight transfers of one axis toward what the force asks for."""
-    change = (divide(signed(force), divisor) - m[total]) & 0xFFFF
-    damped = (change - fraction(m[damping], change)) & 0xFFFF
+    change = (divide(signed(force), divisor) - m[total]) & WORD
+    damped = (change - fraction(m[damping], change)) & WORD
     change = fraction(m[damping], change)
-    share = ((m[split] >> 1) + 0x3FFF) & 0xFFFF
+    share = ((m[split] >> 1) + 16383) & WORD
     m.add(first, fraction(share, change))
     m.add(second, fraction(share, damped))
     m[total] = m[first] + m[second]
@@ -138,11 +139,11 @@ def weight_transfer(m):
     """
     transfer(m, m[TOTAL_ACROSS], 5, ROLL_DAMPING, ROLL_SPLIT, FRONT_ROLL, REAR_ROLL, ROLL)
     roll_part = divide(signed(m[ROLL]) << 11, m[ROLL_SPLIT])
-    m[TILT_ROLL] = roll_part + divide(signed(m[0x97DD] - m[0x97DB]) << 9,
+    m[TILT_ROLL] = roll_part + divide(signed(m[SUM_B] - m[SUM_A]) << 9,
                                       0x8FFF - m[ROLL_SPLIT])
     transfer(m, m[TOTAL_ALONG], 8, PITCH_DAMPING, PITCH_SPLIT, LEFT_PITCH, RIGHT_PITCH, PITCH)
     pitch_part = divide((signed(m[PITCH]) << 11) * 3, m[PITCH_SPLIT])
-    m[TILT_PITCH] = pitch_part + divide(signed(m[0x97DF] - m[0x97E1]) << 11,
+    m[TILT_PITCH] = pitch_part + divide(signed(m[SUM_C] - m[SUM_D]) << 11,
                                         0x8FFF - m[PITCH_SPLIT])
     return roll_part, pitch_part
 
@@ -153,15 +154,15 @@ def wheel_loads(m):
             (REAR_ROLL, 1, LEFT_PITCH, 1), (REAR_ROLL, -1, RIGHT_PITCH, 1),
             (FRONT_ROLL, 1, LEFT_PITCH, -1), (FRONT_ROLL, -1, RIGHT_PITCH, -1))):
         load = (m[BASE_LOAD + 2 * wheel] + roll_sign * m[roll]
-                + pitch_sign * m[pitch]) & 0xFFFF
-        m[LOAD[wheel]] = 0 if load & 0x8000 else load
+                + pitch_sign * m[pitch]) & WORD
+        m[LOAD[wheel]] = 0 if load & SIGN else load
 
 
 def settle(m):
     """2006-2053: every transfer loses one unit toward zero."""
     for value in (FRONT_ROLL, REAR_ROLL, LEFT_PITCH, RIGHT_PITCH):
         if m[value]:
-            m.add(value, 1 if m[value] & 0x8000 else -1)
+            m.add(value, 1 if m[value] & SIGN else -1)
     m[ROLL] = m[FRONT_ROLL] + m[REAR_ROLL]
     m[PITCH] = m[LEFT_PITCH] + m[RIGHT_PITCH]
 
@@ -172,12 +173,12 @@ def wheel_angles(m, roll_part, pitch_part):
     total = signed(roll_part + pitch_part) >> 1             # used by the right wheels
     travel = []
     for wheel in range(4):
-        spring = signed(divide(signed(m[BASE_LOAD + 2 * wheel] - 0x3E8), m[SPRING[wheel]]))
+        spring = signed(divide(signed(m[BASE_LOAD + 2 * wheel] - 1000), m[SPRING[wheel]]))
         if wheel % 2 == 0:
-            value = (0x100 - difference - spring) & 0xFFFF
+            value = (256 - difference - spring) & WORD
         else:
-            value = (total - spring + 0x100) & 0xFFFF
-        travel.append(0 if value & 0x8000 else min(value, 0x23E))
+            value = (total - spring + 256) & WORD
+        travel.append(0 if value & SIGN else min(value, 574))
     for wheel, value in enumerate(travel):
         m[WHEEL_ANGLE + 2 * wheel] = value
     m.data[GAUGE] = (travel[2] << 3) >> 8 & 0xFF
