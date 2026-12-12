@@ -95,7 +95,7 @@ class GameView(TopView):
             self.keys.clear()
             self.in_menu = True
             self.menus.enable_driving()
-            self.menus.open_main(0)
+            self.menus.open_main(0, silence=not self.car.m.data[CEREMONY_FLAG] & 4)   # the winner's music goes on to the ceremony
             if self.car.m.data[CEREMONY_FLAG] & 4:                # the player won the race: the ceremony comes before the menu (B22F, BECD)
                 self.start_ceremony()
             self.draw()

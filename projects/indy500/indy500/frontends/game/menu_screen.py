@@ -71,9 +71,10 @@ class MenuScreen:
         if self.m.data[attributes + RESUME] == AVAILABLE:
             self.m.data[attributes + REPLAY] = AVAILABLE
 
-    def open_main(self, selected=PRACTICE):
+    def open_main(self, selected=PRACTICE, silence=True):
         """Draw the main menu on a black screen; the title music stops (the menus are silent)."""
-        self.stop_music()
+        if silence:
+            self.stop_music()
         self.stage = "main"
         self.paint_background()
         self.show(screens.MAIN, selected)
