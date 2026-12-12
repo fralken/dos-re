@@ -30,7 +30,7 @@ import time
 import tkinter
 
 from indy500.core import car_state
-from indy500.core.fixed_math import cos_sin, signed
+from indy500.core.fixed_math import WORD, cos_sin, signed
 from indy500.core.memory import Memory
 from indy500.drivers import palette
 from indy500.drivers.adlib import AdlibDriver
@@ -68,7 +68,7 @@ def edge_points(m):
         place = plane_point(along)
         scratch = Memory(m.data)
         x, y = place(CORNER_MIDDLE)
-        scratch[car_state.X], scratch[car_state.Y] = x & 0xFFFF, y & 0xFFFF
+        scratch[car_state.X], scratch[car_state.Y] = x & WORD, y & WORD
         k.track_position(scratch)
         limits = signed(scratch[k.LIMIT_INNER]), signed(scratch[k.LIMIT_OUTER])
         border = next((across for across in range(limits[0], 0x129)
@@ -253,7 +253,7 @@ class TopView:
         line = plane_point(g.FINISH_LINE)
         scratch = Memory(self.car.m.data)
         x, y = line(CORNER_MIDDLE)
-        scratch[car_state.X], scratch[car_state.Y] = x & 0xFFFF, y & 0xFFFF
+        scratch[car_state.X], scratch[car_state.Y] = x & WORD, y & WORD
         k.track_position(scratch)
         ends = [line(signed(scratch[limit])) for limit in (k.LIMIT_INNER, k.LIMIT_OUTER)]
         canvas.create_line(self.screen(ends), fill="white", width=5, dash=(6, 4),
@@ -304,7 +304,7 @@ class TopView:
         forward, left = (cosine, -sine), (-sine, -cosine)
 
         def box(along, across, length, width, turn=0, **style):
-            c_turn, s_turn = (v / 0x4000 for v in cos_sin(turn & 0xFFFF))
+            c_turn, s_turn = (v / 0x4000 for v in cos_sin(turn & WORD))
             points = []
             for i, j in ((1, 1), (1, -1), (-1, -1), (-1, 1)):
                 u, v = i * length / 2, j * width / 2

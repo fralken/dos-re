@@ -6,7 +6,7 @@ has a routine that draws it (the table 15E0) and one that prints the values at e
 Rebuilt from 53D7-5F5E and 5081-511C; `tests/test_setup_bar.py` compares them with the original code."""
 from indy500.core.archive import item as archive_item
 from indy500.core import bitmap
-from indy500.core.fixed_math import signed
+from indy500.core.fixed_math import SIGN, WORD, signed
 from indy500.drivers.gfx import panel
 from indy500.drivers.text import CURSOR, FIRST_CHARACTER, FONT, GLYPH_ROWS, ROW_BYTES, Text
 from indy500.render3d.status_bar import average, minutes_text
@@ -42,9 +42,9 @@ class BoardText(Text):
         for row in range(GLYPH_ROWS):
             ega.bit_mask = self.code[glyph + row]
             ega.latch = [0xFF, 0xFF, 0xFF, 0]
-            ega.write((self.page + address) & 0xFFFF, 0)
+            ega.write((self.page + address) & WORD, 0)
             address += ROW_BYTES
-        m[CURSOR] = (m[CURSOR] + 1) & 0xFFFF
+        m[CURSOR] = (m[CURSOR] + 1) & WORD
 
 
 class Bar:
@@ -75,7 +75,7 @@ class Bar:
         self.text.number(0xD if side else 0x14, 2, TYRE_MASK, value // 0x2A8)
 
     def temperature(self, column, row, value):
-        self.text.number(column, row, COUNT_MASK, ((value >> 5) - 0x1CB) & 0xFFFF)
+        self.text.number(column, row, COUNT_MASK, ((value >> 5) - 0x1CB) & WORD)
 
     # --- the standings (view 1) -----------------------------------------------------------------------------------------
     def standings(self):
@@ -134,7 +134,7 @@ class Bar:
             self.dim()
             text.run(0x1B2D)
             text.colour(0xF)
-            text.number(0x26, 0, FUEL_MASK, ((m[FUEL] + 0x10) & 0xFFFF) >> 5)
+            text.number(0x26, 0, FUEL_MASK, ((m[FUEL] + 0x10) & WORD) >> 5)
         elif view in (3, 4):                                  # 55E2: wings
             self.dim()
             text.run(0x1B92)
@@ -192,12 +192,12 @@ class Bar:
             text.run(title)
             (self.tyres_from_behind if behind else self.tyres_from_front)(side)
             text.colour(0xF)
-            degrees = signed((0x100 + m[setting]) & 0xFFFF) >> 5
+            degrees = signed((0x100 + m[setting]) & WORD) >> 5
             low = degrees & 0xFF
-            shown = signed(((low - 0x100 if low >= 0x80 else low) * 0x19) & 0xFFFF)
+            shown = signed(((low - 0x100 if low >= 0x80 else low) * 0x19) & WORD)
             mask = CAMBER_NEGATIVE if shown < 0 else CAMBER_MASK
             text.number(0xD if side else 0x14, 2, mask, abs(shown))
-            panel.camber_mark(ega, m, side, degrees & 0xFFFF, page)
+            panel.camber_mark(ega, m, side, degrees & WORD, page)
         elif view == 22:                                      # 5A3D: gears
             self.dim(race_too=True)
             text.run(0x2064)
@@ -213,19 +213,19 @@ class Bar:
         m, text = self.m, self.text
         if view == 2:                                         # 5BA8: gallons, miles for a gallon, range
             text.colour(0xF)
-            gallons = ((m[FUEL_LEFT] + 0x10) & 0xFFFF) >> 5
+            gallons = ((m[FUEL_LEFT] + 0x10) & WORD) >> 5
             text.number(0x19, 0, FUEL_MASK, gallons)
             economy = 0
             if m[MILES]:
                 used = m[FUEL_USED]
-                used = 0 if used & 0x8000 else used
-                economy = (used * 0x2B // m[MILES]) & 0xFFFF
+                used = 0 if used & SIGN else used
+                economy = (used * 0x2B // m[MILES]) & WORD
             text.number(0x16, 1, MPG_MASK, economy)
-            text.number(0x19, 2, FUEL_MASK, (economy * gallons // 0xFA) & 0xFFFF)
+            text.number(0x19, 2, FUEL_MASK, (economy * gallons // 0xFA) & WORD)
         elif view in (5, 6, 7, 8):                            # 5C09: the temperature of a tyre
             address, column = {8: (0x96AE, 0x14), 5: (0x96D2, 0xD), 7: (0x9666, 0xD), 6: (0x968A, 0x14)}[view]
-            total = ((m[address] + m[address + 4]) & 0xFFFF) >> 1
-            self.temperature(column, 2, ((total + m[address + 2]) & 0xFFFF) >> 1)
+            total = ((m[address] + m[address + 4]) & WORD) >> 1
+            self.temperature(column, 2, ((total + m[address + 2]) & WORD) >> 1)
         elif view in (10, 11, 12, 13):                        # 5CB7: three temperatures and the pressure
             address, pressure, side, bit = {13: (0x96AE, 0x96AA, 0, 4), 10: (0x96D2, 0x96CE, 1, 8),
                                             12: (0x9666, 0x9662, 1, 1), 11: (0x968A, 0x9686, 0, 2)}[view]
@@ -241,7 +241,7 @@ class Bar:
 
     def board(self, view):
         m = self.m
-        wear = lambda address, full, step: (((full - m[address]) & 0xFFFF) // step) & 0xFF
+        wear = lambda address, full, step: (((full - m[address]) & WORD) // step) & 0xFF
         front = wear(0x9698, 0x352, 0x4D) << 8 | wear(0x96BC, 0x352, 0x4D)
         rear = wear(0x9650, 0x2BC, 0x3A) << 8 | wear(0x9674, 0x2BC, 0x3A)
         panel.pit_board(self.ega, m, view, front, rear, m[FUEL_LEFT], self.page)

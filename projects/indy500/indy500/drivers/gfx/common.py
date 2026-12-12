@@ -1,3 +1,4 @@
+from indy500.core.fixed_math import WORD
 """The state and the helpers that the entries of the EGA driver share: the variables of the data segment, the masks, the colour."""
 
 
@@ -41,8 +42,8 @@ TEXTURE_OFFSET, TEXTURE_BASE = 0x238, 0x6000     # [238] is added to the row and
 
 
 def _word(data, offset):
-    offset &= 0xFFFF
-    return data[offset] | data[(offset + 1) & 0xFFFF] << 8
+    offset &= WORD
+    return data[offset] | data[(offset + 1) & WORD] << 8
 
 
 def initialise(ega):
@@ -53,5 +54,5 @@ def initialise(ega):
 
 
 def _word_at(code, address):
-    address &= 0xFFFF
-    return code[address] | code[(address + 1) & 0xFFFF] << 8
+    address &= WORD
+    return code[address] | code[(address + 1) & WORD] << 8

@@ -3,6 +3,7 @@ from indy500.drivers import gfx as g
 from indy500.render3d import clip, edges
 from indy500.render3d.car_sprites import divide_toward_zero
 from indy500.render3d.common import BACKDROP, BACKDROP_LINES, CAMERA, CAMERA_FLAGS, CENTRE_COLUMN, CENTRE_ROW, COLUMNS, DASHES, DEFER_LIST, DEFER_OBJECT, LEVEL, LINES, MATRIX, PATTERN, POINT, ROWS, SECTION, SOLID, SOLID_IF_NOT_TV, STRIPS, TEXTURED, TEXTURED_IN_CAR, X, Y, Z, signed
+from indy500.core.fixed_math import SIGN, WORD
 
 
 class Point:
@@ -122,19 +123,19 @@ class Scene:
     def dashes(self, pointer):
         """6ABC: a window on a long array of lines (the dashes of the road): the part around the section."""
         m = self.m
-        first = (m[0x9558] - m[pointer]) & 0xFFFF
+        first = (m[0x9558] - m[pointer]) & WORD
         step = signed(m.data[pointer + 6], 8)
-        start = (signed(first & 0xFF, 8) * step + pointer + 0xA) & 0xFFFF
+        start = (signed(first & 0xFF, 8) * step + pointer + 0xA) & WORD
         low = start
         if m.data[0x957C] & 1:
-            low = (start - m[pointer + 4]) & 0xFFFF
-        end = (start + m[pointer + 4]) & 0xFFFF
+            low = (start - m[pointer + 4]) & WORD
+        end = (start + m[pointer + 4]) & WORD
         if end > m[pointer + 2]:
             end = m[pointer + 2]
-        array_start = (pointer + 0xA) & 0xFFFF
+        array_start = (pointer + 0xA) & WORD
         if array_start > low:
             low = array_start
-        span = (end - low) & 0xFFFF
+        span = (end - low) & WORD
         if end <= low or not span:
             return
         count = (span // m.data[pointer + 7]) & 0xFF
@@ -229,7 +230,7 @@ class Scene:
         up = scaled(point.up, centre_row)
         if up is None:
             return None
-        return (column + centre_column) & 0xFFFF, (centre_row - up) & 0xFFFF, size & 0xFFFF
+        return (column + centre_column) & WORD, (centre_row - up) & WORD, size & WORD
 
     def point_object(self, pointer):
         """6F20: a disc of the colour of the first word, of a size and a pattern of dots (the table at 220Ch, solid for the size 0 and
@@ -241,7 +242,7 @@ class Scene:
         if found is None:
             return
         column, row, radius = found
-        self.disc(m[(0x220C + 2 * (word & 0xFF)) & 0xFFFF], column, row, radius)
+        self.disc(m[(0x220C + 2 * (word & 0xFF)) & WORD], column, row, radius)
 
     def disc_edge(self, column, row, x, y):
         """6F49: the left edge of the rows around the centre for the offsets (x, y) of the circle."""
@@ -251,7 +252,7 @@ class Scene:
             for sign in (1, -1):
                 index = row + sign * offset_y
                 if 0 <= index <= last:
-                    m[left_table + 2 * index] = (column - offset_x) & 0xFFFF
+                    m[left_table + 2 * index] = (column - offset_x) & WORD
 
     def disc(self, pattern, column, row, radius):
         """6FB5: the circle by the midpoint steps into the edge tables, the right edge the mirror of the left about the column, and the fill with
@@ -264,10 +265,10 @@ class Scene:
         radius = min(radius, 0xC8)
         top = max(row - radius, 0)
         bottom = min(row + radius, signed(m[0x1C]))
-        m[0x24], m[0x26] = top, bottom & 0xFFFF
+        m[0x24], m[0x26] = top, bottom & WORD
         if bottom < top or column + radius < 0 or column - radius > signed(m[0x22]):
             return
-        m[0x997C], m[0x997E] = column & 0xFFFF, row & 0xFFFF
+        m[0x997C], m[0x997E] = column & WORD, row & WORD
         x, y, decision = 0, radius, 3 - 2 * radius
         while x < y:
             self.disc_edge(column, row, x, y)
@@ -279,17 +280,17 @@ class Scene:
             x += 1
         if x == y:
             self.disc_edge(column, row, x, y)
-        middle = (column << 1) & 0xFFFF
+        middle = (column << 1) & WORD
         m[0x997C] = middle
         limit = m[0x22]
         left_table, right_table = m[0x28], m[0x2A]
         for index in range(top, bottom + 1):
             left = signed(m[left_table + 2 * index])
             stored = 0 if left < 0 else limit if left > signed(limit) else left
-            m[left_table + 2 * index] = stored & 0xFFFF
-            right = (-((left - middle) & 0xFFFF)) & 0xFFFF           # 16 bits: SUB, NEG
-            right = 0 if right & 0x8000 else limit if right > signed(limit) else right
-            m[right_table + 2 * index] = right & 0xFFFF
+            m[left_table + 2 * index] = stored & WORD
+            right = (-((left - middle) & WORD)) & WORD           # 16 bits: SUB, NEG
+            right = 0 if right & SIGN else limit if right > signed(limit) else right
+            m[right_table + 2 * index] = right & WORD
         g.fill_pattern(self.ega, m, pattern)
 
     def draw_effects(self):

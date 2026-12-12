@@ -2,6 +2,7 @@
 from .common import ROW_BYTES, TEXTURE_BASE, set_colour
 from .lines import line_to, move_to
 from indy500.core import archive, bitmap
+from indy500.core.fixed_math import WORD
 
 
 # --- the resources the driver keeps in the off-screen planes (start-up code 02A0-0440) ------------------
@@ -91,7 +92,7 @@ def blit_sprite(ega, sprite, column, row, page=0):
     the rows from 148 down are not drawn."""
     first = column >> 3
     for y, cells in enumerate(_packed(sprite)):
-        offset = ((row + y) * ROW_BYTES) & 0xFFFF
+        offset = ((row + y) * ROW_BYTES) & WORD
         if offset >= VIEW_BOTTOM:
             break
         for cell, mask, data in cells:

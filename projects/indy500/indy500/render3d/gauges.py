@@ -14,6 +14,7 @@ latch copies) and drawn again; a needle is a thin parallelogram of two lines (35
 """
 from indy500.drivers import gfx as g
 from indy500.core import archive, bitmap
+from indy500.core.fixed_math import SIGN, WORD
 
 RECORD, SECTION_BYTES, GAUGES = 0x3980, 12, 11
 BLINKS = 0x3A8C
@@ -37,12 +38,12 @@ GLYPHS, GLYPH_ROWS = 0x4943, 5                       # the digits of the small d
 
 
 def word(code, offset):
-    offset &= 0xFFFF
-    return code[offset] | code[(offset + 1) & 0xFFFF] << 8
+    offset &= WORD
+    return code[offset] | code[(offset + 1) & WORD] << 8
 
 
 def signed(value):
-    return value - 0x10000 if value & 0x8000 else value
+    return value - 0x10000 if value & SIGN else value
 
 
 def initialise(m):
@@ -51,19 +52,19 @@ def initialise(m):
     for index in range(GAUGES):
         entry = RECORD + SECTION_BYTES * index
         m[entry] = base + 2 * index
-        m[entry + 4] = 0xFFFF
+        m[entry + 4] = WORD
 
 
 def update(m):
     """C693: the values of the gauges from the car."""
     entry = lambda index: RECORD + SECTION_BYTES * index + 2
-    m[entry(4)] = (m[0x978A] + 1) & 0xFFFF
-    m[entry(5)] = ((m[0x9794] + 0x10) & 0xFFFF) >> 5
-    m[entry(0)] = (m[0x977A] << 1) & 0xFFFF
-    m[entry(2)] = ((m[0x978C] >> 5) - 0x1CB) & 0xFFFF
+    m[entry(4)] = (m[0x978A] + 1) & WORD
+    m[entry(5)] = ((m[0x9794] + 0x10) & WORD) >> 5
+    m[entry(0)] = (m[0x977A] << 1) & WORD
+    m[entry(2)] = ((m[0x978C] >> 5) - 0x1CB) & WORD
     m[entry(3)] = (m[0x977C] * 0x35) >> 16
     speed = m[0x9708]
-    m[entry(1)] = 0 if speed & 0x8000 else (speed * 0x369) >> 16
+    m[entry(1)] = 0 if speed & SIGN else (speed * 0x369) >> 16
     blink = 0
     if m[0x9794] <= 0xA0:
         counter = (m.data[BLINKS] - 1) & 0xFF or 8
@@ -78,7 +79,7 @@ def update(m):
     m[entry(10)] = blink
     m[entry(7)] = m[0x9805]                              # C661: the settings of the car
     m[entry(8)] = m[0x9811]
-    m[entry(9)] = ((((m[0x984B] - 0xBFFF) & 0xFFFF) >> 8) >> 3) + 1
+    m[entry(9)] = ((((m[0x984B] - 0xBFFF) & WORD) >> 8) >> 3) + 1
 
 
 def erase(ega, m, code, page=0):
@@ -87,19 +88,19 @@ def erase(ega, m, code, page=0):
     for index in range(GAUGES):
         entry = RECORD + SECTION_BYTES * index
         new, old = m[entry + 2], m[entry + 4]
-        if old == 0xFFFF or old == new:
+        if old == WORD or old == new:
             continue
         row, x = m[entry + 6], m[entry + 8]
         width, height = m.data[entry + 10], m.data[entry + 11]
-        destination = (word(code, ROW_ADDRESSES + 2 * row) + (x >> 3)) & 0xFFFF
-        source = (DASHBOARD_COPY + destination - PICTURE_ROWS) & 0xFFFF       # an offset of the segment A600h: it wraps
+        destination = (word(code, ROW_ADDRESSES + 2 * row) + (x >> 3)) & WORD
+        source = (DASHBOARD_COPY + destination - PICTURE_ROWS) & WORD       # an offset of the segment A600h: it wraps
         for _ in range(height):
             for plane in ega.planes:
                 start = g.TEXTURE_BASE + source
                 data = plane[start:start + width] if start < 0x10000 else b""   # beyond the video memory the bus is empty
                 data = bytes(data) + bytes(width - len(data))
                 plane[page + destination:page + destination + width] = data
-            source = (source + g.ROW_BYTES) & 0xFFFF
+            source = (source + g.ROW_BYTES) & WORD
             destination += g.ROW_BYTES
     ega.write_mode = 0
 
@@ -107,14 +108,14 @@ def erase(ega, m, code, page=0):
 def parallelogram(ega, m, code, table, centre, wide):
     """3531: two lines from the centre to the point of the table, and the same moved by (wide, tall)."""
     centre_x, centre_y = centre
-    tip_x = (centre_x + word(code, table)) & 0xFFFF
-    tip_y = (centre_y - word(code, table + 2)) & 0xFFFF
+    tip_x = (centre_x + word(code, table)) & WORD
+    tip_y = (centre_y - word(code, table + 2)) & WORD
     across, down = wide
-    g.move_to(m, centre_y & 0xFFFF, (centre_x - across) & 0xFFFF)
+    g.move_to(m, centre_y & WORD, (centre_x - across) & WORD)
     g.line_to(ega, m, tip_y, tip_x)
     g.line_to(ega, m, centre_y, centre_x)
-    g.move_to(m, (tip_y + down) & 0xFFFF, (tip_x + across) & 0xFFFF)
-    g.line_to(ega, m, (centre_y + down) & 0xFFFF, (centre_x + across) & 0xFFFF)
+    g.move_to(m, (tip_y + down) & WORD, (tip_x + across) & WORD)
+    g.line_to(ega, m, (centre_y + down) & WORD, (centre_x + across) & WORD)
     return tip_x, tip_y
 
 
@@ -133,10 +134,10 @@ def remember(m, entry, centre, tip):
     b -= 2
     c &= 0xFFF8
     a &= 0xFFF8
-    c = (((c - a) & 0xFFFF) >> 3) + 1
-    d = (d - b) & 0xFFFF
-    m[entry + 8] = a & 0xFFFF
-    m[entry + 6] = b & 0xFFFF
+    c = (((c - a) & WORD) >> 3) + 1
+    d = (d - b) & WORD
+    m[entry + 8] = a & WORD
+    m[entry + 6] = b & WORD
     m.data[entry + 10] = c & 0xFF
     m.data[entry + 11] = d & 0xFF
     m[entry + 4] = m[entry + 2]
@@ -159,21 +160,21 @@ def mph_red(value):                                    # 3663
 
 
 def temperature_red(value):                            # 36B8
-    ax = min((value - 0xAE) & 0xFFFF, 0x40)
+    ax = min((value - 0xAE) & WORD, 0x40)
     table = 0x64A4 + (ax << 2)
-    rest = (value - 0xAE) & 0xFFFF
+    rest = (value - 0xAE) & WORD
     pair = (1, 0) if rest > 0x30 else (0, 1) if rest > 0x10 else (1, 0)
     return table, (0xF9, 0x93), pair
 
 
 def manifold(value, centre):                           # 3707 (red) and 3AB3 (blue)
-    table = 0x70AC + (((value - 0xA) & 0xFFFF) << 4)
+    table = 0x70AC + (((value - 0xA) & WORD) << 4)
     pair = (0, 1) if 0x19 <= value <= 0x23 else (1, 0)
     return table, centre, pair
 
 
 def pressure_red(value):                               # 37A8
-    table = 0x6400 + ((value << 2) & 0xFFFF)
+    table = 0x6400 + ((value << 2) & WORD)
     pair = (1, 0) if value <= 0xA else (0, 1) if value <= 0x1E else (1, 0)
     return table, (0xF9, 0x99), pair
 
@@ -252,9 +253,9 @@ def digit(ega, code, value, destination, page=0):
     """3987 and 3B60: a digit of five rows with the bit mask equal to the glyph, over the black of the latches."""
     glyph = GLYPHS + 5 * (value - 1)
     for row in range(GLYPH_ROWS):
-        ega.bit_mask = code[(glyph + row) & 0xFFFF]
+        ega.bit_mask = code[(glyph + row) & WORD]
         ega.latch = [0, 0, 0, 0]
-        ega.write((page + destination + row * g.ROW_BYTES) & 0xFFFF, 0)
+        ega.write((page + destination + row * g.ROW_BYTES) & WORD, 0)
     ega.bit_mask = 0xFF
 
 
@@ -319,7 +320,7 @@ def glyph_digits(ega, code, value, destination, count, base, stride, rows, page,
         for row in range(rows):
             ega.bit_mask = code[glyph + row]
             _background(ega)
-            ega.write((page + di + row * g.ROW_BYTES) & 0xFFFF, 0)
+            ega.write((page + di + row * g.ROW_BYTES) & WORD, 0)
         di -= 1
     ega.bit_mask = 0xFF
     if cleanup:
@@ -333,7 +334,7 @@ def revolutions_bar(ega, m, code, entry, new, page):
     box(m, entry, 0, 0x80, 1, 1)
     low, high = new, new
     pointer, column = BAR_TABLE, BAR_FIRST_COLUMN
-    if old != 0xFFFF:
+    if old != WORD:
         if old <= new:
             low, high, colour = old, new, DISPLAY_FOREGROUND
         else:
@@ -344,7 +345,7 @@ def revolutions_bar(ega, m, code, entry, new, page):
             pointer += 4
     while word(code, pointer) <= high and pointer < BAR_TABLE + 0x400:
         rows = word(code, pointer + 2)
-        if rows != 0xFFFF:
+        if rows != WORD:
             g.move_to(m, rows >> 8, column)
             g.line_to(ega, m, rows & 0xFF, column)
         column += 1
@@ -381,14 +382,14 @@ def boost_digit(ega, m, code, entry, value, page):                  # 3DA6
     g.set_colour(ega, 0)
     ega.bit_mask = 0x70
     for row in range(4):
-        ega.read((page + start + row * g.ROW_BYTES) & 0xFFFF)
-        ega.write((page + start + row * g.ROW_BYTES) & 0xFFFF, 0x70)
+        ega.read((page + start + row * g.ROW_BYTES) & WORD)
+        ega.write((page + start + row * g.ROW_BYTES) & WORD, 0x70)
     g.set_colour(ega, 0x0B00)
-    glyph = 0x49F2 + 4 * ((value - 1) & 0xFFFF)
+    glyph = 0x49F2 + 4 * ((value - 1) & WORD)
     for row in range(4):
-        ega.bit_mask = code[(glyph + row) & 0xFFFF]
-        ega.read((page + start + row * g.ROW_BYTES) & 0xFFFF)
-        ega.write((page + start + row * g.ROW_BYTES) & 0xFFFF, code[(glyph + row) & 0xFFFF])
+        ega.bit_mask = code[(glyph + row) & WORD]
+        ega.read((page + start + row * g.ROW_BYTES) & WORD)
+        ega.write((page + start + row * g.ROW_BYTES) & WORD, code[(glyph + row) & WORD])
     ega.bit_mask = 0xFF
     g.set_colour(ega, 0x0F00)
 

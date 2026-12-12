@@ -1,5 +1,6 @@
 """The camera (607C, with the sines and cosines of 4955): the matrix of the view from the position and the angles, and the record of the camera of the player's car."""
 from indy500.render3d.common import signed
+from indy500.core.fixed_math import WORD
 
 
 # --- the camera (607C, with the sines and cosines of 4955) -----------------------------------------------
@@ -14,7 +15,7 @@ WIDE_ANGLE = 0xD48
 
 def sine_cosine(m, angle):
     """4955: (the value at the angle, the value a quarter turn on), 16384 for 1, 32 units a step."""
-    index = (((angle + 0x1F) & 0xFFFF) >> 5) & 0xFFFE
+    index = (((angle + 0x1F) & WORD) >> 5) & 0xFFFE
     first = signed(m[SINE_TABLE + index])
     second = signed(m[SINE_TABLE + ((index + 0x600) & 0x7FF)])
     return first, second
@@ -28,9 +29,9 @@ def product(a, b):
 def set_camera(m, x, y, z, heading, pitch, roll):
     """607C: the position and the matrix from three angles (the arguments pushed at 0D5E-0D84)."""
     m[0x9924], m[0x9926], m[0x9928] = x, y, z
-    m[0x9922] = m[0x992C] = pitch & 0xFFFF
-    m[0x992E] = roll & 0xFFFF
-    m[0x992A], m[0x9930] = sine_cosine(m, -heading & 0xFFFF)
+    m[0x9922] = m[0x992C] = pitch & WORD
+    m[0x992E] = roll & WORD
+    m[0x992A], m[0x9930] = sine_cosine(m, -heading & WORD)
     m[0x992E], m[0x9932] = sine_cosine(m, m[0x992E])
     m[0x992C], m[0x9948] = sine_cosine(m, m[0x992C])
     s = lambda address: signed(m[address])
@@ -61,7 +62,7 @@ def set_camera(m, x, y, z, heading, pitch, roll):
     old_pitch = signed(pitch)
     m[0x9922] = 0
     if abs(old_pitch) >= WIDE_ANGLE:
-        m[0x9922] = 0xFFFF
+        m[0x9922] = WORD
         for address in (0x993C, 0x993E, 0x9940, 0x994E, 0x9942, 0x9944, 0x9946, 0x9950, 0x9948,
                         0x994A, 0x994C, 0x9952):
             m[address] = signed(m[address]) >> 1
@@ -73,11 +74,11 @@ def camera_record(m):
     along, lateral = m[0x9592], m[0x9594]
     x, y, height, direction = m[0x95F9], m[0x95FC], m[0x95C8], m[0x95CA]
     heading = m[0x9606]
-    cosine, sine = sine_cosine(m, (heading - direction) & 0xFFFF)
+    cosine, sine = sine_cosine(m, (heading - direction) & WORD)
     sine = signed(-sine)
     across, slope = signed(m[0x95CE]), signed(m[0x95CC])
-    roll = (product(across, cosine) + product(-slope, sine) + signed(m[0x960E])) & 0xFFFF
-    pitch = (product(slope, cosine) + product(across, sine) + signed(m[0x960C])) & 0xFFFF
+    roll = (product(across, cosine) + product(-slope, sine) + signed(m[0x960E])) & WORD
+    pitch = (product(slope, cosine) + product(across, sine) + signed(m[0x960C])) & WORD
     record = {0x9586: x, 0x9588: y, 0x958A: height, 0x958C: heading, 0x958E: pitch, 0x9590: roll,
               0x9592: along, 0x9594: lateral, 0x9596: direction}
     for address, value in record.items():

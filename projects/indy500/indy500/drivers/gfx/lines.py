@@ -1,11 +1,12 @@
 """Lines: entries 22h (move the pen) and 25h (line to)."""
 from .common import BIT_MASK_INDEX, LEFT_MASKS, ORIGIN, PEN_ADDRESS, PEN_MASK, PEN_X, PEN_Y, PIXEL_MASKS, RIGHT_MASKS, ROW_BYTES, _mask_register, _paint
+from indy500.core.fixed_math import SIGN, WORD
 
 
 def move_to(m, y, x):
     """Entry 22h (685): put the pen at row `y`, column `x`."""
     m[PEN_X], m[PEN_Y] = x, y
-    m[PEN_ADDRESS] = (y * ROW_BYTES + (x >> 3) + ORIGIN) & 0xFFFF
+    m[PEN_ADDRESS] = (y * ROW_BYTES + (x >> 3) + ORIGIN) & WORD
     m.data[PEN_MASK] = PIXEL_MASKS[x & 7]
 
 
@@ -29,10 +30,10 @@ def _runs(ega, pixels):
 def line_to(ega, m, y, x):
     """Entry 25h (6B1): a line from the pen to row `y`, column `x`; the pen ends there."""
     x0, y0 = m[PEN_X], m[PEN_Y]
-    dy, dx = (y - y0) & 0xFFFF, (x - x0) & 0xFFFF
+    dy, dx = (y - y0) & WORD, (x - x0) & WORD
     step_y = ROW_BYTES
-    if dy & 0x8000:
-        dy, step_y = (-dy) & 0xFFFF, -ROW_BYTES
+    if dy & SIGN:
+        dy, step_y = (-dy) & WORD, -ROW_BYTES
     address, mask = m[PEN_ADDRESS], m.data[PEN_MASK]
     if dy == 0:                                              # a row: partial bytes at the ends
         first, last = x0 >> 3, x >> 3
@@ -49,23 +50,23 @@ def line_to(ega, m, y, x):
         for number, (position, bits) in enumerate(masks):
             _mask_register(ega, bits)
             if 0 < number < len(masks) - 1:
-                ega.write(position & 0xFFFF, BIT_MASK_INDEX)     # rep stosb: no read, the old latches
+                ega.write(position & WORD, BIT_MASK_INDEX)     # rep stosb: no read, the old latches
             else:
-                _paint(ega, position & 0xFFFF)
+                _paint(ega, position & WORD)
         m[PEN_X] = x
-        m[PEN_ADDRESS] = masks[-1][0] & 0xFFFF
+        m[PEN_ADDRESS] = masks[-1][0] & WORD
         m.data[PEN_MASK] = PIXEL_MASKS[x & 7]
         return
-    left = dx & 0x8000
-    adx = (-dx) & 0xFFFF if left else dx
+    left = dx & SIGN
+    adx = (-dx) & WORD if left else dx
     if adx == 0:                                             # a column: one write for each row
         _mask_register(ega, mask)
         for _ in range(dy + 1):
-            _paint(ega, address & 0xFFFF)
+            _paint(ega, address & WORD)
             address += step_y
         address -= step_y
         m[PEN_Y] = y
-        m[PEN_ADDRESS] = address & 0xFFFF
+        m[PEN_ADDRESS] = address & WORD
         return
     pixels = [(address, mask)]
     def step_x():
@@ -96,7 +97,7 @@ def line_to(ega, m, y, x):
                 address += step_y
                 error += adx
             pixels.append((address, mask))
-    _runs(ega, [(a & 0xFFFF, k) for a, k in pixels])
+    _runs(ega, [(a & WORD, k) for a, k in pixels])
     m[PEN_X], m[PEN_Y] = x, y
-    m[PEN_ADDRESS] = address & 0xFFFF
+    m[PEN_ADDRESS] = address & WORD
     m.data[PEN_MASK] = mask

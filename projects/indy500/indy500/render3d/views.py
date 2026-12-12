@@ -3,6 +3,7 @@ from indy500.drivers import gfx as g
 from indy500.render3d.camera import camera_record, set_camera
 from indy500.render3d.car_sprites import MirrorSprite, PIT_ALONG, car_sprite, far_sprite, listed_cars, predicate, sort_cars, visible_cars
 from indy500.render3d.common import LEVEL, signed
+from indy500.core.fixed_math import WORD
 
 
 # --- the cockpit view (the code of 0DD4-0E83) ---------------------------------------------------------------
@@ -18,8 +19,8 @@ def level_of_detail(m, si):
     if mode == 2:
         m[0x956C] = m[0x956E] = 0x28
     else:
-        m[0x956C] = m[(2 * mode + 4 * si + 0x814) & 0xFFFF]
-        m[0x956E] = m[(2 * mode + 4 * si + 0x878) & 0xFFFF]
+        m[0x956C] = m[(2 * mode + 4 * si + 0x814) & WORD]
+        m[0x956E] = m[(2 * mode + 4 * si + 0x878) & WORD]
 
 
 HIGH_CAMERA, ALONG_TABLES, OTHER_WAY_TABLES = 0xC8, (0x44D2, 0x4504), (0x4174, 0x41A6)
@@ -36,25 +37,25 @@ def draw_backward(scene, tables=OTHER_WAY_TABLES):
     m[0x9558] = section
     far = m[0x954E] // LOD_LENGTH
     if signed(far) <= 4 and signed(m[0x9550]) < 0x12C:
-        far = (far - 5) & 0xFFFF
-    far_index = (far << 1) & 0xFFFF
+        far = (far - 5) & WORD
+    far_index = (far << 1) & WORD
     m[0x955A] = far_index
     level_of_detail(m, far_index)
-    first = m[(far_index + LEVELS_BASE) & 0xFFFF]
+    first = m[(far_index + LEVELS_BASE) & WORD]
     m[LEVEL] = m[0x956C]
     scene.draw_first_level(first)
     m[LEVEL] = m[0x956E]
-    scene.draw_levels(m[(far_index + 0x47AA) & 0xFFFF])
+    scene.draw_levels(m[(far_index + 0x47AA) & WORD])
     m[LEVEL] = m[0x956C]
     scene.draw_levels_absolute(first)
-    index = (section << 1) & 0xFFFF
+    index = (section << 1) & WORD
     scene.polylines(index * 2 + 0x6035, 11)
-    scene.draw_list(m[(m[0x955C] + far_index) & 0xFFFF])
+    scene.draw_list(m[(m[0x955C] + far_index) & WORD])
     m[LEVEL] = m[0x956E]
-    scene.draw_levels(m[(far_index + 0x47DC) & 0xFFFF])
+    scene.draw_levels(m[(far_index + 0x47DC) & WORD])
     m[LEVEL] = m[0x956C]
-    scene.draw_levels(m[(far_index + PROJECTION_LISTS) & 0xFFFF])
-    scene.draw_list(m[(m[0x955E] + far_index) & 0xFFFF])
+    scene.draw_levels(m[(far_index + PROJECTION_LISTS) & WORD])
+    scene.draw_list(m[(m[0x955E] + far_index) & WORD])
 
 
 def draw_in_car(scene):
@@ -63,30 +64,30 @@ def draw_in_car(scene):
     m.data[0x957C] = 0
     if signed(m[0x9546]) > HIGH_CAMERA:
         return draw_backward(scene, ALONG_TABLES)
-    if (m[0x9548] - m[0x9552] + 0x2000) & 0xFFFF >= 0x4000:
+    if (m[0x9548] - m[0x9552] + 0x2000) & WORD >= 0x4000:
         return draw_backward(scene)
     section = m[0x954E] // SECTION_LENGTH
     m[0x9558] = section
     far = m[0x954E] // LOD_LENGTH
     if signed(far) <= 4 and signed(m[0x9550]) < 0x12C:
-        far = (far - 5) & 0xFFFF
-    far_index = (far << 1) & 0xFFFF
+        far = (far - 5) & WORD
+    far_index = (far << 1) & WORD
     m[0x955A] = far_index
     level_of_detail(m, far_index)
     m[LEVEL] = m[0x956C]
-    scene.draw_levels(m[(far_index + LEVELS_BASE) & 0xFFFF])
-    index = (section << 1) & 0xFFFF
+    scene.draw_levels(m[(far_index + LEVELS_BASE) & WORD])
+    index = (section << 1) & WORD
     scene.polylines(index * 2 + 0x604D, 5)
     base = 0x3ACE
     if signed(index) < 0x3C and signed(m[0x9550]) < 0x12C:
         base = 0x3A92
-    scene.draw_list(m[(base + index) & 0xFFFF])
-    scene.draw_levels(m[(m[0x955A] + PROJECTION_LISTS) & 0xFFFF])
+    scene.draw_list(m[(base + index) & WORD])
+    scene.draw_levels(m[(m[0x955A] + PROJECTION_LISTS) & WORD])
     if signed(index) >= 0xE8:
         index -= 0xF0
     if signed(index) <= 0x3A:
         base = 0x3BC6 if signed(m[0x9550]) < 0x12C else 0x3C0A
-        scene.draw_list(m[(base + index) & 0xFFFF])
+        scene.draw_list(m[(base + index) & WORD])
 
 
 def draw_sections_and_cars(scene, directory, code, stack_bytes):
@@ -106,11 +107,11 @@ def draw_sections_and_cars(scene, directory, code, stack_bytes):
                     if isinstance(sprite, MirrorSprite):
                         groups, colours, column, mirror, scales = sprite
                         g.draw_mirror_shape(scene.ega, code, stack_bytes, groups, colours,
-                                            column & 0xFFFF, mirror, scales)
+                                            column & WORD, mirror, scales)
                     elif sprite:
                         groups, colours, column, row, mirror, scales = sprite
                         g.draw_far_shape(scene.ega, code, stack_bytes, groups, colours,
-                                         column & 0xFFFF, mirror, scales, row & 0xFFFF)
+                                         column & WORD, mirror, scales, row & WORD)
 
     first, second, third, lists = (lambda: scene.run_slot(0), lambda: scene.run_slot(2),
                                    lambda: scene.run_slot(4), scene.run_deferred)
@@ -155,14 +156,14 @@ def draw_far_cars(scene, far_directory, code, stack_bytes):
         sprite = far_sprite(m, far_directory, entry)
         if sprite:
             groups, colours, column, row, mirror, scales = sprite
-            g.draw_far_shape(scene.ega, code, stack_bytes, groups, colours, column & 0xFFFF, mirror, scales, row & 0xFFFF)
+            g.draw_far_shape(scene.ega, code, stack_bytes, groups, colours, column & WORD, mirror, scales, row & WORD)
     scene.run_slot(4)
 
 
 def draw_sky(scene, code, pitch, roll):
     """0D87-0DC4: while the camera looks about level (pitch within 780h, roll within 6C0h) the sky is the disc of the driver (entry 37h, in 64ths of the
     angles); beyond that it is the two backdrop objects."""
-    pitch, roll = signed(pitch & 0xFFFF), signed(roll & 0xFFFF)
+    pitch, roll = signed(pitch & WORD), signed(roll & WORD)
     if -0x6C0 <= roll <= 0x6C0 and -0x780 <= pitch <= 0x780:
         g.sky_disc(scene.ega, scene.m, code, (pitch + 0x1F) >> 6, (roll + 0x1F) >> 6)
         return
@@ -181,8 +182,8 @@ def draw_cockpit(scene, directory, code, stack_bytes):
     scene.cache.clear()
     scene.slots.clear()
     scene.deferred.clear()
-    set_camera(m, m[0x9542], m[0x9544], (m[0x9546] + m[0x9570]) & 0xFFFF, m[0x9548],
-               (m[0x954A] - m[0x9574]) & 0xFFFF, m[0x954C])
+    set_camera(m, m[0x9542], m[0x9544], (m[0x9546] + m[0x9570]) & WORD, m[0x9548],
+               (m[0x954A] - m[0x9574]) & WORD, m[0x954C])
     draw_sky(scene, code, m[0x954A] - m[0x9574], m[0x954C])
     draw_in_car(scene)
     g.clear_mirrors(scene.ega)

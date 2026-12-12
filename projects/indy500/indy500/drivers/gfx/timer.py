@@ -1,3 +1,4 @@
+from indy500.core.fixed_math import SIGN, WORD
 """The timer of the driver: the variables of the view, the counters and the cycle of the colours 1-3 (C16, 34h, the timer handler 110F)."""
 
 
@@ -32,14 +33,14 @@ def initialise_memory(m):
 def colour_cycle_step(m):
     """Entry 34h (C16): the colours 1-3 (the tread of the tyres and the stands) turn one step through the three
     permutations; every sixth step the textures of the crowd move by 13 bytes, modulo 64."""
-    m[0x226] = (m[0x226] - 1) & 0xFFFF
+    m[0x226] = (m[0x226] - 1) & WORD
     if m[0x226] == 0:
         m[0x226] = 3
     else:
         m[0x226] = 1 if m[0x226] == 1 else 2
         # 0C1D: a second decrement; zero gives state 2 (226 = 1), otherwise state 1 (226 = 2)
-    m[0x22E] = (m[0x22E] - 1) & 0xFFFF
-    if not 0 < m[0x22E] < 0x8000:
+    m[0x22E] = (m[0x22E] - 1) & WORD
+    if not 0 < m[0x22E] < SIGN:
         m[0x22E] = 6
         m[0x230] = (m[0x230] + TEXTURE_STEP) & TEXTURE_PERIOD
 
@@ -49,13 +50,13 @@ def timer_tick(m):
     speed of the car unless it is going backwards, bit 2 of 986Dh) is taken from a counter and when it runs out
     (384 units) the colours turn a step, two for a wheel that turns the other way."""
     wheel = m[0x96FE]
-    negative = bool(wheel & 0x8000)
-    speed = (-wheel & 0xFFFF) if negative else wheel
+    negative = bool(wheel & SIGN)
+    speed = (-wheel & WORD) if negative else wheel
     if not m.data[0x986D] & 2 and speed > m[0x9602]:
         speed = m[0x9602]
-    counter = (m[0x13E8] - 0x10000 if m[0x13E8] & 0x8000 else m[0x13E8]) - speed
+    counter = (m[0x13E8] - 0x10000 if m[0x13E8] & SIGN else m[0x13E8]) - speed
     if counter > 0:
-        m[0x13E8] = counter & 0xFFFF
+        m[0x13E8] = counter & WORD
         return 0
     counter += 0x180
     m[0x13E8] = 0x180 if counter < 0 else counter

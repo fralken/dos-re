@@ -1,6 +1,7 @@
 """The line that rolls down at the end of the replay tape (entry 64h)."""
 from .cars import ROW_ADDRESSES
 from .fill import _copy_bytes
+from indy500.core.fixed_math import WORD
 
 
 # --- the end of the replay tape: the line that rolls down (entry 64h, 3E91) ---------------------------------------
@@ -15,7 +16,7 @@ def wipe_line(ega, row, code, source_page=HIDDEN_PAGE, display_page=0):
     _copy_bytes(ega, source_page + offset, display_page + offset, WIPE_BYTES)
     ega.out(0x3CE, 2, 0x0F00)
     ega.out(0x3CE, 2, 0x0005)
-    end = (offset + WIPE_BYTES) & 0xFFFF
+    end = (offset + WIPE_BYTES) & WORD
     if end < WIPE_LIMIT:
         ega.out(0x3CE, 2, 0xFF08)
         ega.fill(display_page + end, WIPE_BYTES)

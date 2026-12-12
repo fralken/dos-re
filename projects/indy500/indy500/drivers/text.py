@@ -1,3 +1,4 @@
+from indy500.core.fixed_math import WORD
 """The text of the game: the 8x8 characters of the graphics driver (entries 1Fh, 2Bh, 31h) and the routines of the
 game that print with them (5FDE a list of commands, 5F5F a time, 5F9B a number with a mask).
 
@@ -23,33 +24,33 @@ class Text:
     def move(self, column, row):
         """Entry 2Bh (AD3): the cursor to the text cell (row, column)."""
         m = self.m
-        m[CURSOR_LINE] = column & 0xFFFF
-        m[CURSOR_START] = m[CURSOR] = (column + 320 * row) & 0xFFFF
+        m[CURSOR_LINE] = column & WORD
+        m[CURSOR_START] = m[CURSOR] = (column + 320 * row) & WORD
 
     def advance(self, count):
         """Entry 2Eh (AF1): skip count characters."""
-        self.m[CURSOR] = (self.m[CURSOR] + count) & 0xFFFF
+        self.m[CURSOR] = (self.m[CURSOR] + count) & WORD
 
     def character(self, code):
         """Entry 31h (AF6): 0Dh a new line, 80h and above a column, else the glyph."""
         m, ega = self.m, self.ega
         if code == 0x0D:
-            m[CURSOR_START] = (m[CURSOR_START] + 320) & 0xFFFF
+            m[CURSOR_START] = (m[CURSOR_START] + 320) & WORD
             m[CURSOR] = m[CURSOR_START]
             return
         if code >= 0x80:
-            step = (code - 0x80 - m[CURSOR_LINE]) & 0xFFFF
-            m[CURSOR_START] = (m[CURSOR_START] + step) & 0xFFFF
-            m[CURSOR_LINE] = (m[CURSOR_LINE] + step) & 0xFFFF
+            step = (code - 0x80 - m[CURSOR_LINE]) & WORD
+            m[CURSOR_START] = (m[CURSOR_START] + step) & WORD
+            m[CURSOR_LINE] = (m[CURSOR_LINE] + step) & WORD
             return
         glyph = FONT + (code - FIRST_CHARACTER) * GLYPH_ROWS
         address = m[CURSOR]
         for row in range(GLYPH_ROWS):
             ega.bit_mask = self.code[glyph + row]
             ega.latch = [0, 0, 0, 0]
-            ega.write((self.page + address) & 0xFFFF, 0)
+            ega.write((self.page + address) & WORD, 0)
             address += ROW_BYTES
-        m[CURSOR] = (m[CURSOR] + 1) & 0xFFFF
+        m[CURSOR] = (m[CURSOR] + 1) & WORD
 
     def run(self, address):
         """5FDE: the commands at `address` of the data segment up to a 0: a character from 0Dh up, 1 a move (row, column),
@@ -87,7 +88,7 @@ class Text:
         data = self.m.data
         self.move(column, row)
         stack = []
-        value &= 0xFFFF
+        value &= WORD
         while True:
             letter = data[mask]
             mask += 1

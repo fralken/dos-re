@@ -7,6 +7,7 @@ the other; this paints all of it every time, which gives the same picture.
 """
 from indy500.drivers.text import Text
 from indy500.render3d import gauges
+from indy500.core.fixed_math import WORD
 
 SESSION, VIEW = 0x9560, 0x9578
 PLAYER = 0x9A5A
@@ -95,9 +96,9 @@ def average(text, m, column, row, car=PLAYER):
     remaining = (m.data[CARS] - m.data[car + 4] - 1) & 0xFF
     value = 0
     if 0 < remaining < 0x100 and remaining > high:
-        quotient = ((high << 16 | low) // remaining) & 0xFFFF
+        quotient = ((high << 16 | low) // remaining) & WORD
         if quotient:
-            value = ((0x89 << 16 | 0x5440) // quotient) & 0xFFFF
+            value = ((0x89 << 16 | 0x5440) // quotient) & WORD
     text.number(column, row, 0x1767, value)
     text.run(MILES_PER_HOUR_TEXT)
 
@@ -166,8 +167,8 @@ def race(text, m):
         text.colour(0xF)
         text.time(0x14, 1, LAST)
         text.number(0x1E, 1, SPEED_MASK, m[LAST_SPEED])
-    text.number(0x19, 0, COUNT_MASK, (m.data[CARS] - 1) & 0xFFFF)
-    text.number(0x12, 0, COUNT_MASK, (m.data[CARS] - m.data[PLAYER + 4]) & 0xFFFF)
+    text.number(0x19, 0, COUNT_MASK, (m.data[CARS] - 1) & WORD)
+    text.number(0x12, 0, COUNT_MASK, (m.data[CARS] - m.data[PLAYER + 4]) & WORD)
     if m.data[PLAYER + 0x42]:
         text.run(0x18DA)
         text.number(0x20, 0, COUNT_MASK, m.data[PLAYER + 0x42])
@@ -195,10 +196,10 @@ def flag_state(m, shown):
     else:
         picture = 3 if state & 8 else 2 if state & 4 else 0
     if m[0x18EA] != 0:
-        m[0x18EC] = (m[0x18EC] - 1) & 0xFFFF
+        m[0x18EC] = (m[0x18EC] - 1) & WORD
         if m[0x18EC] != 0:
             return shown
-        m[0x18EA] = (m[0x18EA] - 1) & 0xFFFF
+        m[0x18EA] = (m[0x18EA] - 1) & WORD
         m[0x18EC] = 5
         if m[0x18EA] & 1:
             return "blank"

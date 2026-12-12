@@ -2,6 +2,7 @@
 from indy500.field.behaviour import distance
 from indy500.track import plane
 from indy500.render3d.common import signed
+from indy500.core.fixed_math import DWORD, SIGN, WORD
 
 
 # --- the other cars (7F8B builds the list, 83B3 and 8440 draw one car) -----------------------------------------
@@ -39,7 +40,7 @@ def visible_cars(m):
         car = m[car + CARS_NEXT]
         if car == PLAYER:
             break
-        d = (distance(m, PLAYER, car) - 1) & 0xFFFF
+        d = (distance(m, PLAYER, car) - 1) & WORD
         if d < 0xF830:
             break
         behind.append((d, car))
@@ -137,15 +138,15 @@ def mirror_sprite(m, directory, car, angle, point):
         cx, value, depth = 0x24, 0x33, 0x33
         address -= 2
     address -= 4
-    upper = (m[address] - value) & 0xFFFF
-    fraction = ((0x10 * ((depth - value) & 0xFFFF)) // upper if upper else 0) & 0xFE
+    upper = (m[address] - value) & WORD
+    fraction = ((0x10 * ((depth - value) & WORD)) // upper if upper else 0) & 0xFE
     scales = m[SCALE_POINTERS + fraction]
-    correction = signed(m[(MIRROR_COLUMN_ANGLES + 2 * point.column) & 0xFFFF])
-    heading = ((((-(angle - m[CAMERA_HEADING])) + 0x8000) & 0xFFFF) >> 6) - correction & 0x3FF
+    correction = signed(m[(MIRROR_COLUMN_ANGLES + 2 * point.column) & WORD])
+    heading = ((((-(angle - m[CAMERA_HEADING])) + SIGN) & WORD) >> 6) - correction & 0x3FF
     mirror = 0
     if heading >= 0x200:
         heading = 0x400 - heading
-        mirror = 0xFFFF
+        mirror = WORD
     step, address = 0x3C, HEADING_THRESHOLDS
     while True:
         threshold = signed(m[address])
@@ -165,7 +166,7 @@ def car_sprite(m, directory, entry, mirrors=False):
         return None
     colours = m[car + CAR_COLOURS]
     plane.track_to_plane(m, along, lateral)
-    angle = (angle + m[plane.DIRECTION]) & 0xFFFF
+    angle = (angle + m[plane.DIRECTION]) & WORD
     point = car_point(m, m[plane.X], m[plane.Y], m[plane.HEIGHT])
     if point is None and mirrors:
         behind = mirror_point(m, m[plane.X], m[plane.Y], m[plane.HEIGHT])
@@ -184,15 +185,15 @@ def car_sprite(m, directory, entry, mirrors=False):
         cx, threshold, depth = 0x50, 0x41, 0x41
         address -= 2
     address -= 4
-    upper = (m[address] - threshold) & 0xFFFF
-    fraction = ((0x10 * ((depth - threshold) & 0xFFFF)) // upper if upper else 0) & 0xFE
+    upper = (m[address] - threshold) & WORD
+    fraction = ((0x10 * ((depth - threshold) & WORD)) // upper if upper else 0) & 0xFE
     scales = m[SCALE_POINTERS + fraction]
-    correction = signed(m[(COLUMN_ANGLES + 2 * point.column) & 0xFFFF])
-    heading = (((angle - m[CAMERA_HEADING]) & 0xFFFF) >> 6) - correction & 0x3FF
+    correction = signed(m[(COLUMN_ANGLES + 2 * point.column) & WORD])
+    heading = (((angle - m[CAMERA_HEADING]) & WORD) >> 6) - correction & 0x3FF
     mirror = 0
     if heading >= 0x200:
         heading = 0x400 - heading
-        mirror = 0xFFFF
+        mirror = WORD
     step, address = 0x3C, HEADING_THRESHOLDS
     while True:
         threshold = signed(m[address])
@@ -215,7 +216,7 @@ def far_sprite(m, directory, entry):
         return None
     colours = m[car + CAR_COLOURS]
     plane.track_to_plane(m, along, lateral)
-    angle = (angle + m[plane.DIRECTION]) & 0xFFFF
+    angle = (angle + m[plane.DIRECTION]) & WORD
     point = car_point(m, m[plane.X], m[plane.Y], m[plane.HEIGHT])
     if point is None or point.depth >= 0xFA0:
         return None
@@ -230,17 +231,17 @@ def far_sprite(m, directory, entry):
         cx, threshold, depth = 0x28, 0x19F, 0x19F
         address -= 2
     address -= 4
-    upper = (m[address] - threshold) & 0xFFFF
-    fraction = ((0x10 * ((depth - threshold) & 0xFFFF)) // upper if upper else 0) & 0xFE
+    upper = (m[address] - threshold) & WORD
+    fraction = ((0x10 * ((depth - threshold) & WORD)) // upper if upper else 0) & 0xFE
     scales = m[SCALE_POINTERS + fraction]
-    correction = signed(m[(COLUMN_ANGLES + 2 * point.column) & 0xFFFF])
-    looking_down = 0 if signed(m[0x954A]) > 0 else min((-m[0x954A]) & 0xFFFF, 0x3FFF)
-    scaled = (((0x3FFF - looking_down) * correction) << 2 & 0xFFFFFFFF) >> 16
-    heading = (((angle - m[CAMERA_HEADING]) & 0xFFFF) >> 6) - scaled & 0x3FF
+    correction = signed(m[(COLUMN_ANGLES + 2 * point.column) & WORD])
+    looking_down = 0 if signed(m[0x954A]) > 0 else min((-m[0x954A]) & WORD, 0x3FFF)
+    scaled = (((0x3FFF - looking_down) * correction) << 2 & DWORD) >> 16
+    heading = (((angle - m[CAMERA_HEADING]) & WORD) >> 6) - scaled & 0x3FF
     mirror = 0
     if heading >= 0x200:
         heading = 0x400 - heading
-        mirror = 0xFFFF
+        mirror = WORD
     step, address = 0x7C, FAR_HEADINGS_TABLE
     while True:
         threshold = signed(m[address])

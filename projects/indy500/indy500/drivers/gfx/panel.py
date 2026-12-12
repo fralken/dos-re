@@ -5,6 +5,7 @@ latches and draw over them with single bytes and with the pen. `page` is the off
 what the game's own code draws through these entries with the rebuild."""
 from .common import ROW_BYTES, TEXTURE_BASE, set_colour
 from .lines import line_to, move_to
+from indy500.core.fixed_math import SIGN, WORD
 
 # the pieces in the off-screen planes: name -> (item of INDY.2, offset, columns of 8 pixels, rows, recoloured at start-up)
 PIECES = {
@@ -57,7 +58,7 @@ def copy(ega, name, destination, page):
 def _put(ega, address, mask):
     """`out` the mask, `cmp al,[es:di]` (the latches), `mov [es:di],al`."""
     ega.graphics_index, ega.bit_mask = 8, mask & 0xFF
-    address &= 0xFFFF
+    address &= WORD
     ega.read(address)
     ega.write(address, mask & 0xFF)
 
@@ -88,8 +89,8 @@ def little_car(ega, bitmap, row, body, trim, page=0):        # AX = 1
                 value = body if value == BODY else value      # one replacement after the other, as the driver: a body of
                 value = trim if value == TRIM else value      # colour 13 becomes the trim colour too
                 ega.bit_mask = 0x80 >> bit
-                ega.read(address & 0xFFFF)
-                ega.write(address & 0xFFFF, value)
+                ega.read(address & WORD)
+                ega.write(address & WORD, value)
             address += 1
         address += ROW_BYTES - columns
     ega.out(0x3CE, 2, 0x0005)
@@ -186,7 +187,7 @@ def compounds_key(ega, page=0):                              # AX = 5
             ega.bit_mask = mask
             mask = (mask >> 1 | mask << 7) & 0xFF
             for column in range(3):
-                ega.write((page + address + row * ROW_BYTES + column) & 0xFFFF, 0)
+                ega.write((page + address + row * ROW_BYTES + column) & WORD, 0)
         set_colour(ega, 0)
         ega.bit_mask = 0xFF
 
@@ -236,7 +237,7 @@ def _wear(ega, first, second, page):                          # 30EA
 
 def _fuel(ega, value, page):                                  # 3044
     set_colour(ega, 0x0E00)
-    whole, rest = divmod(((value + 0x10) & 0xFFFF) >> 5, 5)
+    whole, rest = divmod(((value + 0x10) & WORD) >> 5, 5)
     address = page + 0xCB1
     for _ in range(whole):
         _put(ega, address, 0x07)
@@ -250,12 +251,12 @@ def _fuel(ega, value, page):                                  # 3044
 
 # --- entry 5Eh: the indicators --------------------------------------------------------------------------------------
 def _quotient(value, base, step):
-    return ((value - base) & 0xFFFF) // step
+    return ((value - base) & WORD) // step
 
 
 def _pointer(ega, address, mask):
     """A byte read for the latches and written (`cmp al,[es:di]; mov [es:di],al`): the data does not matter, the mask is the one set."""
-    address &= 0xFFFF
+    address &= WORD
     ega.bit_mask = mask
     ega.read(address)
     ega.write(address, 0x08)
@@ -291,25 +292,25 @@ def aerofoils(ega, m, front, rear, page=0):                    # 5Eh, AX = 2
     set_colour(ega, 0x0F00)
     steps_front = _quotient(front, 0x1DF8, 0x17F) * ROW_BYTES
     steps_rear = _quotient(rear, 0x2FF8, 0x31B) * ROW_BYTES
-    tilt = ((steps_front - steps_rear) & 0xFFFF)
-    tilt = (tilt - 0x10000 if tilt >= 0x8000 else tilt) >> 5
+    tilt = ((steps_front - steps_rear) & WORD)
+    tilt = (tilt - 0x10000 if tilt >= SIGN else tilt) >> 5
     tilt = max(-10, min(10, tilt))
     for row in (-13, -12):
-        move_to(m, (row + tilt) & 0xFFFF, 0xA8)
-        line_to(ega, m, (row - tilt) & 0xFFFF, 0x108)
+        move_to(m, (row + tilt) & WORD, 0xA8)
+        line_to(ega, m, (row - tilt) & WORD, 0x108)
     set_colour(ega, 0x0E00)
-    drag = ((front - 0x1DF8 + rear - 0x2FF8) & 0xFFFF) >> 9
+    drag = ((front - 0x1DF8 + rear - 0x2FF8) & WORD) >> 9
     for row, x0, x1 in ((-22, 0xD8, 0xDC), (-21, 0xD8, 0xDD), (-20, 0xD8, 0xDC)):
-        move_to(m, row & 0xFFFF, x0)
-        line_to(ega, m, row & 0xFFFF, x1 + drag)
+        move_to(m, row & WORD, x0)
+        line_to(ega, m, row & WORD, x1 + drag)
     for x, y0, y1 in ((0xDA + drag, -18, -24), (0xDB + drag, -23, -19)):
-        move_to(m, y0 & 0xFFFF, x)
-        line_to(ega, m, y1 & 0xFFFF, x)
+        move_to(m, y0 & WORD, x)
+        line_to(ega, m, y1 & WORD, x)
 
 
 def shock_mark(ega, value, page=0):                            # 5Eh, AX = 3
     set_colour(ega, 0x0F00)
-    steps = ((((value - 0x7FF) & 0xFFFF) >> 8) + 1) & 0xFF
+    steps = ((((value - 0x7FF) & WORD) >> 8) + 1) & 0xFF
     address = page + 0x24 + 0x50 * steps
     ega.graphics_index = 8
     _pointer(ega, address, 0x1E)
@@ -321,17 +322,17 @@ def camber_mark(ega, m, side, value, page=0):                  # 5Eh, AX = 4
     """The wheel of one side seen from the front, leaning by `value`, and the line of its axis."""
     set_colour(ega, 0x0F00)
     x, address = (0x9C, 0x12) if side else (0x94, 0x11)
-    lean = value if not side else (-value) & 0xFFFF
-    lean = (lean - 0x10000 if lean >= 0x8000 else lean) >> 1
+    lean = value if not side else (-value) & WORD
+    lean = (lean - 0x10000 if lean >= SIGN else lean) >> 1
     ega.graphics_index = 8
     masks = (((0x13, 0xFF, 0xE0), (0x3A, 0xAA, 0xAE), (0x12, 0x00, 0x20)) if side
              else ((0x03, 0xFF, 0xE4), (0x3A, 0xAA, 0xAE), (0x02, 0x00, 0x24)))
     for row, three in enumerate(masks):
         for column, mask in enumerate(three):
-            target = (page + address + row * ROW_BYTES + column) & 0xFFFF
+            target = (page + address + row * ROW_BYTES + column) & WORD
             ega.bit_mask = mask
             ega.read(target)
             ega.write(target, mask)
     ega.bit_mask = 0xFF
-    move_to(m, -4 & 0xFFFF, x)
-    line_to(ega, m, -19 & 0xFFFF, (x + lean) & 0xFFFF)
+    move_to(m, -4 & WORD, x)
+    line_to(ega, m, -19 & WORD, (x + lean) & WORD)

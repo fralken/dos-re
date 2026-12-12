@@ -8,7 +8,7 @@ two tables of columns `[28]` and `[2A]`) and walks the part of the edge that is 
 `[24]` and `[26]` are the first and the last row that was written.
 """
 from indy500.render3d import clip
-from indy500.core.fixed_math import signed
+from indy500.core.fixed_math import SIGN, WORD, signed
 
 LEFT_TABLE, RIGHT_TABLE, FIRST_ROW, LAST_ROW = 0x28, 0x2A, 0x24, 0x26
 RIGHT_COLUMN, BOTTOM_ROW = 0x22, 0x1C
@@ -28,8 +28,8 @@ class Edges:
     # --- the start of a polygon (6D6D and the others) ---------------------------------------------------------------------------------
     def start(self):
         m = self.m
-        m[LAST_ROW], m[FIRST_ROW] = 0xFFFF, 0x401
-        m[NEAR_POINT], m[LEFT_MARK], m[RIGHT_MARK] = 0, 0xFFFF, 0xFFFF
+        m[LAST_ROW], m[FIRST_ROW] = WORD, 0x401
+        m[NEAR_POINT], m[LEFT_MARK], m[RIGHT_MARK] = 0, WORD, WORD
         self.near_point = None
 
     # --- the pieces that the routines are made of ---------------------------------------------------------------------------------------
@@ -61,23 +61,23 @@ class Edges:
             m[FIRST_ROW] = first
         if signed(second) > signed(m[LAST_ROW]):
             m[LAST_ROW] = second
-        address = (table + 2 * first) & 0xFFFF
-        for _ in range((second - first + 1) & 0xFFFF):
+        address = (table + 2 * first) & WORD
+        for _ in range((second - first + 1) & WORD):
             m[address] = value
-            address = (address + 2) & 0xFFFF
+            address = (address + 2) & WORD
 
     def mark(self, variable, row, with_zero, swapped=False):
         """`mov dx,row; mov cx,[variable]; mov [variable],dx; or cx,cx; js skip; call fill`: the row where the polygon went out of view is kept; if it
         was out before, the rows between are filled. `swapped`: the routines that keep the new value in CX and the old one in DX."""
         m = self.m
         old = m[variable]
-        m[variable] = row & 0xFFFF
-        if not old & 0x8000:
+        m[variable] = row & WORD
+        if not old & SIGN:
             value = 0 if with_zero else m[RIGHT_COLUMN]
             if swapped:
-                self.fill(value, old, row & 0xFFFF)
+                self.fill(value, old, row & WORD)
             else:
-                self.fill(value, row & 0xFFFF, old)
+                self.fill(value, row & WORD, old)
 
     def left(self, row, swapped=False):
         self.mark(LEFT_MARK, row, True, swapped)
@@ -92,7 +92,7 @@ class Edges:
         bottom, dx, top = first.row, first.column, second.row
         if bottom == top:
             return
-        if (bottom - top) & 0x8000:
+        if (bottom - top) & SIGN:
             bottom, top = top, bottom
             ax, dx = dx, ax
             table = m[RIGHT_TABLE]
@@ -100,27 +100,27 @@ class Edges:
             m[FIRST_ROW] = top
         if signed(bottom) > signed(m[LAST_ROW]):
             m[LAST_ROW] = bottom
-        rows = (bottom - top) & 0xFFFF
-        address = (top * 2 + table) & 0xFFFF
-        dx = (dx - ax) & 0xFFFF
+        rows = (bottom - top) & WORD
+        address = (top * 2 + table) & WORD
+        dx = (dx - ax) & WORD
         step = 1
 
         def write(value):
             nonlocal address
-            m[address] = value & 0xFFFF
-            address = (address + 2) & 0xFFFF
+            m[address] = value & WORD
+            address = (address + 2) & WORD
 
         if dx == 0:
             for _ in range(rows + 1):
                 write(ax)
             return
-        if dx & 0x8000:
-            dx, step = (-dx) & 0xFFFF, -1
+        if dx & SIGN:
+            dx, step = (-dx) & WORD, -1
         if signed(dx) > signed(rows):                          # more columns than rows: one step a column
             count, error = dx, dx >> 1
             write(ax)
             while True:
-                ax = (ax + step) & 0xFFFF
+                ax = (ax + step) & WORD
                 error -= rows
                 if error < 0:
                     write(ax)
@@ -141,7 +141,7 @@ class Edges:
                     return
                 error -= dx
                 if error < 0:
-                    ax = (ax + step) & 0xFFFF
+                    ax = (ax + step) & WORD
                     error += rows
 
     # --- 70B4: the choice of the routine ------------------------------------------------------------------------------------------------------

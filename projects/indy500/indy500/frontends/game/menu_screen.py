@@ -17,6 +17,7 @@ from indy500.menus import menu as engine, opening, screens
 from indy500.drivers.adlib import AdlibDriver
 from indy500.race import settings as s
 from indy500.sound import layer as sound
+from indy500.core.fixed_math import WORD
 
 WIDTH, HEIGHT = 320, 200
 TICKS_PER_SECOND = 60
@@ -95,7 +96,7 @@ class MenuScreen:
         """The credits follow the clock (60 ticks a second); when the script is over, the demo."""
         if self.stage != "credits":
             return
-        self.m[opening.TICKS] = int((time.monotonic() - self.started) * TICKS_PER_SECOND) & 0xFFFF
+        self.m[opening.TICKS] = int((time.monotonic() - self.started) * TICKS_PER_SECOND) & WORD
         before = self.m[opening.POINTER]
         over = opening.step(self.m, self.ega, self.code)
         self.changed |= self.m[opening.POINTER] != before
