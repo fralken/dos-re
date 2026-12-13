@@ -18,6 +18,7 @@ POWER_RISE, POWER_FALL = 0x97AC, 0x97AE     # power = rise * rpm^2 - fall * rpm^
 IDLE_RPM, RPM_STEP, TOP_GEAR, FORCE_LIMIT = 1000, 250, 3, 6000
 THROTTLE, THROTTLE_LIMIT = 0x9843, 0x9845
 BOOST, BOOST_SMOOTHED = 0x984B, 0x9849
+LOWEST_BOOST, BOOST_STEP = 49151, 2048     # the boost of the setting 1, and what each setting above adds
 SPLIT = 0x984D                              # share of the force moved between rear wheels
 SHARE_LEFT, SHARE_RIGHT = 0x979A, 0x979C
 # Fuel, temperature and wear
@@ -119,7 +120,7 @@ def temperature(m):
     """Cooling grows with air speed and temperature difference; burning fuel heats."""
     excess = (m[TEMPERATURE] - m[AIR_TEMPERATURE]) & WORD
     air = (m[AIR_SPEED] + 1742) & WORD
-    cooling = ((air * excess >> 16) * 0x2C3 >> 8) & WORD
+    cooling = ((air * excess >> 16) * 707 >> 8) & WORD
     drop = (signed(cooling - m[FLOW] + 32) >> 6) or 1
     m.add(TEMPERATURE, -drop)
     if m[TEMPERATURE] < COLDEST:

@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 from indy500.physics import tyres as y
 from indy500.physics.controls import PIT_FLAGS
-from indy500.physics.engine import BOOST, FUEL, GEAR, RATIO, RATIOS
+from indy500.physics.engine import BOOST, BOOST_STEP, LOWEST_BOOST, FUEL, GEAR, RATIO, RATIOS
 from indy500.core.fixed_math import DATA_SEGMENT, SIGN, WORD, _table, signed
 from indy500.physics.motion import MASS
 from indy500.core.car_state import CAMBER_SETTINGS, DAMAGE_FLAGS, FRONT_WING_SETTING, REAR_WING_SETTING, SHOCK_SETTINGS
@@ -216,7 +216,7 @@ def confirm(m):
 
 def turbo_boost(m, key):
     """3AA0: keys 1 to 9."""
-    m[BOOST] = 0xBFFF + (key - 1) * 2048
+    m[BOOST] = LOWEST_BOOST + (key - 1) * BOOST_STEP
 
 
 def anti_roll_bar(m, bar, direction):

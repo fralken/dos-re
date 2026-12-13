@@ -28,7 +28,7 @@ def degrees(temperature):
 
 
 def boost_level(m):
-    return (m[e.BOOST] - 0xBFFF) // 0x800 + 1
+    return (m[e.BOOST] - e.LOWEST_BOOST) // e.BOOST_STEP + 1
 
 
 def bar_position(m, bar):
