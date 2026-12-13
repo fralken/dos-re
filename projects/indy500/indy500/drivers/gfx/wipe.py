@@ -6,7 +6,7 @@ from indy500.hardware.ega import BIT_MASK, GRAPHICS_ADDRESS, GRAPHICS_MODE, SET_
 
 
 # --- the end of the replay tape: the line that rolls down (entry 64h, 3E91) ---------------------------------------
-HIDDEN_PAGE, WIPE_BYTES, WIPE_LIMIT = 0x2000, 0x50, 0x1720
+HIDDEN_PAGE, WIPE_BYTES, WIPE_LIMIT = 0x2000, 80, 0x1720
 
 
 def wipe_line(ega, row, code, source_page=HIDDEN_PAGE, display_page=0):

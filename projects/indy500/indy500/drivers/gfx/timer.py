@@ -18,9 +18,10 @@ VIEW_VARIABLES = {0x18: 0x7C, 0x1A: 0x3E, 0x1C: 0x7B, 0x1E: 0x140, 0x20: 0xA0, 0
 
 
 TEXTURE_STEP, TEXTURE_PERIOD = 13, 0x3F
+WHEEL_PERIOD = 384                    # the speed of the wheels counted down to a step of the colours
 
 
-COUNTERS = {COLOUR_PHASE: 3, TEXTURE_COUNTDOWN: 6, WHEEL_COUNTER: 0x180}      # the counters of the colour cycle (C16 and the timer handler 110F)
+COUNTERS = {COLOUR_PHASE: 3, TEXTURE_COUNTDOWN: 6, WHEEL_COUNTER: WHEEL_PERIOD}      # the counters of the colour cycle (C16 and the timer handler 110F)
 
 
 CYCLES = {2: (1, 2, 3), 1: (3, 1, 2), 3: (2, 3, 1)}   # [226] after a step: the colours of the registers 1, 2, 3 (0C29-0C52)
@@ -68,8 +69,8 @@ def timer_tick(m):
     if counter > 0:
         m[WHEEL_COUNTER] = counter & WORD
         return 0
-    counter += 0x180
-    m[WHEEL_COUNTER] = 0x180 if counter < 0 else counter
+    counter += WHEEL_PERIOD
+    m[WHEEL_COUNTER] = WHEEL_PERIOD if counter < 0 else counter
     calls = 2 if negative else 1
     for _ in range(calls):
         colour_cycle_step(m)

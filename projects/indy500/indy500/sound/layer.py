@@ -28,7 +28,7 @@ DEFAULT_POSITION, DEFAULT_WANDER_BASE = 0x800, 0x2000
 SLOT = 0xA87A                                       # the slot of the car being worked out (car_sound.ACTIVE, replay_sound.SLOT)
 CLEARED_WORDS = (SLOT, *SPEED, WANDER)
 CLEARED_BYTES = (ENGINE_LEVEL, SQUEAL_LEVEL, SQUEAL_STEP, *CAR_LEVELS, CRASH, EFFECT_9, EFFECT_8, EFFECT_7)
-STOP_ENGINE_LIMITS = (0x1C00, 0x2400)
+STOP_ENGINE_LIMITS = (7168, 9216)
 
 
 class SoundLayer:

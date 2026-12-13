@@ -77,21 +77,21 @@ def edge_points(m):
 
 def plane_point(along):
     """Inverse of the track position, for drawing: a function from lateral to (x, y)."""
-    straights = ((0, 9900, lambda lateral: (2 * (along - 0x1356), 6722 + lateral)),
-                 (0x3DE0 - 1980, 1980,
-                  lambda lateral: (14642 + lateral, 2 * (0x3A02 - along))),
-                 (0x7404 - 9900, 9900,
-                  lambda lateral: (2 * (0x60AE - along), -6722 - lateral)),
-                 (0x8B38 - 1980, 1980,
-                  lambda lateral: (-14642 - lateral, 2 * (along - 0x875A))))
+    straights = ((0, 9900, lambda lateral: (2 * (along - 4950), 6722 + lateral)),
+                 (15840 - 1980, 1980,
+                  lambda lateral: (14642 + lateral, 2 * (14850 - along))),
+                 (29700 - 9900, 9900,
+                  lambda lateral: (2 * (24750 - along), -6722 - lateral)),
+                 (35640 - 1980, 1980,
+                  lambda lateral: (-14642 - lateral, 2 * (along - 34650))))
     for first, size, place in straights:
         if first <= along < first + size:
             return place
     # Otherwise a quarter circle: its first along, centre and first angle (clockwise).
-    for first, centre_x, centre_y, angle in ((0x26AC, 9900, 1980, pi / 2),
-                                             (0x3DE0, 9900, -1980, 0),
-                                             (0x7404, -9900, -1980, -pi / 2),
-                                             (0x8B38, -9900, 1980, -pi)):
+    for first, centre_x, centre_y, angle in ((9900, 9900, 1980, pi / 2),
+                                             (15840, 9900, -1980, 0),
+                                             (29700, -9900, -1980, -pi / 2),
+                                             (35640, -9900, 1980, -pi)):
         if first <= along < first + k.CORNER_LENGTH:
             break
     angle -= pi / 2 * (along - first) / k.CORNER_LENGTH

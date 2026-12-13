@@ -8,7 +8,7 @@ from indy500.hardware.ega import BIT_MASK, GRAPHICS_ADDRESS, GRAPHICS_DATA, regi
 ROW_ADDRESSES, RIGHT_MASK_TABLE, COLUMN_TABLE, LEFT_MASK_TABLE = 0x4C74, 0x574C, 0x4FCC, 0x538C
 
 
-MAX_ROW = 0x7C
+MAX_ROW = 124
 
 
 def _draw_spans(ega, code, stack, groups, colours, shift, sign, scales, place, tables, stride):

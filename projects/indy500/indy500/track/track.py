@@ -22,7 +22,7 @@ HALF_X, HALF_Y = 9900, 1980
 CORNER_RADIUS = 4742              # distance from the centre where lateral is 0
 CORNER_LENGTH = 3960
 CORNER_SCALE = 15840               # turns an angle (0..4000h) into 0..CORNER_LENGTH
-STRAIGHT_OFFSET, CHUTE_OFFSET = 0xE5BE, 0xC6CE      # added to the coordinate across
+STRAIGHT_OFFSET, CHUTE_OFFSET = -6722 & WORD, -14642 & WORD      # added to the coordinate across
 STRAIGHT_LIMITS, CHUTE_LIMITS = (20, 580), (20, 640)
 HALF_LAP, SECOND_HALF_STRAIGHT = 19800, 29700
 CHUTE_LENGTH = 1980
@@ -95,9 +95,9 @@ def track_position(m):
         if y < -HALF_Y:
             corner(m, a, signed(-y - HALF_Y), 29700)
         elif y > HALF_Y:
-            corner(m, y - HALF_Y, a, 0x8B38)
+            corner(m, y - HALF_Y, a, 35640)
         else:
-            straight(m, 0x875A + (y >> 1), CHUTE_OFFSET - x, CHUTE_LIMITS)
+            straight(m, 34650 + (y >> 1), CHUTE_OFFSET - x, CHUTE_LIMITS)
 
 
 def track_direction(m, along, lateral):
