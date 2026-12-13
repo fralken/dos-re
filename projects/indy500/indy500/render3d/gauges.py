@@ -28,6 +28,7 @@ WARNING = 0x97B4
 FRONT_BAR = 0x9805
 REAR_BAR = 0x9811
 BOOST = 0x984B
+LOWEST_BOOST = 49151                    # the boost of the setting 1; each setting adds 2048 (race/settings.py)
 
 RECORD, SECTION_BYTES, GAUGES = 0x3980, 12, 11
 # an entry of the record: the kind (the routine, even), the new and the old value (FFFFh: nothing drawn yet), and the box to erase: row, x,
@@ -49,7 +50,7 @@ PIECE_OFFSETS = [PIECE_BASE + sum(PIECE_SIZES[:k]) for k in range(len(PIECE_SIZE
 # the six flags of the status bar (items 22-27, 24x17) at 4C02h-4C0Ch, 3Dh bytes each, before the others
 FLAG_ITEMS = [23, 22, 26, 24, 25, 27]               # in the order of 4C02h-4C0Ch (the driver loads them out of order)
 FLAG_OFFSETS = [PIECE_BASE - 6 * 0x3D + 0x3D * k for k in range(6)]
-FLAG_PICTURE, FLAG_ROWS = 0xA0, 17                   # the page offset of the flag: row 4, column 0
+FLAG_PICTURE, FLAG_ROWS = g.cell(4, 0), 17
 GLYPHS, GLYPH_ROWS = 0x4943, 5                       # the digits of the small display: 5 bytes each, in the driver's code
 
 
@@ -71,14 +72,14 @@ def update(m):
     """C693: the values of the gauges from the car."""
     entry = lambda index: RECORD + SECTION_BYTES * index + NEW
     m[entry(4)] = m[GEAR] + 1
-    m[entry(5)] = ((m[FUEL_LEFT] + 0x10) & WORD) >> 5
+    m[entry(5)] = ((m[FUEL_LEFT] + 16) & WORD) >> 5
     m[entry(0)] = m[RPM] << 1
-    m[entry(2)] = (m[TEMPERATURE] >> 5) - 0x1CB
-    m[entry(3)] = (m[MIXTURE] * 0x35) >> 16
+    m[entry(2)] = (m[TEMPERATURE] >> 5) - 459
+    m[entry(3)] = (m[MIXTURE] * 53) >> 16
     speed = m[REAR_AVERAGE]
-    m[entry(1)] = 0 if speed & SIGN else (speed * 0x369) >> 16
+    m[entry(1)] = 0 if speed & SIGN else (speed * 873) >> 16
     blink = 0
-    if m[FUEL_LEFT] <= 0xA0:
+    if m[FUEL_LEFT] <= 160:                                # five gallons
         counter = (m.data[BLINKS] - 1) & 0xFF or 8
         m.data[BLINKS] = counter
         blink = 0 if counter > 4 else 1
@@ -91,7 +92,7 @@ def update(m):
     m[entry(10)] = blink
     m[entry(7)] = m[FRONT_BAR]                              # C661: the settings of the car
     m[entry(8)] = m[REAR_BAR]
-    m[entry(9)] = ((((m[BOOST] - 0xBFFF) & WORD) >> 8) >> 3) + 1
+    m[entry(9)] = ((((m[BOOST] - LOWEST_BOOST) & WORD) >> 8) >> 3) + 1
 
 
 def erase(ega, m, code, page=0):
@@ -160,56 +161,56 @@ def remember(m, entry, centre, tip):
 TACH_TIPS, MPH_TIPS, TEMPERATURE_TIPS = 0x65A8, 0x6B0C, 0x64A4          # the tables of the tips in the code segment, by the value shown
 MANIFOLD_TIPS, PRESSURE_TIPS, BLUE_TEMPERATURE_TIPS = 0x70AC, 0x6400, 0x7290
 def tach_red(value):                                   # 35AE
-    ax = max(min(value, 0x2B1F), 0x3E8)
+    ax = max(min(value, 11039), 1000)
     table = TACH_TIPS + ((ax >> 5) << 2)
-    pair = (1, 0) if value <= 0x5DC else (0, 1) if value <= 0x1194 else (1, 0) if value <= 0x1D4C else (0, 1)
-    return table, (0xC1, 0x92), pair
+    pair = (1, 0) if value <= 1500 else (0, 1) if value <= 4500 else (1, 0) if value <= 7500 else (0, 1)
+    return table, (193, 146), pair
 
 
 def mph_red(value):                                    # 3663
-    ax = max(min(value, 0xEA) - 0x37, 0)
+    ax = max(min(value, 234) - 55, 0)
     table = MPH_TIPS + (ax << 3)
-    pair = (0, 1) if 0x4B <= value <= 0x7D or value > 0xAF else (1, 0)
-    return table, (0x7F, 0x90), pair
+    pair = (0, 1) if 75 <= value <= 125 or value > 175 else (1, 0)
+    return table, (127, 144), pair
 
 
 def temperature_red(value):                            # 36B8
-    ax = min((value - 0xAE) & WORD, 0x40)
+    ax = min((value - 174) & WORD, 64)
     table = TEMPERATURE_TIPS + (ax << 2)
-    rest = (value - 0xAE) & WORD
-    pair = (1, 0) if rest > 0x30 else (0, 1) if rest > 0x10 else (1, 0)
-    return table, (0xF9, 0x93), pair
+    rest = (value - 174) & WORD
+    pair = (1, 0) if rest > 48 else (0, 1) if rest > 16 else (1, 0)
+    return table, (249, 147), pair
 
 
 def manifold(value, centre):                           # 3707 (red) and 3AB3 (blue)
-    table = MANIFOLD_TIPS + (((value - 0xA) & WORD) << 4)
-    pair = (0, 1) if 0x19 <= value <= 0x23 else (1, 0)
+    table = MANIFOLD_TIPS + (((value - 10) & WORD) << 4)
+    pair = (0, 1) if 25 <= value <= 35 else (1, 0)
     return table, centre, pair
 
 
 def pressure_red(value):                               # 37A8
     table = PRESSURE_TIPS + ((value << 2) & WORD)
-    pair = (1, 0) if value <= 0xA else (0, 1) if value <= 0x1E else (1, 0)
-    return table, (0xF9, 0x99), pair
+    pair = (1, 0) if value <= 10 else (0, 1) if value <= 30 else (1, 0)
+    return table, (249, 153), pair
 
 
 def tach_blue(value):                                  # 39F3
-    ax = max(min(value, 0x32EF) - 0x7D0, 0)
+    ax = max(min(value, 13039) - 2000, 0)
     table = TACH_TIPS + ((ax >> 5) << 2)
-    pair = (1, 0) if value <= 0xDAC else (0, 1) if value <= 0x1964 else (1, 0) if value <= 0x251C else (0, 1)
-    return table, (0x9F, 0x8C), pair
+    pair = (1, 0) if value <= 3500 else (0, 1) if value <= 6500 else (1, 0) if value <= 9500 else (0, 1)
+    return table, (159, 140), pair
 
 
 def temperature_blue(value):                           # 3A5C
-    ax = min((value if value > 0xC8 else 0xC8) - 0xC8, 0x20)
+    ax = min((value if value > 200 else 200) - 200, 32)
     table = BLUE_TEMPERATURE_TIPS + (ax << 3)
-    pair = (0, 1) if 0xD7 < value <= 0xE1 else (1, 0)
-    return table, (0xDB, 0x94), pair
+    pair = (0, 1) if 215 < value <= 225 else (1, 0)
+    return table, (219, 148), pair
 
 
 ROUTINES = {
-    0: tach_red, 1: mph_red, 2: temperature_red, 3: lambda v: manifold(v, (0x44, 0x9A)), 5: pressure_red,
-    11: tach_blue, 13: temperature_blue, 14: lambda v: manifold(v, (0x64, 0x94)),
+    0: tach_red, 1: mph_red, 2: temperature_red, 3: lambda v: manifold(v, (68, 154)), 5: pressure_red,
+    11: tach_blue, 13: temperature_blue, 14: lambda v: manifold(v, (100, 148)),
 }
 
 
@@ -280,23 +281,23 @@ def box(m, entry, x, row, columns, rows):
     m[entry + OLD] = m[entry + NEW]
 
 
-GEAR_CELL = 0x1BA4                                      # on the screen page
+GEAR_CELL = g.cell(176, 36)                             # on the screen page
 
 
 def gear(ega, m, code, entry, value, page):             # 374A
-    box(m, entry, 0, 0x80, 1, 1)
+    box(m, entry, 0, 128, 1, 1)
     if 1 <= value <= 4:
-        blit(ega, piece(value - 1), GEAR_CELL, 3, 0x18, page)
+        blit(ega, piece(value - 1), GEAR_CELL, 3, 24, page)
 
 
-BAR_LIMITS = (0x400, 0x780, 0xB00, 0xE80, 0x1200, 0x1580, 0x1900, 0x1C80)
+BAR_LIMITS = (1024, 1920, 2816, 3712, 4608, 5504, 6400, 7296)      # of an anti-roll bar: a picture each
 
 
 def bar(first, destination):                            # 3859 and 38F0
     def routine(ega, m, code, entry, value, page):
-        box(m, entry, 0, 0x80, 1, 1)
+        box(m, entry, 0, 128, 1, 1)
         index = next((k for k, limit in enumerate(BAR_LIMITS) if value <= limit), 8)
-        blit(ega, piece(first + index), destination, 2, 0x18, page)
+        blit(ega, piece(first + index), destination, 2, 24, page)
     return routine
 
 
@@ -318,7 +319,7 @@ def small_digit(x, row, rows, destination):             # 3987 and 3B60
 # --- the digital display of the yellow car --------------------------------------------------------------------------
 DISPLAY_FOREGROUND, DISPLAY_BACKGROUND = 8, 7           # colours of the glyphs and of the display; the latches are loaded with the background
 BAR_TABLE = 0x4A16                                      # the revolutions bar: (threshold, rows) a word each, a column per entry
-BAR_FIRST_COLUMN, BAR_LAST_LIMIT = 0x6A, 0x76C
+BAR_FIRST_COLUMN, BAR_LAST_LIMIT = 106, 1900
 
 
 def _background(ega):
@@ -371,7 +372,7 @@ def revolutions_bar(ega, m, code, entry, new, page):
 
 
 BIG_DIGITS, SMALL_DIGITS, BOOST_GLYPHS = 0x49A2, 0x4970, 0x49F2      # glyphs in the code segment: 8 bytes apart (7 rows), 5 apart (5 rows), 4 apart (4 rows)
-REVOLUTIONS_DIGITS, SPEED_DIGITS, BOOST_CELL = 0x1BEA, 0x1BE4, 0x1CF1     # on the screen page: the last digit of the numbers, the boost setting
+REVOLUTIONS_DIGITS, SPEED_DIGITS, BOOST_CELL = g.cell(178, 26), g.cell(178, 20), g.cell(185, 9)     # on the screen page: the last digit of the numbers, the boost setting
 
 
 def digital_revolutions(ega, m, code, entry, value, page):          # 3C7C
@@ -416,16 +417,16 @@ def boost_digit(ega, m, code, entry, value, page):                  # 3DA6
 
 
 YELLOW = {
-    22: digital_revolutions, 23: digital_speed, 24: small_numbers(0x1DA0, 3), 25: small_numbers(0x1D96, 2),
-    26: gear, 27: small_numbers(0x1D9B, 2), 28: lamp(0xE8, 0x8C, 26, 0x19BD, 0x1C, 3), 29: bar(6, 0x1B80), 30: bar(15, 0x1B82),
-    31: boost_digit, 32: lamp(0x40, 0x89, 29, 0x1930, 0xD, 3),
+    22: digital_revolutions, 23: digital_speed, 24: small_numbers(g.cell(189, 24), 3), 25: small_numbers(g.cell(189, 14), 2),
+    26: gear, 27: small_numbers(g.cell(189, 19), 2), 28: lamp(232, 140, 26, g.cell(164, 29), 28, 3), 29: bar(6, g.cell(176, 0)), 30: bar(15, g.cell(176, 2)),
+    31: boost_digit, 32: lamp(64, 137, 29, g.cell(161, 8), 13, 3),
 }
 
 PICTURES = {
-    4: gear, 6: lamp(0xE0, 0xA5, 24, 0x1DA4, 0xB), 7: bar(6, 0x1B80), 8: bar(15, 0x1B82),
-    9: small_digit(0x40, 0xA4, 5, 0x1D68), 10: lamp(0xE0, 0x7C, 27, 0x173C, 0xB),
-    15: gear, 17: lamp(0xF8, 0x9C, 25, 0x1C3F, 0x10), 18: bar(6, 0x1B80), 19: bar(15, 0x1B82),
-    20: small_digit(0x60, 0x9E, 1, 0x1C7C), 21: lamp(0x38, 0x9C, 28, 0x1C27, 0x10),
+    4: gear, 6: lamp(224, 165, 24, g.cell(189, 28), 11), 7: bar(6, g.cell(176, 0)), 8: bar(15, g.cell(176, 2)),
+    9: small_digit(64, 164, 5, g.cell(188, 8)), 10: lamp(224, 124, 27, g.cell(148, 28), 11),
+    15: gear, 17: lamp(248, 156, 25, g.cell(180, 31), 16), 18: bar(6, g.cell(176, 0)), 19: bar(15, g.cell(176, 2)),
+    20: small_digit(96, 158, 1, g.cell(182, 12)), 21: lamp(56, 156, 28, g.cell(180, 7), 16),
     **YELLOW,
 }
 
