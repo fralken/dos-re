@@ -241,6 +241,12 @@ The pictures in the archives, the EGA graphics driver, the scene engine of the g
   `954E` and the lateral position `9550`, a fixed sequence of the three slots, the deferred lists and
   the cars chosen by the conditions 81D6-82C7 (by lateral position and zone of the lap: 100Eh, 9074h,
   91AAh, 2008h). The cars that are not drawn in a frame are drawn at the next one by the game.
+- The loop of the conditions (82D7-8328, `car_sprites.select`) takes the far list and then the near one, calls the condition for
+  each car still in it and draws the cars it takes. 8223 and 826E also clear `A51E` for each car and set it to FFh for a car they
+  take before 100Eh or from 91AAh on (the stretch of the pits, `PITS_START`, `PITS_END`); the loop clears it at the end, so
+  only the cars of those two steps on that stretch are left out of the mirrors. `test_car_steps.py`: 3000 cases, all ten
+  conditions, the cars taken, their order, the cars left in the lists and `A51E` at each drawing identical to the original in
+  Unicorn; with this the cockpit frames of the two test sets change only in rows 156-157 (the mirrors) of 5 frames of 240.
 - The end of the frame: entry 4Fh draws the line of the bonnet (a polyline of 6 points in white, rows
   and columns in `gfx_driver.HOOD`) and two lamps; 52h copies the dashboard (the picture loaded at
   043Ah of the off-screen planes) to the last 52 rows of the page (offset 1720h) and 55h the band of the
@@ -293,7 +299,7 @@ The pictures in the archives, the EGA graphics driver, the scene engine of the g
   does them around the cars of 801F (0F58-0F60), only in the cockpit view (bit 0 of `957B`, which `draw_cockpit` sets).
 - 64F3 returns CF for a point behind the camera (depth <= 0): 65DD-661F negates the depth, halves the side, applies the
   same visibility test, scales the column by 36 instead of 160 and puts the row at 0; the car is a mirror car if its depth is
-  < 320h and `A51E` bit 0 is clear. 8498-8552 chooses the sprite as for a near car, with the thresholds at 25CFh, the
+  < 320h and `A51E` bit 0 is clear (see the loop of the conditions above). 8498-8552 chooses the sprite as for a near car, with the thresholds at 25CFh, the
   column corrections at 2B75h and the heading turned by 180 degrees.
 - Tests: `test_mirror_sprite.py` (the choice, 184 cases against the original in Unicorn) and `test_gfx_mirror.py` (6Dh, 4Ch and 70h,
   identical planes). The frame has not been compared with a frame of the original with cars behind.

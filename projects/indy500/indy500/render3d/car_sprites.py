@@ -1,5 +1,6 @@
 """The cars in the scene: which are near the player (7F8B), where they are on the screen (64F3) and which sprite of the near, the far and the mirror sets draws each one."""
 from indy500.field.behaviour import distance
+from indy500.field.special import PITS_END, PITS_START
 from indy500.track import plane
 from indy500.core.fixed_math import DWORD, SIGN, WORD, signed
 from indy500.render3d.camera import SPRITE_UP
@@ -14,7 +15,7 @@ EYE_X = 0x9924
 EYE_Y = 0x9926
 EYE_Z = 0x9928
 VISIBLE_CARS = 0xA31E                   # the list of the cars to draw, right after the 33 records (replay/cars.LIST)
-PIT_STRETCH = 0xA51E                    # byte: FFh when the car being placed is on the stretch of the pits (set by 8223 and 826E): not in the mirrors
+PIT_STRETCH = 0xA51E                    # byte: FFh while a car on the stretch of the pits is drawn at the steps 8223 and 826E: not in the mirrors
 
 
 # --- the other cars (7F8B builds the list, 83B3 and 8440 draw one car) -----------------------------------------
@@ -232,7 +233,7 @@ def far_sprite(m, directory, entry):
 START_ZONE, SECOND_ZONE, FIRST_LATERAL = 4110, 36980, 4800              # places on the lap and a lateral
 
 
-PIT_ALONG = 8200                              # the stretch of the pits (field/special.PITS_END to START_ZONE) sets PIT_STRETCH in 8223/826E: not rebuilt, docs/open-points.md
+PIT_ALONG = 8200                              # a camera before this place draws the third slot once more (8132, 818B, 81A8)
 
 
 NEAR_DISTANCE = 200
@@ -263,6 +264,26 @@ def predicate(name):
         "81CB": always,
     }
     return table[name]
+
+
+MARKS_PITS = ("8223", "826E")                 # the two conditions that mark the cars on the stretch of the pits
+
+
+def select(m, name, groups):
+    """82D7-8328: the cars of the far and then of the near group that the condition `name` takes, each taken out of its group
+    before it is drawn. The conditions 8223 and 826E clear PIT_STRETCH for each car they look at and set it to FFh for a car
+    they take on the stretch of the pits; it is cleared when the step is over."""
+    condition, marks = predicate(name), name in MARKS_PITS
+    for group in groups:
+        for entry in list(group):
+            if marks:
+                m.data[PIT_STRETCH] = 0
+            if condition(entry):
+                if marks and not PITS_START <= entry[2] < PITS_END:
+                    m.data[PIT_STRETCH] = 0xFF
+                group.remove(entry)
+                yield entry
+    m.data[PIT_STRETCH] = 0
 
 
 def sort_cars(m, entries):

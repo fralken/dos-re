@@ -1,7 +1,7 @@
 """The views of the scene: how the original chooses the lists to draw (the levels of detail, the sections of the track, the sky) for the cockpit and for a camera that is high or looks the other way."""
 from indy500.drivers import gfx as g
 from indy500.render3d.camera import camera_record, set_camera
-from indy500.render3d.car_sprites import MirrorSprite, PIT_ALONG, car_sprite, far_sprite, listed_cars, predicate, sort_cars, visible_cars
+from indy500.render3d.car_sprites import MirrorSprite, PIT_ALONG, car_sprite, far_sprite, listed_cars, select, sort_cars, visible_cars
 from indy500.render3d.common import LEVEL
 from indy500.core.fixed_math import WORD, signed
 
@@ -127,20 +127,16 @@ def draw_sections_and_cars(scene, directory, code, stack_bytes):
     along, lateral = m[CAMERA_ALONG], signed(m[CAMERA_LATERAL])
 
     def cars(name):
-        condition = predicate(name)
-        for group in (far, near):
-            for entry in list(group):
-                if condition(entry):
-                    group.remove(entry)
-                    sprite = car_sprite(m, directory, entry, mirrors=True)
-                    if isinstance(sprite, MirrorSprite):
-                        groups, colours, column, mirror, scales = sprite
-                        g.draw_mirror_shape(scene.ega, code, stack_bytes, groups, colours,
-                                            column & WORD, mirror, scales)
-                    elif sprite:
-                        groups, colours, column, row, mirror, scales = sprite
-                        g.draw_far_shape(scene.ega, code, stack_bytes, groups, colours,
-                                         column & WORD, mirror, scales, row & WORD)
+        for entry in select(m, name, (far, near)):
+            sprite = car_sprite(m, directory, entry, mirrors=True)
+            if isinstance(sprite, MirrorSprite):
+                groups, colours, column, mirror, scales = sprite
+                g.draw_mirror_shape(scene.ega, code, stack_bytes, groups, colours,
+                                    column & WORD, mirror, scales)
+            elif sprite:
+                groups, colours, column, row, mirror, scales = sprite
+                g.draw_far_shape(scene.ega, code, stack_bytes, groups, colours,
+                                 column & WORD, mirror, scales, row & WORD)
 
     first, second, third, lists = (lambda: scene.run_slot(0), lambda: scene.run_slot(2),
                                    lambda: scene.run_slot(4), scene.run_deferred)
