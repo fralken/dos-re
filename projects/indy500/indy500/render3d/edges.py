@@ -28,7 +28,7 @@ class Edges:
     # --- the start of a polygon (6D6D and the others) ---------------------------------------------------------------------------------
     def start(self):
         m = self.m
-        m[LAST_ROW], m[FIRST_ROW] = WORD, 0x401
+        m[LAST_ROW], m[FIRST_ROW] = WORD, 1025
         m[NEAR_POINT], m[LEFT_MARK], m[RIGHT_MARK] = 0, WORD, WORD
         self.near_point = None
 
@@ -42,9 +42,9 @@ class Edges:
     def corner(self, right, bottom):
         """7817, 7835, 7854, 7873: `bx` becomes a corner of the screen."""
         record, m = self.bx, self.m
-        record.outcode, record.depth = 0, 0x1F4
-        record.side = 0x1F3 if right else 0xFE0C
-        record.up = 0xFE0D if bottom else 0x1F4
+        record.outcode, record.depth = 0, 500
+        record.side = 499 if right else -500 & WORD
+        record.up = -499 & WORD if bottom else 500
         record.column = m[RIGHT_COLUMN] if right else 0
         record.row = m[BOTTOM_ROW] if bottom else 0
 

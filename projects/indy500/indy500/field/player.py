@@ -67,8 +67,8 @@ def response(m, car):
     m.add(STEERING, jolt(m, CLOSING_SPEED, 4095, 3))
     if signed(m[STEERING]) > STEERING_LIMIT:
         m[STEERING] = STEERING_LIMIT
-    if signed(m[STEERING]) < signed(0xF380):
-        m[STEERING] = 0xF380
+    if signed(m[STEERING]) < -3200:
+        m[STEERING] = -3200 & WORD
     m.add(YAW_RATE, m[car + ANGLE_RATE] << 1)
     m[PREVIOUS_YAW_RATE] = m[YAW_RATE]
     m[car + ANGLE_RATE] = 0

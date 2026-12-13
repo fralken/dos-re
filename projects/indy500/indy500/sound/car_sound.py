@@ -144,7 +144,7 @@ def engine_and_nearby(m):
             break
     if behind is not None:
         distance = signed(lap_distance(m, player, behind) - 1)
-        if distance < 0 and distance > signed(0xF830):
+        if distance < 0 and distance > -2000:
             pitch, scale, base = sound_of_car(m, player, behind, distance)
             slot = m[ACTIVE]
             if behind == m[TRACKED + slot]:

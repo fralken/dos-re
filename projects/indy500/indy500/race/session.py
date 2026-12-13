@@ -31,7 +31,7 @@ COLD_ENGINE, FULL_HEALTH = 21376, (0, 150)
 FRAME_COUNT = 0x9584
 PREVIOUS_FINISHED, SHOWN_CAR = 0x9859, 0x15DC      # byte; the car whose record the camera shows
 ANALOGUE_AXIS = 0x9884                             # cleared with the controls
-TIMER_LOW, TIMER_HIGH = 0x9867, 0x9869             # a 32-bit value cleared at the start (0xB226 = the game's own start value)
+TIMER_LOW, TIMER_HIGH = 0x9867, 0x9869             # a 32-bit value set at the start (45606, the game's own start value)
 
 
 def start_position(m):
@@ -118,7 +118,7 @@ def fresh_car(m):
     m[s.TYRE_START] = COLD_TYRE
     m.data[REDRAW_MARK] = 0xFF
     m[ANALOGUE_AXIS], m[OTHER_AXIS] = 0, 200
-    m[TIMER_LOW], m[TIMER_HIGH] = 0xB226, 0
+    m[TIMER_LOW], m[TIMER_HIGH] = 45606, 0
 
 
 def start_session(m):

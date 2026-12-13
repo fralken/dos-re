@@ -68,10 +68,10 @@ def car_geometry(m, buffer, entry, index, behind_distance):
 
 
 def volume_of(metric):
-    """`mov al,7Fh`, or 0EA60h / metric from a metric of 1D5h."""
+    """127 (`mov al,7Fh`), or 60000 / metric from a metric of 469."""
     if signed(metric) < 469:
         return 127
-    return (0xEA60 // metric) & 0xFF
+    return (60000 // metric) & 0xFF
 
 
 def car_flag(m, entry):

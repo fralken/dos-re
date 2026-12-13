@@ -83,7 +83,7 @@ class MenuScreen:
     def paint_background(self):
         """The menus stand on a black screen (seen in the running game): the page cleared, the palette with the black background."""
         for plane in self.ega.planes:
-            plane[:0x2000] = bytes(0x2000)
+            plane[:gfx.HIDDEN_PAGE] = bytes(gfx.HIDDEN_PAGE)
         self.dac = self.palettes[1]
 
     def show(self, description, selected=0):

@@ -152,11 +152,12 @@ class Cockpit:
 
     def begin_wipe(self, m, stack=None):
         """The end of the tape: the picture on the screen is kept, the next frame is drawn into the hidden page and the line of entry 64h will bring it in."""
-        old = [bytes(plane[:0x2000]) for plane in self.ega.planes]
+        old = [bytes(plane[:gfx.HIDDEN_PAGE]) for plane in self.ega.planes]
         self.render_replay(m, stack)
         for plane, kept in zip(self.ega.planes, old):
-            plane[gfx.HIDDEN_PAGE:gfx.HIDDEN_PAGE + 0x1F40] = plane[:0x1F40]
-            plane[:0x2000] = kept
+            screen = 200 * gfx.ROW_BYTES
+            plane[gfx.HIDDEN_PAGE:gfx.HIDDEN_PAGE + screen] = plane[:screen]
+            plane[:gfx.HIDDEN_PAGE] = kept
         self.convert()
 
     def wipe(self, row):

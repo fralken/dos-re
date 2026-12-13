@@ -160,7 +160,7 @@ def drive(m, car):
         banking = (-_BANKED[m.data[car + ALONG + 1]]) & 0xFF
         chance = ((banking - 0x100 if banking & 0x80 else banking) << 4) + 2 & WORD
         if random(m) <= chance:
-            change = ((random(m) & 0x1FF) + 0xFF9C) & WORD
+            change = ((random(m) & 0x1FF) - 100) & WORD
             m.add(car + ANGLE_RATE, change)
             raise Incident
     return follow_lanes(m, car)
