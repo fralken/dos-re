@@ -60,7 +60,7 @@ def random_state(rng):
     for address in set(y.CAMBER_DIVISOR + y.PRESSURE_DIVISOR):
         put(address, 600, 0x7FFF)
     for wheel in range(4):
-        r = lambda field: y.record(wheel, field)
+        r = lambda field: car_state.tyre_field(wheel, field)
         put(r(y.HEATING), 0, 24000)
         put(r(y.COOLING), 0, 3000)
         put(r(y.WEAR), 0, 0xFFFF)
@@ -86,15 +86,15 @@ def random_state(rng):
     if rng.random() < 0.05:                     # boundaries: an idle tyre
         wheel = rng.randrange(4)
         centre = rng.randrange(12000, 28000)
-        m[y.record(wheel, y.HEAT_COUNTER)] = 1
+        m[car_state.tyre_field(wheel, y.HEAT_COUNTER)] = 1
         m[t.WORK + 2 * wheel] = 0
         for field in y.TEMPERATURES:
-            m[y.record(wheel, field)] = centre
+            m[car_state.tyre_field(wheel, field)] = centre
         if rng.random() < 0.5:                  # no wear left and none used
-            m[y.record(wheel, y.WEAR)] = m[y.record(wheel, y.WEAR) + 2] = 0
+            m[car_state.tyre_field(wheel, y.WEAR)] = m[car_state.tyre_field(wheel, y.WEAR) + 2] = 0
             m.data[car_state.DAMAGE_FLAGS] = 0
         else:                                   # as far from the best temperature as can be
-            m[y.record(wheel, y.BEST_TEMPERATURE)] = centre + 0x8000 + rng.randrange(-30, 31)
+            m[car_state.tyre_field(wheel, y.BEST_TEMPERATURE)] = centre + 0x8000 + rng.randrange(-30, 31)
     return m
 
 

@@ -7,6 +7,7 @@ from indy500.physics import engine as e
 from indy500.race import settings as s
 from indy500.physics import tyres as y
 from indy500.core.fixed_math import signed
+from indy500.core.car_state import tyre_field
 
 PANELS = {"f3": ("FUEL", (s.FUEL_ITEM,)), "f4": ("WINGS", (s.FRONT_WING, s.REAR_WING)),
           "f5": ("RUBBER", s.RUBBER), "f6": ("STAGGER", (s.STAGGER_ITEM,)),
@@ -39,9 +40,9 @@ def tyre_lines(m):
     """Temperature across each tyre and the wear left."""
     lines = ["    in mid out left"]
     for wheel in (2, 3, 0, 1):
-        temperatures = " ".join(f"{degrees(m[y.record(wheel, field)]):3.0f}"
+        temperatures = " ".join(f"{degrees(m[tyre_field(wheel, field)]):3.0f}"
                                 for field in y.TEMPERATURES)
-        left = signed(m[y.record(wheel, y.WEAR) + 2]) / s.NEW_WEAR[wheel]
+        left = signed(m[tyre_field(wheel, y.WEAR) + 2]) / s.NEW_WEAR[wheel]
         short = "".join(word[0] for word in WHEEL_NAMES[wheel].split()).upper()
         lines.append(f"{short} {temperatures} {max(left, 0):4.0%}")
     return lines
@@ -114,7 +115,7 @@ class Setup:
                 new[s.FUEL_SETTING] = old[s.FUEL_SETTING]
             elif item in s.RUBBER:
                 wheel = s.ITEM_WHEELS[item - s.RUBBER[0]]
-                address = s.COMPOUND + y.RECORD_SIZE * wheel
+                address = tyre_field(wheel, y.COMPOUND)
                 new[address] = old[address]
                 s.new_tyre(new, wheel)
                 continue
@@ -149,7 +150,7 @@ class Setup:
     def describe(self, m, item):
         if item in s.PIT_TYRES:
             wheel = s.ITEM_WHEELS[item - s.PIT_TYRES[0]]
-            left = signed(m[y.record(wheel, y.WEAR) + 2]) / s.NEW_WEAR[wheel]
+            left = signed(m[tyre_field(wheel, y.WEAR) + 2]) / s.NEW_WEAR[wheel]
             return f"{WHEEL_NAMES[wheel]:<12}tyre {max(left, 0):.0%} left"
         if item in (s.FUEL_ITEM, s.PIT_FUEL):
             return (f"fill to {m[s.FUEL_SETTING] / 32:.0f} gallons "
@@ -157,11 +158,11 @@ class Setup:
         if item in s.RUBBER:
             wheel = s.ITEM_WHEELS[item - s.RUBBER[0]]
             return (f"{WHEEL_NAMES[wheel]:<12}"
-                    f"{COMPOUNDS[m[s.COMPOUND + y.RECORD_SIZE * wheel]]}")
+                    f"{COMPOUNDS[m[tyre_field(wheel, y.COMPOUND)]]}")
         if item in s.PRESSURES:
             wheel = s.ITEM_WHEELS[item - s.PRESSURES[0]]
-            return (f"{WHEEL_NAMES[wheel]:<12}set {m[y.record(wheel, s.PRESSURE_SETTING)] / 512:.0f}"
-                    f" psi, now {m[y.record(wheel, y.PRESSURE)] / 512:.1f}")
+            return (f"{WHEEL_NAMES[wheel]:<12}set {m[tyre_field(wheel, s.PRESSURE_SETTING)] / 512:.0f}"
+                    f" psi, now {m[tyre_field(wheel, y.PRESSURE)] / 512:.1f}")
         if item == s.GEARS:
             ratios = [m[address] / 100 for address in s.OVERALL]
             return "ratios " + "  ".join(f"{ratio:.2f}" for ratio in ratios)

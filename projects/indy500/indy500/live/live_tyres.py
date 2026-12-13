@@ -15,7 +15,7 @@ from indy500.physics import tyres as y
 WORDS = [y.HEAT, y.CAMBER_HEAT, y.PRESSURE_HEAT]
 WORDS += [array + 2 * wheel for wheel in range(4)
           for array in (t.SLIDE_LIMIT, t.ROLLING_RESISTANCE)]
-WORDS += [y.record(wheel, field) for wheel in range(4) for field in
+WORDS += [car_state.tyre_field(wheel, field) for wheel in range(4) for field in
           (y.WEAR, y.WEAR + 2, y.HEAT_COUNTER, y.PRESSURE_COUNTER, y.TEMPERATURE_GRIP,
            y.RESISTANCE, y.PRESSURE, y.PRESSURE_ERROR, *y.TEMPERATURES)]
 

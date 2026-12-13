@@ -16,7 +16,7 @@ from indy500.physics.controls import PIT_FLAGS
 from indy500.physics.engine import BOOST, BOOST_STEP, LOWEST_BOOST, FUEL, GEAR, RATIO, RATIOS
 from indy500.core.fixed_math import DATA_SEGMENT, SIGN, WORD, _table, signed
 from indy500.physics.motion import MASS
-from indy500.core.car_state import CAMBER_SETTINGS, DAMAGE_FLAGS, FRONT_WING_SETTING, REAR_WING_SETTING, SHOCK_SETTINGS
+from indy500.core.car_state import CAMBER_SETTINGS, DAMAGE_FLAGS, tyre_field, FRONT_WING_SETTING, REAR_WING_SETTING, SHOCK_SETTINGS
 from indy500.physics.air import FRONT_DOWNFORCE, REAR_DOWNFORCE
 from indy500.physics.suspension import WHEEL_ANGLE_BASE
 
@@ -30,7 +30,6 @@ NO_DRIVE = 0x20
 STAGGER_SETTING, STAGGER = 0x984F, 0x984D
 TYRE_AIR = 0x963E                           # air temperature
 TYRE_START = 0x963C                         # temperature of a new tyre
-COMPOUND = 0x9648                           # plus RECORD_SIZE per wheel; 0 soft ... 2 hard
 COMPOUND_EXTRA, PRESSURE_SETTING = 0x0A, 0x16   # further fields of the tyre record
 NEW_WEAR = (700, 700, 850, 850)             # high word of the wear counter
 FRONT_HEATING = 0xB99A
@@ -72,8 +71,8 @@ def _settings():
              STAGGER_ITEM: Setting(STAGGER_SETTING, 0, 100, -1000, 1000),
              GEARS: Setting(GEAR_SETTING, 0, 10, 280, 490)}
     for item, wheel in zip(PRESSURES, ITEM_WHEELS):
-        address = y.record(wheel, PRESSURE_SETTING)
-        table[item] = Setting(address, 0, 512, 10240, 0x5000)
+        address = tyre_field(wheel, PRESSURE_SETTING)
+        table[item] = Setting(address, 0, 512, 10240, 20480)
     springs = (SPRING_LEFT_REAR, SPRING_RIGHT_REAR, SPRING_LEFT_FRONT, SPRING_RIGHT_FRONT)
     for item, wheel in zip(SHOCKS, ITEM_WHEELS):
         table[item] = Setting(SHOCK_SETTINGS[wheel], springs[wheel], 256, 2047, 4095)
@@ -120,31 +119,31 @@ def apply_fuel(m):
 
 def apply_pressure(m, wheel):
     """Set the pressure of a tyre from its setting and temperature."""
-    factor = y.record(wheel, y.PRESSURE_FACTOR)
-    m[factor] = m[y.record(wheel, PRESSURE_SETTING)]
-    m[y.record(wheel, y.PRESSURE)] = y.divide(
-        m[factor] * m[y.record(wheel, y.TEMPERATURES[1])], m[TYRE_AIR])
+    factor = tyre_field(wheel, y.PRESSURE_FACTOR)
+    m[factor] = m[tyre_field(wheel, PRESSURE_SETTING)]
+    m[tyre_field(wheel, y.PRESSURE)] = y.divide(
+        m[factor] * m[tyre_field(wheel, y.TEMPERATURES[1])], m[TYRE_AIR])
 
 
 def new_tyre(m, wheel):
     """3E82-3FC5: mount a new tyre of the chosen compound."""
-    index = signed(m[COMPOUND + y.RECORD_SIZE * wheel])
+    index = signed(m[tyre_field(wheel, y.COMPOUND)])
     if not 0 <= index < len(_BEST):
         raise OverflowError("outside the compound tables")
     rear = wheel < 2
     heating = _HEATING[index]
     if not rear:
         heating = (heating * FRONT_HEATING >> 16) << 1
-    m[y.record(wheel, y.HEATING)] = heating
-    m[y.record(wheel, y.BEST_TEMPERATURE)] = _BEST[index]
-    m[y.record(wheel, COMPOUND_EXTRA)] = (_REAR_EXTRA if rear else _FRONT_EXTRA)[index]
+    m[tyre_field(wheel, y.HEATING)] = heating
+    m[tyre_field(wheel, y.BEST_TEMPERATURE)] = _BEST[index]
+    m[tyre_field(wheel, COMPOUND_EXTRA)] = (_REAR_EXTRA if rear else _FRONT_EXTRA)[index]
     if rear:
         m[STAGGER] = m[STAGGER_SETTING]     # the stagger changes with a rear tyre
-    m[y.record(wheel, y.WEAR)] = 0
-    m[y.record(wheel, y.WEAR) + 2] = NEW_WEAR[wheel]
+    m[tyre_field(wheel, y.WEAR)] = 0
+    m[tyre_field(wheel, y.WEAR) + 2] = NEW_WEAR[wheel]
     m.data[DAMAGE_FLAGS] &= ~(1 << wheel) & 0xFF
     for field in y.TEMPERATURES:
-        m[y.record(wheel, field)] = m[TYRE_START]
+        m[tyre_field(wheel, field)] = m[TYRE_START]
     apply_pressure(m, wheel)
 
 
@@ -184,7 +183,7 @@ def change(m, direction):
             value = min(value, FUEL_FULL)
         m[FUEL_SETTING] = value or FUEL_STEP
     elif item in RUBBER:
-        address = COMPOUND + y.RECORD_SIZE * ITEM_WHEELS[item - RUBBER[0]]
+        address = tyre_field(ITEM_WHEELS[item - RUBBER[0]], y.COMPOUND)
         value = (m[address] + direction) & WORD
         if direction > 0 and value == len(_BEST) or direction < 0 and value & SIGN:
             value = (value - direction) & WORD

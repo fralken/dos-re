@@ -14,6 +14,7 @@ from unicorn.x86_const import (UC_X86_REG_BX, UC_X86_REG_CS, UC_X86_REG_DS,
 
 from indy500.race import settings as s
 from indy500.physics import tyres as y
+from indy500.core.car_state import tyre_field
 from indy500.core.memory import Memory
 from indy500.tests.machine import DATA, DATA_IMAGE, STACK, finished, machine
 
@@ -58,9 +59,9 @@ def random_state(rng):
         m[setting.stored] = around(rng, setting.low, setting.high, setting.step)
     m[s.FUEL_SETTING] = around(rng, s.FUEL_STEP, s.FUEL_FULL, s.FUEL_STEP)
     for wheel in range(4):
-        m[s.COMPOUND + y.RECORD_SIZE * wheel] = rng.choice((0, 1, 2, 0, 1, 2, 3, 0xFFFF))
-        m[y.record(wheel, y.TEMPERATURES[1])] = rng.randrange(15000, 26000)
-        m[y.record(wheel, s.PRESSURE_SETTING)] = around(rng, 0x2800, 0x5000, 0x200)
+        m[tyre_field(wheel, y.COMPOUND)] = rng.choice((0, 1, 2, 0, 1, 2, 3, 0xFFFF))
+        m[tyre_field(wheel, y.TEMPERATURES[1])] = rng.randrange(15000, 26000)
+        m[tyre_field(wheel, s.PRESSURE_SETTING)] = around(rng, 0x2800, 0x5000, 0x200)
     m[s.TYRE_AIR] = rng.randrange(14000, 22000) if rng.random() < 0.95 else rng.randrange(64)
     for bar in (s.FRONT_BAR, s.REAR_BAR):
         m[bar] = around(rng, s.BAR_MIN, s.BAR_MAX, s.BAR_STEP)
@@ -96,7 +97,7 @@ def main():
         else:
             a = original(m.data, BARS[bar, direction])
             action = lambda: s.anti_roll_bar(m, bar, direction)
-        valid = all(m[s.COMPOUND + y.RECORD_SIZE * wheel] < 3 for wheel in range(4))
+        valid = all(m[tyre_field(wheel, y.COMPOUND)] < 3 for wheel in range(4))
         what = f"case {number}: {kind} item {item} direction {direction}"
         try:
             action()

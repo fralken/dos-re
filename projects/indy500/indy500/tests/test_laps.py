@@ -18,6 +18,7 @@ from indy500.core import car_state
 from indy500.race import laps as g
 from indy500.race import session
 from indy500.race import settings as s
+from indy500.physics.tyres import COMPOUND
 from indy500.core.memory import Memory
 from indy500.core.car_state import ALONG_LAP, LATERAL
 from indy500.tests.machine import DATA, DATA_IMAGE, STACK, machine
@@ -138,7 +139,7 @@ def start_state(rng):
         if usual:
             m[address] = rng.randrange(low, high)
     for wheel in range(4):
-        m[s.COMPOUND + 36 * wheel] = rng.randrange(3)
+        m[car_state.tyre_field(wheel, COMPOUND)] = rng.randrange(3)
         m[0x965E + 2 + 36 * wheel] = rng.randrange(0x2800, 0x5001)
     m[s.TYRE_AIR] = rng.randrange(14000, 22000)
     return m
