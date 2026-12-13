@@ -44,8 +44,8 @@ The function keys (3B89, `settings.function_key`, status `verified` in Unicorn: 
 the scan code (F1 3Bh to F10 44h, and 45h for the pit board) picks a byte of the table at `1562` and stores it in `9851` (F1 0 the lap information,
 F2 1 the standings, F3 2 fuel...); for the standings `9857` (the middle row of the three) is the place of the player in the race (`9A52`) or on the
 grid (`9A54`), kept between 2 and 32. The game presses F1 itself at every timed lap of a qualifying attempt (call 3Bh of 31B5) and F2 at its end
-(3Ch), so the standings open in the status bar when an attempt is complete. The programs follow these calls and have the keys F1 and F2 (2026-12-13;
-before, the calls were only messages and the standings never opened in the cockpit).
+(3Ch), so the standings open in the status bar when an attempt is complete. The programs follow these calls and have the keys F1 and F2 (before,
+the calls were only messages and the standings never opened in the cockpit).
 
 ## The start of a session and the race rules (`plane.py`, `start.py`, `rules.py`), status `hypothesized`
 - 9414 (`plane.py`): the exact conversion of a position on the track (distance round the lap,

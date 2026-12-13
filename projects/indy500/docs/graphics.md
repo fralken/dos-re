@@ -311,7 +311,7 @@ The pictures in the archives, the EGA graphics driver, the scene engine of the g
 - `9560` is the session, not a property of the view: `draw_cockpit` used to set it to 2, which turned a practice into a race for the
   rules of the rebuild; it does not any more (the scene reads it to decide which polygons are textured).
 
-## The views of the function keys in the status bar (`render3d/setup_bar.py`, `drivers/gfx/panel.py`), 2026-12-11
+## The views of the function keys in the status bar (`render3d/setup_bar.py`, `drivers/gfx/panel.py`)
 - The key selects an item (`9851`), copied at every frame to the view `9578` (0CDB). 4E4C prints the title (PRACTICE, QUALIFY, RACE) and calls the routine of the view in the table at `15E0`; 4E7C calls at every frame the one in the table at `1618`. Views: 0 lap information (`status_bar`), 1 standings (F2, 53D7), 2 fuel (F3, 55B9/5BA8), 3-4 wings (F4, 55E2), 5-8 compounds (F5, 5646/5C09), 9 stagger (F6, 5718), 10-13 pressures (F7, 578E/5CB7), 14-17 shock absorbers (F8, 587F), 18-21 camber (F9, 593E/5E21), 22 gears (F10, 5A3D), 23-27 the pit board (5081/5090).
 - Settings that cannot be changed now are written in dark grey (504A, 5062): outside practice away from the box, and for shocks, camber and gears always in a race.
 - **The driver**: entry 5Bh (AX = 0-8) and entry 5Eh (AX = 0-4). At start-up the driver converts INDY.2 items 21, 20, 18, 17, 16, 15 (the colours 12 and 13 of the cars become 9), 19 and 14 into the off-screen planes (`cs:4BF0`-`4BFE`); the entries copy them by latches and draw over them with single bytes and with the pen. The car of the standings is painted from item 20 with the colours of each car. The characters of the pit board go on grey (entry 67h, the latches of a byte of colour 7).
