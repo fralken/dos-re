@@ -60,6 +60,8 @@ class Car(Game):
                 self.error += ": press R"
             return
         for kind, number in calls:
+            if (kind, number) in (g.LAP_INFO, g.STANDINGS):
+                self.setup.function_key(m, number)            # 3B89: the game presses F1 or F2 itself
             if kind == "event" and number in EVENTS:
                 self.say(EVENTS[number])
             elif (kind, number) == rules.EFFECT_WINNER:

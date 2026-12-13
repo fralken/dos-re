@@ -54,6 +54,12 @@ RUBBER, PRESSURES, SHOCKS, CAMBER = (5, 6, 7, 8), (10, 11, 12, 13), (14, 15, 16,
     (18, 19, 20, 21)
 PIT_FUEL, PIT_TYRES = 23, (24, 25, 26, 27)
 ITEM_WHEELS = (3, 1, 0, 2)                  # items go front right, rear right, rear left...
+LAP_INFO_ITEM, STANDINGS_ITEM = 0, 1        # F1 and F2: the lap information, the standings
+KEY_ITEMS = 0x1562                          # a byte per key: the item of F1 (scan code 3Bh) to F10, then the pit board (45h)
+F1, PIT_BOARD_KEY = 0x3B, 0x45
+FIRST_PLACE = 0x9857                        # the place that the standings show in their middle row
+RACE_PLACE, QUALIFYING_PLACE = 0x9A52, 0x9A54
+LAST_FIRST_PLACE = 32                       # 33 cars: the middle row of the three goes from the second place to the 32nd
 
 
 @dataclass
@@ -82,6 +88,17 @@ def _settings():
 
 
 SETTINGS = _settings()
+
+
+def function_key(m, scan):
+    """3B89-3B9B and 3C4B-3C67: a function key (or the pit board, which the game opens as the key 45h) selects its item; the
+    standings start from the player's place in the race or on the grid. The game presses F1 itself at every timed lap of a
+    qualifying attempt and F2 at the end of it (laps.count_lap)."""
+    m[SELECTED] = item = m.data[KEY_ITEMS + scan - F1]
+    if item == STANDINGS_ITEM:
+        place = m[RACE_PLACE if m[SESSION] == RACE else QUALIFYING_PLACE]
+        first = place - 1 if place > LAST_FIRST_PLACE else place      # cmp 21h, adc -1 and cmp 2, adc 0
+        m[FIRST_PLACE] = first + 1 if first < 2 else first
 
 
 def allowed(m, item):

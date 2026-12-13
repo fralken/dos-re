@@ -5,11 +5,12 @@ the values (see docs/README.md); positions without a known unit are counted from
 """
 from indy500.physics import engine as e
 from indy500.race import settings as s
+from indy500.race.laps import OTHER_COUNT
 from indy500.physics import tyres as y
 from indy500.core.fixed_math import signed
 from indy500.core.car_state import tyre_field
 
-PANELS = {"f3": ("FUEL", (s.FUEL_ITEM,)), "f4": ("WINGS", (s.FRONT_WING, s.REAR_WING)),
+PANELS = {"f2": ("STANDINGS", (s.STANDINGS_ITEM,)), "f3": ("FUEL", (s.FUEL_ITEM,)), "f4": ("WINGS", (s.FRONT_WING, s.REAR_WING)),
           "f5": ("RUBBER", s.RUBBER), "f6": ("STAGGER", (s.STAGGER_ITEM,)),
           "f7": ("PRESSURES", s.PRESSURES), "f8": ("SHOCKS", s.SHOCKS),
           "f9": ("CAMBER", s.CAMBER), "f10": ("GEARS", (s.GEARS,)),
@@ -22,6 +23,7 @@ BAR_KEYS = {"minus": (s.FRONT_BAR, -1), "apostrophe": (s.FRONT_BAR, -1),
             "bracketleft": (s.REAR_BAR, -1), "egrave": (s.REAR_BAR, -1),
             "bracketright": (s.REAR_BAR, 1), "plus": (s.REAR_BAR, 1)}
 BOOST, BARS = "boost", "bars"               # changes outside the items
+FUNCTION_KEYS = {"f1": s.F1, "f2": s.F1 + 1}  # the scan codes of the keys that only show something
 
 
 def degrees(temperature):
@@ -48,6 +50,12 @@ def tyre_lines(m):
     return lines
 
 
+def standings(m):
+    """The player's place in the standings: in the race, or on the grid after qualifying."""
+    place = m[s.RACE_PLACE if m[s.SESSION] == s.RACE else s.QUALIFYING_PLACE]
+    return f"place {place} of {OTHER_COUNT + 1}" if place else "no place yet"
+
+
 class Setup:
     """The open panel and the settings changed so far, which survive a restart."""
 
@@ -64,13 +72,20 @@ class Setup:
             self.panel, self.index = "pit", 0
             m[s.SELECTED] = self.item
 
+    def function_key(self, m, scan):
+        """F1 or F2, pressed by the player or by the game itself (3B89): F1 closes the panel (the lap information), F2 shows the standings."""
+        s.function_key(m, scan)
+        self.panel, self.index = ("f2" if m[s.SELECTED] == s.STANDINGS_ITEM else None), 0
+
     def close_pit(self):
         if self.panel == "pit":
             self.panel = None
 
     def key(self, m, name):
         """Handle a key; return False if it is not a settings key."""
-        if name in PANELS:
+        if name in FUNCTION_KEYS:
+            self.function_key(m, FUNCTION_KEYS[name])
+        elif name in PANELS:
             self.panel = None if self.panel == name else name
             self.index = 0
             if self.panel:
@@ -131,6 +146,8 @@ class Setup:
         if self.panel is None:
             return ""
         title, items = PANELS[self.panel]
+        if self.panel == "f2":
+            return "\n".join((title, standings(m), "F1 or Esc close"))
         lines = [title]
         for position, item in enumerate(items):
             mark = ">" if position == self.index else " "

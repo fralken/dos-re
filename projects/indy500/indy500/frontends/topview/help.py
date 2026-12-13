@@ -15,6 +15,7 @@ SESSIONS = """SESSIONS
   K the car: red, blue, yellow (dashboard, setup, engine; a new session)"""
 
 SETTINGS = """SETTINGS (as in the game; outside practice only in the pit box)
+  F1 the lap information (closes the panel)                 F2 the standings
   F3 fuel      F4 wings      F5 rubber (tyre compounds)     F6 stagger
   F7 pressures F8 shocks     F9 camber                      F10 gears
   (the same key or Esc closes the panel)

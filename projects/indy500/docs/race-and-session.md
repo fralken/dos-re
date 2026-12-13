@@ -34,11 +34,18 @@ more than one step and match exactly when the rebuild is applied two or three ti
 identical: 4 crossings (practice: first lap counted, a lap of 77.21 s giving 116.56 mph, a
 backward crossing; qualifying: first crossing), 5 changes of the pit box flag, 4 session
 starts (3 practice, 1 qualifying). The only other change seen across these events is
-`9851`, written by 3B89. Compared live only in Unicorn, status `hypothesized`: qualifying
+`9851`, written by 3B89 (the function keys: below). Compared live only in Unicorn, status `hypothesized`: qualifying
 average, completion and ranking (7AC4), losing an attempt in the box, anything in a race.
 
 Between samples the game clock advanced 0.23 s per second of real time (this machine, GUI,
 breakpoints active; cause not determined).
+
+The function keys (3B89, `settings.function_key`, status `verified` in Unicorn: `tests/test_function_key.py`, 3000 cases, whole data segment identical):
+the scan code (F1 3Bh to F10 44h, and 45h for the pit board) picks a byte of the table at `1562` and stores it in `9851` (F1 0 the lap information,
+F2 1 the standings, F3 2 fuel...); for the standings `9857` (the middle row of the three) is the place of the player in the race (`9A52`) or on the
+grid (`9A54`), kept between 2 and 32. The game presses F1 itself at every timed lap of a qualifying attempt (call 3Bh of 31B5) and F2 at its end
+(3Ch), so the standings open in the status bar when an attempt is complete. The programs follow these calls and have the keys F1 and F2 (2026-12-13;
+before, the calls were only messages and the standings never opened in the cockpit).
 
 ## The start of a session and the race rules (`plane.py`, `start.py`, `rules.py`), status `hypothesized`
 - 9414 (`plane.py`): the exact conversion of a position on the track (distance round the lap,
