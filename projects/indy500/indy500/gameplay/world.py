@@ -15,7 +15,7 @@ from indy500.core.car_state import DAMAGE_FLAGS, IMPACT, SPEED
 from indy500.gameplay import effects
 from indy500.core.fixed_math import SIGN, WORD
 
-STALL_SPEED = 0x64
+STALL_SPEED = 100
 STALL_EVENT = 0x28
 
 

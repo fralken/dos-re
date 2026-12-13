@@ -16,14 +16,14 @@ from indy500.core.fixed_math import DWORD, MAX_SIGNED, SIGN, WORD, abs16, polar,
 from indy500.race.laps import PLAYER
 from indy500.field.special import CRASH, ON_ROUTE, REASON, leave_queue
 
-PAIR_COUNT, PAIRS, PAIR_LIMIT = 0x99AE, 0x99B0, 0x20
+PAIR_COUNT, PAIRS, PAIR_LIMIT = 0x99AE, 0x99B0, 32
 CLOSING_SPEED = 0x99AA          # of the two cars, from their relative speeds
 DIRECTION_SIDE, DIRECTION_ALONG = 0x99A4, 0x99A2
 SHARE_ALONG, SHARE_ACROSS = 0x99A6, 0x99A8
 CRASHED = 0x99AC                # head of the list of crashed cars
 CRASHED_NEXT = 0x32
 SPEED_HIGH = SPEED + 1            # the high byte of the speed word
-CAMERA_QUEUE, CAMERA_TIME = 0x2F42, 0x12C
+CAMERA_QUEUE, CAMERA_TIME = 0x2F42, 300
 CRASH_FLAG, PIT_OPEN = 0xA51D, 0xA51C
 FIRST_COLOUR, SECOND_COLOUR = 0x19, 0x1A    # the two colours of the livery (cars.COLOURS), one of each car goes to the effect
 HARD_HIT = 160

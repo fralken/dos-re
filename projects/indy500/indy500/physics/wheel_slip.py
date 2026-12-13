@@ -126,7 +126,7 @@ def speed_terms(m):
             raise ZeroDivisionError("divide fault")
         return dividend // divisor
 
-    first = divide(7560000, speed + 3900) if speed >= 0x960 else speed >> 1
+    first = divide(7560000, speed + 3900) if speed >= 2400 else speed >> 1
     m[STEERING_CENTRING] = first
     m[STEERING_STEP] = divide(1617430, speed + 8087) + first
 

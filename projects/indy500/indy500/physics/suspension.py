@@ -65,7 +65,7 @@ def kerb_before(along, across):
 
 def off_track(along, across):
     """420A, first part: is this point of the track on grass or a kerb? across is >= 0."""
-    if across >= 296 or along >= 0x92F4:
+    if across >= 296 or along >= 37620:
         return False
     if along >= 10395:
         a = along - 19800

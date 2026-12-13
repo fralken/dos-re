@@ -28,6 +28,7 @@ DRIVING, FOLLOWING, PIT_ROUTE, FOLLOW_QUEUE = 0x8A66, 0x8C35, 0x8C8F, 0x8F0A
 RETIRED, CRASH, PLAYER_ROUTE = 0x910C, 0x9614, 0x8918
 PIT_LATERAL = 624               # lateral of the pit box times 16
 SLOW_SPEED, FOLLOW_SPEED = 4500, 6760
+PITS_START, PITS_END = 4110, 37290                # the stretch of the pits: from PITS_END across the line to PITS_START
 PIT_START, PIT_END = 25000, 27000
 _BOUND = 100000
 
@@ -208,7 +209,7 @@ def _serviced(m, car):
         return m[car + TARGET]
     m[car + ACCELERATION] = m[car + CHANGING]
     along = m[car + ALONG]
-    if along & SIGN and along < 0x91AA:
+    if along & SIGN and along < PITS_END:
         m.data[car + ON_ROUTE] = 0
     if signed(m[car + SPEED]) <= SLOW_SPEED:
         return _slow_road(m, car)
@@ -390,7 +391,7 @@ def player_route(m, car):
         m.data[car + ON_ROUTE] = 0
         return m[car + LATERAL]
     along = m[car + ALONG]
-    if along < 4110 or along >= 0x91AA:
+    if along < PITS_START or along >= PITS_END:
         m.data[car + ON_ROUTE] = 0xFF
     else:
         m.data[car + ON_ROUTE] = 0
