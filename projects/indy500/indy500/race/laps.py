@@ -109,6 +109,16 @@ def qualifying_result(m, speed):
     m[PLAYER_PLACE] = place
 
 
+def keep_qualifying(old, new):
+    """What the game keeps of a qualifying result from one session to the next (its data segment is not made again, and the
+    start of a session (7CED) leaves these words): the grid place, the fastest car and the list of the qualifying speeds
+    (from the fastest down by SLOWER, which the grid of a race follows)."""
+    new[FASTEST], new[PLAYER_PLACE] = old[FASTEST], old[PLAYER_PLACE]
+    for car in (PLAYER, *(OTHERS + RECORD_SIZE * number for number in range(OTHER_COUNT))):
+        for field in (SLOWER, FASTER, QUALIFYING_SPEED):
+            new[car + field] = old[car + field]
+
+
 def crossed_line(m):
     """31BA-31DD: whether this step moved the car across the finish line, either way."""
     before, now = m[PREVIOUS_ALONG], m[ALONG_LAP]

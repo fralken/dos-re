@@ -13,6 +13,10 @@ Times in hundredths of a second, speeds in hundredths of a mile per hour.
   count (four timed laps) 7AC4 ranks it and the standings open (3B89 with 3Ch).
 - 7AC4: the 32 other cars have fixed qualifying speeds, 195.32 mph + 1.04 mph each, up to
   227.56; the player is inserted before the first faster one; grid place in `9A54`.
+  The result stays until the next attempt: the start of a session (7CED) leaves `9A4E`, `9A54` and the words `+3Ah`, `+3Ch`,
+  `+3Eh` of the records, so a practice between the qualifying and the race does not change the grid. The rebuild makes the data
+  segment again at every session, so `laps.keep_qualifying` carries these words (also to a new team: 0BE26 does not touch them);
+  before, a race after any other session put the player last.
   Car records of 44h bytes from `9A5A` (player), linked by +3Ah/+3Ch, speed at +3Eh.
 - 32CC-3352: standing (speed 0) with lateral below 75 and `along` 6931-7079 is the pit box:
   `9855` = FFh, lap count cleared, a qualifying attempt is lost; the pit board opens on

@@ -66,7 +66,8 @@ class Game:
         """Start the current session again; on_straight starts a practice on the straight."""
         if on_straight:
             self.session = s.PRACTICE
-        old, self.m = (None if fresh else self.m), Memory(self.start)
+        previous = self.m
+        old, self.m = (None if fresh else previous), Memory(self.start)
         m = self.m
         if self.model is None:
             self.model = min(m[car_choice.CAR], 2)
@@ -79,6 +80,8 @@ class Game:
             self.carry_settings(old, m)
             m[g.BEST_SPEED] = old[g.BEST_SPEED]
             m.data[g.BEST_TEXT:g.BEST_TEXT + 5] = old.data[g.BEST_TEXT:g.BEST_TEXT + 5]
+        if previous is not None:                # the grid of the next race, also with a new team (0BE26 does not touch it)
+            g.keep_qualifying(previous, m)
         x, y = boot.start_session(m, self.session, self.laps, self.random.randrange(0x10000))
         if on_straight:
             x, y = -4000, 6722 + 450
