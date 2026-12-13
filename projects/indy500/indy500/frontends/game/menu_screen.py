@@ -66,10 +66,14 @@ class MenuScreen:
         self.m.data[screens.MAIN["attributes"] + RESUME] = AVAILABLE
         self.m.data[screens.MAIN["attributes"] + REPLAY] = AVAILABLE
 
+    def has_session(self):
+        """Whether a session has started (bit 0 of `3226` clear: C0D7 clears it when one starts; here, whether driving can be resumed)."""
+        return self.m.data[screens.MAIN["attributes"] + RESUME] == AVAILABLE
+
     def enable_replay(self):
         """0BCFF: a replay was loaded: Instant Replay can be chosen if the game has a session (bit 0 of `3226`: here, if driving can be resumed)."""
         attributes = screens.MAIN["attributes"]
-        if self.m.data[attributes + RESUME] == AVAILABLE:
+        if self.has_session():
             self.m.data[attributes + REPLAY] = AVAILABLE
 
     def open_main(self, selected=PRACTICE, silence=True):

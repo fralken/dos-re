@@ -25,7 +25,9 @@ def main():
     assert keys(screen, "down", "down", "return") == ("start", s.RACE, 60)
     keys(screen, "escape")
     assert screen.stage == "main", "Escape goes back to the main menu"
+    assert not screen.has_session(), "no session before the first start: Teams and File stay in the main menu"
     screen.enable_driving()
+    assert screen.has_session()
     screen.open_main(0)
     assert keys(screen, "return") == ("resume",)
     screen.open_main(0)

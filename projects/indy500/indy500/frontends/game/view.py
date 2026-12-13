@@ -170,9 +170,12 @@ class GameView(TopView):
         if action[0] == "sound":
             self.audio.muted = action[1] == 2
             return self.draw()
-        if action[0] == "car":
-            self.car.choose(action[1])                     # the original goes back to driving with the new car
+        if action[0] == "car":                             # B8A8 then B316: with `3227` set the menu loop goes back to driving,
+            session = self.menus.has_session()             # unless no session has started yet (bit 0 of `3226`): then the main menu stays
+            self.car.choose(action[1])
             self.keys.clear()
+            if not session:
+                return self.draw()
             self.menus.enable_driving()
         if action[0] in ("load", "save"):
             return self.settings_file(action[0], action[1])
@@ -198,8 +201,8 @@ class GameView(TopView):
                 self.car.load_settings(data[:2 * s.FILE_WORDS])
                 self.car.setup.changed.clear()                  # what was changed by hand is in the new settings now
                 self.keys.clear()
-                self.menus.enable_driving()
-                self.menus.say(screens.SETTINGS_LOADED, after="resume")
+                # B804 then B316, as for a team: back to driving, or to the main menu if no session has started yet
+                self.menus.say(screens.SETTINGS_LOADED, after="resume" if self.menus.has_session() else None)
             else:
                 gamefiles.RUN.joinpath(name).write_bytes(s.save_settings(self.car.m))
                 self.menus.say(screens.SETTINGS_SAVED)
