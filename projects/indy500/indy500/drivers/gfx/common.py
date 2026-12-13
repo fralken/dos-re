@@ -12,6 +12,11 @@ PEN_X, PEN_Y, PEN_ADDRESS, PEN_MASK = 0x21C, 0x21E, 0x220, 0x222        # the cu
 ORIGIN, ROW_BYTES = 0x3C0, 40
 
 
+def cell(row, byte):
+    """The offset in a page of a byte of the screen: `row` (a row of pixels from the top) and `byte` (a column of 8 pixels)."""
+    return row * ROW_BYTES + byte
+
+
 LEFT_MASKS = (0xFF, 0x7F, 0x3F, 0x1F, 0x0F, 0x07, 0x03, 0x01)       # at 60F6 in the segment
 
 

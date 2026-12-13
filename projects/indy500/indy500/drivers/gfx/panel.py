@@ -3,7 +3,7 @@
 At start-up the driver converts some items of INDY.2 into the off-screen planes (the pointers `cs:4BF0`-`cs:4BFE`); the entries copy them to the page with the
 latches and draw over them with single bytes and with the pen. `page` is the offset of the page to draw on (0 for A000). `tests/test_setup_bar.py` compares
 what the game's own code draws through these entries with the rebuild."""
-from .common import ROW_BYTES, TEXTURE_BASE, set_colour
+from .common import ROW_BYTES, TEXTURE_BASE, cell, set_colour
 from .lines import line_to, move_to
 from indy500.core.fixed_math import SIGN, WORD
 from indy500.hardware.ega import BIT_MASK, GRAPHICS_ADDRESS, GRAPHICS_MODE, register
@@ -21,8 +21,10 @@ PIECES = {
 }
 CAR_COLOUR = 9                                       # what the colours 12 and 13 of the cars become at start-up (cs:4C4A, 4C4B): the blue car
 BODY, TRIM = 12, 13                                  # the two colours of a car picture that stand for the livery
-LITTLE_CAR_ROWS = {0: 0x18, 1: 0x158, 2: 0x298}      # where the three cars of the standings go
-LITTLE_CAR_ELSEWHERE = 0x28E
+LITTLE_CAR_ROWS = {0: cell(0, 24), 1: cell(8, 24), 2: cell(16, 24)}      # where the three cars of the standings go
+LITTLE_CAR_ELSEWHERE = cell(16, 14)
+FRONT_WING_LOW, FRONT_WING_STEP, REAR_WING_LOW, REAR_WING_STEP = 7672, 383, 12280, 795   # the settings at the top of the scales, and a row of them
+SHOCK_LOW = 2047
 PARTIAL_BYTES = (0, 0x06 << 8, 0x07 << 8 | 0x80, 0x07 << 8 | 0xE0, 0x07 << 8 | 0xF8)   # cs:4BE6: the end of the pit board's bar
 
 
@@ -73,7 +75,7 @@ def _column(ega, address, step, mask, count):
 
 
 def positions(ega, page=0):                                  # AX = 0
-    copy(ega, "positions", 0x0D, page)
+    copy(ega, "positions", cell(0, 13), page)
 
 
 def little_car(ega, bitmap, row, body, trim, page=0):        # AX = 1
@@ -99,13 +101,13 @@ def little_car(ega, bitmap, row, body, trim, page=0):        # AX = 1
 
 
 def side_car(ega, page=0):                                   # AX = 2
-    copy(ega, "side_car", 0x13, page)
+    copy(ega, "side_car", cell(0, 19), page)
 
 
 def front_tyres(ega, side, second, first, rows_first, rows_second, page=0):   # AX = 3: the car from the front and two bars
     """`first` is the compound of the bar on the left (the DX of the entry, `rows_first` its BP), `second` that of the bar on the right (CX, SI)."""
-    copy(ega, "front_car", 0xB3 if side else 0xAD, page)
-    _bars(ega, page + (0x333 if side else 0x32D), first, second, rows_first, rows_second)
+    copy(ega, "front_car", cell(4, 19) if side else cell(4, 13), page)
+    _bars(ega, page + (cell(20, 19) if side else cell(20, 13)), first, second, rows_first, rows_second)
 
 
 def _bar(ega, address, rows):
@@ -126,8 +128,8 @@ def _bars(ega, address, left, right, rows_left, rows_right):  # 317A
 
 def rear_tyres(ega, side, left, right, rows_left, rows_right, page=0):    # AX = 4: the car from behind and two tyres
     """320E: the two tyres of an end of the car, each a block as tall as its wear: grey or dark grey solid for compound 0 or 1, dotted else."""
-    copy(ega, "left_tyres", 0xB3 if side else 0xAD, page)
-    base = page + (0x333 if side else 0x32D)
+    copy(ega, "left_tyres", cell(4, 19) if side else cell(4, 13), page)
+    base = page + (cell(20, 19) if side else cell(20, 13))
     if left in (0, 1):
         set_colour(ega, (7 if left == 0 else 8) << 8)
         _put(ega, base, 0x7F)
@@ -160,7 +162,7 @@ def _dotted(ega, base, rows, inner, edge, side=1):
     def every_other(address, mask, left):
         while True:
             _put(ega, address, mask)
-            address -= 0x50
+            address -= 2 * ROW_BYTES
             left -= 2
             if left <= 0:
                 return address, left
@@ -168,19 +170,19 @@ def _dotted(ega, base, rows, inner, edge, side=1):
     cap, even, odd = inner
     _put(ega, base, cap)
     every_other(base - ROW_BYTES, even, rows)
-    address, left = every_other(base - 0x50, odd, rows - 1)
+    address, left = every_other(base - 2 * ROW_BYTES, odd, rows - 1)
     _put(ega, address + (ROW_BYTES if left else 0), cap)
     cap, even, odd = edge
     beside = base + side
     _put(ega, beside, cap)
     every_other(beside - ROW_BYTES, even, rows)
-    address, left = every_other(beside - 0x50, odd, rows - 1)
+    address, left = every_other(beside - 2 * ROW_BYTES, odd, rows - 1)
     _put(ega, address + (ROW_BYTES if left else 0), cap)
 
 
 def compounds_key(ega, page=0):                              # AX = 5
     """The three little squares of the legend of the compounds: grey, dark grey, dotted dark grey."""
-    for address, colour, mask in ((0x25, 7, 0xFF), (0x165, 8, 0xFF), (0x2A5, 8, 0xAA)):
+    for address, colour, mask in ((cell(0, 37), 7, 0xFF), (cell(8, 37), 8, 0xFF), (cell(16, 37), 8, 0xAA)):
         set_colour(ega, colour << 8)
         ega.graphics_index = BIT_MASK
         ega.latch = [0, 0, 0, 0]                              # the latches of a black byte off the screen (cs:7394)
@@ -194,21 +196,21 @@ def compounds_key(ega, page=0):                              # AX = 5
 
 
 def board(ega, page=0):                                     # AX = 8
-    copy(ega, "board", 0x0D, page)
+    copy(ega, "board", cell(0, 13), page)
 
 
 def shock(ega, page=0):                                      # AX = 6
-    copy(ega, "shock", 0x4C, page)
+    copy(ega, "shock", cell(1, 36), page)
 
 
 # AX = 7, the pit board: the picture, a frame round the part chosen, the fuel bar and the marks of the tyres
-FRAMES = {0x17: (0x4A, 0x58, 0x2F, 0x3C), 0x18: (0x60, 0x6D, 0x13, 0x24), 0x19: (0x5D, 0x6D, 0x47, 0x59), 0x1A: (0x37, 0x47, 0x47, 0x59),
-          0x1B: (0x37, 0x43, 0x13, 0x24)}
+FRAMES = {23: (74, 88, 47, 60), 24: (96, 109, 19, 36), 25: (93, 109, 71, 89), 26: (55, 71, 71, 89),     # by view: x0, x1, y0, y1
+          27: (55, 67, 19, 36)}
 
 
 def pit_board(ega, m, view, front, rear, fuel, page=0):
     """`front` and `rear` are the CX and DX of the entry (a byte of rows for each of four tyres), `fuel` its BP."""
-    copy(ega, "pit", 0x4B3, page)
+    copy(ega, "pit", cell(30, 3), page)
     set_colour(ega, 0x0F00)
     if view in FRAMES:
         x0, x1, y0, y1 = FRAMES[view]
@@ -223,23 +225,23 @@ def _wear(ega, first, second, page):                          # 30EA
     set_colour(ega, 8 << 8)
     high, low = first >> 8 & 0xFF, first & 0xFF
     for row in range(high):
-        _put(ega, page + 0x737 + row * ROW_BYTES, 0x3F)
+        _put(ega, page + cell(46 + row, 7), 0x3F)
     for row in range(low):
-        _put(ega, page + 0x73C + row * ROW_BYTES, 0x1F)
-        _put(ega, page + 0x73D + row * ROW_BYTES, 0x80)
+        _put(ega, page + cell(46 + row, 12), 0x1F)
+        _put(ega, page + cell(46 + row, 13), 0x80)
     high, low = second >> 8 & 0xFF, second & 0xFF
     for row in range(high):
-        _put(ega, page + 0xF57 + row * ROW_BYTES, 0x3F)
-        _put(ega, page + 0xF58 + row * ROW_BYTES, 0xE0)
+        _put(ega, page + cell(98 + row, 7), 0x3F)
+        _put(ega, page + cell(98 + row, 8), 0xE0)
     for row in range(low):
-        _put(ega, page + 0xF5C + row * ROW_BYTES, 0xFF)
-        _put(ega, page + 0xF5D + row * ROW_BYTES, 0x80)
+        _put(ega, page + cell(98 + row, 12), 0xFF)
+        _put(ega, page + cell(98 + row, 13), 0x80)
 
 
 def _fuel(ega, value, page):                                  # 3044
     set_colour(ega, 0x0E00)
-    whole, rest = divmod(((value + 0x10) & WORD) >> 5, 5)
-    address = page + 0xCB1
+    whole, rest = divmod(((value + 16) & WORD) >> 5, 5)          # gallons (32 units each), rounded
+    address = page + cell(81, 9)
     for _ in range(whole):
         _put(ega, address, 0x07)
         _put(ega, address + 1, 0xFC)
@@ -264,65 +266,65 @@ def _pointer(ega, address, mask):
 
 
 def wing(ega, which, value, other, page=0):                   # 5Eh, AX = 0 and 1
-    """The pointer on the scale of the front wing (`which` 0, at `value` 1DF8h + 17Fh each step) or of the rear one (1, 2FF8h + 31Bh); grey if `other`."""
+    """The pointer on the scale of the front wing (`which` 0, a row for each 383 above 7672) or of the rear one (1, 795 above 12280); grey if `other`."""
     if which == 0:
-        address = page + 0x63 + _quotient(value, 0x1DF8, 0x17F) * ROW_BYTES
+        address = page + cell(2 + _quotient(value, FRONT_WING_LOW, FRONT_WING_STEP), 19)
         head, middle = 0x1E, 0x1F
     else:
-        address = page + 0x72 + _quotient(value, 0x2FF8, 0x31B) * ROW_BYTES
+        address = page + cell(2 + _quotient(value, REAR_WING_LOW, REAR_WING_STEP), 34)
         head, middle = 0x78, 0xF8
     set_colour(ega, (7 if other else 0xF) << 8)
     ega.graphics_index = BIT_MASK
     _pointer(ega, address, head)
-    _pointer(ega, address + 0x50, head)
-    _pointer(ega, address + 0x28, middle)
+    _pointer(ega, address + 2 * ROW_BYTES, head)
+    _pointer(ega, address + ROW_BYTES, middle)
     if which == 0:
-        stop, top = address - 1, page + 0x3A
+        stop, top = address - 1, page + cell(1, 18)
     else:
-        stop, top = address + 1, page + 0x4B
+        stop, top = address + 1, page + cell(1, 35)
     for target in range(top, stop, ROW_BYTES):                # the line from the top of the scale down to the pointer
         _pointer(ega, target, 0x38)
     _pointer(ega, stop, 0xFE)
-    _pointer(ega, stop + 0x28, 0x7C)
-    _pointer(ega, stop + 0x50, 0x38)
-    _pointer(ega, stop + 0x78, 0x10)
+    _pointer(ega, stop + ROW_BYTES, 0x7C)
+    _pointer(ega, stop + 2 * ROW_BYTES, 0x38)
+    _pointer(ega, stop + 3 * ROW_BYTES, 0x10)
 
 
 def aerofoils(ega, m, front, rear, page=0):                    # 5Eh, AX = 2
     """The two wings of the car from the side, tilted as set, and the arrow of the drag."""
     set_colour(ega, 0x0F00)
-    steps_front = _quotient(front, 0x1DF8, 0x17F) * ROW_BYTES
-    steps_rear = _quotient(rear, 0x2FF8, 0x31B) * ROW_BYTES
+    steps_front = _quotient(front, FRONT_WING_LOW, FRONT_WING_STEP) * ROW_BYTES
+    steps_rear = _quotient(rear, REAR_WING_LOW, REAR_WING_STEP) * ROW_BYTES
     tilt = ((steps_front - steps_rear) & WORD)
     tilt = (tilt - 0x10000 if tilt >= SIGN else tilt) >> 5
     tilt = max(-10, min(10, tilt))
     for row in (-13, -12):
-        move_to(m, (row + tilt) & WORD, 0xA8)
-        line_to(ega, m, (row - tilt) & WORD, 0x108)
+        move_to(m, (row + tilt) & WORD, 168)
+        line_to(ega, m, (row - tilt) & WORD, 264)
     set_colour(ega, 0x0E00)
-    drag = ((front - 0x1DF8 + rear - 0x2FF8) & WORD) >> 9
-    for row, x0, x1 in ((-22, 0xD8, 0xDC), (-21, 0xD8, 0xDD), (-20, 0xD8, 0xDC)):
+    drag = ((front - FRONT_WING_LOW + rear - REAR_WING_LOW) & WORD) >> 9
+    for row, x0, x1 in ((-22, 216, 220), (-21, 216, 221), (-20, 216, 220)):
         move_to(m, row & WORD, x0)
         line_to(ega, m, row & WORD, x1 + drag)
-    for x, y0, y1 in ((0xDA + drag, -18, -24), (0xDB + drag, -23, -19)):
+    for x, y0, y1 in ((218 + drag, -18, -24), (219 + drag, -23, -19)):
         move_to(m, y0 & WORD, x)
         line_to(ega, m, y1 & WORD, x)
 
 
 def shock_mark(ega, value, page=0):                            # 5Eh, AX = 3
     set_colour(ega, 0x0F00)
-    steps = ((((value - 0x7FF) & WORD) >> 8) + 1) & 0xFF
-    address = page + 0x24 + 0x50 * steps
+    steps = ((((value - SHOCK_LOW) & WORD) >> 8) + 1) & 0xFF
+    address = page + cell(2 * steps, 36)
     ega.graphics_index = BIT_MASK
     _pointer(ega, address, 0x1E)
-    _pointer(ega, address + 0x50, 0x1E)
-    _pointer(ega, address + 0x28, 0x1F)
+    _pointer(ega, address + 2 * ROW_BYTES, 0x1E)
+    _pointer(ega, address + ROW_BYTES, 0x1F)
 
 
 def camber_mark(ega, m, side, value, page=0):                  # 5Eh, AX = 4
     """The wheel of one side seen from the front, leaning by `value`, and the line of its axis."""
     set_colour(ega, 0x0F00)
-    x, address = (0x9C, 0x12) if side else (0x94, 0x11)
+    x, address = (156, cell(0, 18)) if side else (148, cell(0, 17))
     lean = value if not side else (-value) & WORD
     lean = (lean - 0x10000 if lean >= SIGN else lean) >> 1
     ega.graphics_index = BIT_MASK
