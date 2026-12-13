@@ -86,7 +86,24 @@ class GameView(TopView):
         self.wipe = None
         self.timer_last, self.timer_owed = time.monotonic(), 0.0
         self.zoom = ZOOM
+        self.fit_window = False                               # --zoom: the size of the pictures follows the window
         self.silenced_layer = None
+        self.canvas.bind("<Configure>", self.resized)
+
+    def resized(self, event):
+        """The window appeared or changed size: the pictures go back to its middle (the menu is drawn only when it changes, the first
+        time often before the window has its size); with --zoom they are made again as large as the window allows."""
+        if self.fit_window:
+            zoom = max(1, min(event.width // 320, event.height // 200, MAX_ZOOM))
+            if zoom != self.zoom:
+                self.zoom = zoom
+                self.cockpit_images, self.cockpit_state = {}, None
+                if self.menus is not None:
+                    self.menus.changed = True
+                if self.cockpit is not None and self.canvas.find_withtag("cockpit"):
+                    self.show_palette()
+        for tag in ("menu", "cockpit"):
+            self.canvas.coords(tag, event.width / 2, event.height / 2)
 
     def fitting_zoom(self):
         """`--zoom`: the graphic screen as large as the window allows (whole multiples only: the picture is made by `PhotoImage.zoom`)."""
@@ -448,7 +465,7 @@ def main():
                     menus="--no-menu" not in sys.argv)
     view.pretend_win = "--won" in sys.argv
     if "--zoom" in sys.argv:
-        view.zoom = view.fitting_zoom()
+        view.zoom, view.fit_window = view.fitting_zoom(), True
     view.run()
 
 

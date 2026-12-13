@@ -53,5 +53,6 @@ the cameras of the replay; Esc ends it) and the main menu. Practice, Qualify and
 toggles to the view from above, I starts the Instant Replay, Esc opens the menus again (the engine sound stops at once), H lists the keys.
 - The File menu loads and saves the car settings and the instant replay (`REPLAY`); when the player wins a race the title music starts at the finish and Esc shows the three screens of the victory ceremony before the menu.
 - `--no-menu` skips the credits and the menus and starts in the view from above; `--won` pretends that the player has won, two seconds into every session, to see the ceremony; `--zoom` makes the graphic
-  screen as large as the window allows (without it, 3 times the 320x200 screen; a larger picture takes longer to make, and the game may stutter on a slow machine).
+  screen as large as the window allows, and follows the window when it is resized (without it, 3 times the 320x200 screen; a larger picture takes longer to make, and the game may stutter on a
+  slow machine). The picture stays in the middle of the window when it is resized.
 - Details of what each part does and how it was compared: [menu.md](menu.md), [replay.md](replay.md), [graphics.md](graphics.md) and [sound.md](sound.md).
