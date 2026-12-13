@@ -112,7 +112,7 @@ class GameView(TopView):
                 self.car.layer.stop_car_sounds()                  # B66B..: the engine stops at once (C5B2), it does not fade out
                 self.silenced_layer = self.car.layer
             self.menus.enable_driving()
-            self.menus.open_main(0, silence=not self.car.m.data[CEREMONY_FLAG] & 4)   # the winner's music goes on to the ceremony
+            self.menus.open_main(1, silence=not self.car.m.data[CEREMONY_FLAG] & 4)   # B265: on Instant Replay; the winner's music goes on to the ceremony
             if self.car.m.data[CEREMONY_FLAG] & 4:                # the player won the race: the ceremony comes before the menu (B22F, BECD)
                 self.start_ceremony()
             self.draw()

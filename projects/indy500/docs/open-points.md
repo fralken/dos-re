@@ -4,10 +4,13 @@ What the rebuild does not do yet or has not checked: the list to come back to fo
 
 Not done yet, planned to complete the work: nothing of the planned list (the menus, the opening, the demo and the victory ceremony are rebuilt); see the points below.
 
-Menus (connected to the game program on 2026-12-11; details in `menu.md`)
+Menus (details in `menu.md`)
 - The copy-protection question is **not rebuilt on purpose** (user's decision): the credits go straight to the main menu.
-- The File items of the instant replay are rebuilt from the code but not compared with the running game (a file written by the original was not made); the Teams, Setup and Race items act as described in `menu.md` but what the original does after each Enter (confirmations, where it returns) was not read: the rebuild's choices are marked there. The graphics detail of Setup has no effect.
-- Which items are dim at the start (Resume Driving, Instant Replay) and when they become available is assumed, not read.
+- The File items of the instant replay are rebuilt from the code but not compared with the running game (a file written by the original was not made). Where the original returns after
+  Enter is read for Teams and for loading a settings file (back to driving, or the main menu before any session: B316) and for Race (back to driving); for Setup it was not read, and
+  the item that the main menu selects after loading a settings file before any session (the rebuild: File) neither. The graphics detail of Setup has no effect.
+- The item selected when the main menu opens is read in B226: Practice before any session, Instant Replay after Escape while driving, Resume Driving if bit 1 of `986D`
+  (the replay is running) is set; whether the menu can open with that bit set was not seen.
 - The demo: at the counter 798 three dark dashes of the effects of the crash differ from a screenshot of the game (579 pixels, not studied); what happens when the demo restarts after 900 frames was not compared.
 - The instant replay file was never compared with one written by the original; the ceremony flow and its music are the rebuild's reading (the pictures are compared).
 - The nearby cars' sound variables equal the original's in a live race (28 samples, `live_car_sound`), but the user reports a wrong Doppler effect in a race: not found (the rate of the steps is the suspect).

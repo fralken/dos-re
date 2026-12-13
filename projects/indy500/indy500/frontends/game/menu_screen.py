@@ -62,7 +62,7 @@ class MenuScreen:
             self.layer.count_down_music()
 
     def enable_driving(self):
-        """A session has started: Resume Driving and Instant Replay can be chosen (assumed: the original shows them dim until a session exists)."""
+        """C0D7: a session has started: Resume Driving and Instant Replay can be chosen (their attributes at `323E` go from 8, dim, to 7)."""
         self.m.data[screens.MAIN["attributes"] + RESUME] = AVAILABLE
         self.m.data[screens.MAIN["attributes"] + REPLAY] = AVAILABLE
 
