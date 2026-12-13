@@ -12,7 +12,8 @@ CAMERA = (EYE_X, EYE_Y, EYE_Z)
 MATRIX = {"depth": DEPTH, "side": SIDE, "up": UP}
 
 
-CENTRE_COLUMN, CENTRE_ROW, ROWS, COLUMNS = 0x20, 0x1A, 0x7C, 0x140      # the driver's variables 20h and 1Ah
+CENTRE_COLUMN, CENTRE_ROW = 0x20, 0x1A      # the driver's variables 20h and 1Ah
+ROWS, COLUMNS = 124, 320
 
 
 LEVEL, SESSION = 0x9562, 0x9560              # the session: 0 practice, 1 qualifying, 2 race (race/settings.py)

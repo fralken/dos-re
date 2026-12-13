@@ -31,7 +31,7 @@ CAMERA_HEADING, CAMERA_REFERENCE = 0x9548, 0x9552
 DEPTH_THRESHOLDS, HEADING_THRESHOLDS, SCALE_POINTERS, COLUMN_ANGLES = 0x2527, 0x2553, 0x2513, 0x2865
 
 
-RANGE = 0x7D0
+RANGE = 2000                                  # the cars farther ahead or behind are not drawn
 
 
 def visible_cars(m):
@@ -54,7 +54,7 @@ def visible_cars(m):
         if car == PLAYER:
             break
         d = (distance(m, PLAYER, car) - 1) & WORD
-        if d < 0xF830:
+        if d < -RANGE & WORD:
             break
         behind.append((d, car))
     entries = []
@@ -99,10 +99,10 @@ def car_point(m, x, y, z):
     """64F3: a point of the plane seen from the camera, with the matrix of 994E-9952 for the height;
     None if it is behind or too far to the side (the car is not in view)."""
     side, up, depth = _camera_numbers(m, x, y, z)
-    if depth <= 0 or signed(depth << 1) <= abs(side) or signed(depth + 0x3E) <= abs(side):
+    if depth <= 0 or signed(depth << 1) <= abs(side) or signed(depth + 62) <= abs(side):
         return None
-    column = divide_toward_zero(side * 0xA0, depth)
-    row = -divide_toward_zero(up * 0x3E, depth)
+    column = divide_toward_zero(side * 160, depth)
+    row = -divide_toward_zero(up * 62, depth)
     if m[EYE_PITCH] & 1:
         depth = signed(depth << 1)
     return CarPoint(depth, column, row)
@@ -116,9 +116,9 @@ def mirror_point(m, x, y, z):
         return None
     depth = -depth
     side >>= 1
-    if depth == 0 or signed(depth << 1) <= abs(side) or signed(depth + 0x3E) <= abs(side):
+    if depth == 0 or signed(depth << 1) <= abs(side) or signed(depth + 62) <= abs(side):
         return None
-    column = divide_toward_zero(side * 0x24, depth)
+    column = divide_toward_zero(side * 36, depth)
     if m[EYE_PITCH] & 1:
         depth = signed(depth << 1)
     return CarPoint(depth, column, 0)
@@ -128,7 +128,7 @@ class MirrorSprite(tuple):
     """What to draw in a mirror: (groups, colours, column, mirror, scales)."""
 
 
-MIRROR_DEPTHS, MIRROR_COLUMN_ANGLES, MIRROR_LIMIT = 0x25CF, 0x2B75, 0x320
+MIRROR_DEPTHS, MIRROR_COLUMN_ANGLES, MIRROR_LIMIT = 0x25CF, 0x2B75, 800
 
 
 def _size(m, table, depth, at_end, last, floor):
@@ -146,7 +146,7 @@ def _size(m, table, depth, at_end, last, floor):
         address -= 2
     address -= 4
     upper = (m[address] - threshold) & WORD
-    fraction = ((0x10 * ((depth - threshold) & WORD)) // upper if upper else 0) & 0xFE
+    fraction = ((16 * ((depth - threshold) & WORD)) // upper if upper else 0) & 0xFE
     return size, m[SCALE_POINTERS + fraction]
 
 
@@ -174,11 +174,11 @@ def mirror_sprite(m, directory, car, angle, point):
     depth = point.depth
     if depth >= MIRROR_LIMIT:
         return None
-    size, scales = _size(m, MIRROR_DEPTHS, depth, lambda size, threshold: threshold == 0, 0x24, 0x33)
+    size, scales = _size(m, MIRROR_DEPTHS, depth, lambda size, threshold: threshold == 0, 36, 51)
     correction = signed(m[(MIRROR_COLUMN_ANGLES + 2 * point.column) & WORD])
     heading = ((((-(angle - m[CAMERA_HEADING])) + SIGN) & WORD) >> 6) - correction & 0x3FF
-    step, mirror = _heading(m, heading, HEADING_THRESHOLDS, 0x3C)
-    index = (0x10 * size + step) // 4
+    step, mirror = _heading(m, heading, HEADING_THRESHOLDS, 60)
+    index = (16 * size + step) // 4
     return MirrorSprite((directory[index], m[car + CAR_COLOURS], point.column, mirror, scales))
 
 
@@ -195,13 +195,13 @@ def car_sprite(m, directory, entry, mirrors=False):
     if point is None and mirrors:
         behind = mirror_point(m, m[plane.X], m[plane.Y], m[plane.HEIGHT])
         return mirror_sprite(m, directory, car, angle, behind) if behind else None
-    if point is None or point.depth >= 0xFA0:
+    if point is None or point.depth >= 4000:
         return None
-    size, scales = _size(m, DEPTH_THRESHOLDS, point.depth, lambda size, threshold: size > 0x50, 0x50, 0x41)
+    size, scales = _size(m, DEPTH_THRESHOLDS, point.depth, lambda size, threshold: size > 80, 80, 65)
     correction = signed(m[(COLUMN_ANGLES + 2 * point.column) & WORD])
     heading = (((angle - m[CAMERA_HEADING]) & WORD) >> 6) - correction & 0x3FF
-    step, mirror = _heading(m, heading, HEADING_THRESHOLDS, 0x3C)
-    index = (0x10 * size + step) // 4
+    step, mirror = _heading(m, heading, HEADING_THRESHOLDS, 60)
+    index = (16 * size + step) // 4
     return directory[index], colours, point.column, point.row, mirror, scales
 
 
@@ -218,24 +218,24 @@ def far_sprite(m, directory, entry):
     plane.track_to_plane(m, along, lateral)
     angle = (angle + m[plane.DIRECTION]) & WORD
     point = car_point(m, m[plane.X], m[plane.Y], m[plane.HEIGHT])
-    if point is None or point.depth >= 0xFA0:
+    if point is None or point.depth >= 4000:
         return None
-    size, scales = _size(m, FAR_DEPTHS, point.depth, lambda size, threshold: size > 0x28, 0x28, 0x19F)
+    size, scales = _size(m, FAR_DEPTHS, point.depth, lambda size, threshold: size > 40, 40, 415)
     correction = signed(m[(COLUMN_ANGLES + 2 * point.column) & WORD])
     looking_down = 0 if signed(m[CAMERA_PITCH]) > 0 else min((-m[CAMERA_PITCH]) & WORD, 0x3FFF)
     scaled = (((0x3FFF - looking_down) * correction) << 2 & DWORD) >> 16
     heading = (((angle - m[CAMERA_HEADING]) & WORD) >> 6) - scaled & 0x3FF
-    step, mirror = _heading(m, heading, FAR_HEADINGS_TABLE, 0x7C)
+    step, mirror = _heading(m, heading, FAR_HEADINGS_TABLE, 124)
     return directory[size * 8 + step // 4], colours, point.column, point.row, mirror, scales
 
 
-START_ZONE, SECOND_ZONE, FIRST_LATERAL = 0x100E, 0x9074, 0x12C0
+START_ZONE, SECOND_ZONE, FIRST_LATERAL = 4110, 36980, 4800              # places on the lap and a lateral
 
 
-FAR_LATERAL, PIT_ALONG = 0x91AA, 0x2008
+PIT_ALONG = 8200                              # the stretch of the pits (field/special.PITS_END to START_ZONE) sets PIT_STRETCH in 8223/826E: not rebuilt, docs/open-points.md
 
 
-NEAR_DISTANCE = 0xC8
+NEAR_DISTANCE = 200
 
 
 def car_zone(entry):

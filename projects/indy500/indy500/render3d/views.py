@@ -39,7 +39,7 @@ BACKDROPS = (0x6011, 0x5FED)                                     # the two objec
 LOW_LATERAL = 300
 
 
-SECTION_LENGTH, LOD_LENGTH = 0x14A, 0x7BC
+SECTION_LENGTH, LOD_LENGTH = 330, 1980
 
 
 def level_of_detail(m, si):
@@ -52,7 +52,7 @@ def level_of_detail(m, si):
         m[OTHER_DETAIL_LEVEL] = m[(2 * mode + 4 * si + DETAIL_TABLES[1]) & WORD]
 
 
-HIGH_CAMERA, ALONG_TABLES, OTHER_WAY_TABLES = 0xC8, (0x44D2, 0x4504), (0x4174, 0x41A6)
+HIGH_CAMERA, ALONG_TABLES, OTHER_WAY_TABLES = 200, (0x44D2, 0x4504), (0x4174, 0x41A6)
 
 
 def draw_backward(scene, tables=OTHER_WAY_TABLES):
@@ -144,22 +144,22 @@ def draw_sections_and_cars(scene, directory, code, stack_bytes):
 
     first, second, third, lists = (lambda: scene.run_slot(0), lambda: scene.run_slot(2),
                                    lambda: scene.run_slot(4), scene.run_deferred)
-    if along >= 0x26AC:
+    if along >= 9900:
         order = [lists, third, second, first, "81CB"]
     elif lateral >= LOW_LATERAL:
-        if along < 0xB04:
+        if along < 2820:
             order = ["81D6", first, "81EE", third, lists, second, "81CB"]
-        elif along < 0x254E:
+        elif along < 9550:
             order = ["8202", first, "8223"] + ([third] if along < PIT_ALONG else []) + [lists, third, second, "81CB"]
         else:
             order = ["8255", first, lists, third, second, "81CB"]
     else:
         order = ["826E"]
-        if along < 0xB04:
+        if along < 2820:
             order += [second, third, lists, "82A0", first, "81CB"]
-        elif along < 0x254E:
+        elif along < 9550:
             order += ["82AF", second]
-            if lateral < 0xE6:
+            if lateral < 230:
                 order += ([third] if along < PIT_ALONG else []) + [lists, third, first, "81CB"]
             else:
                 order += [first, "81CB"] + ([third] if along < PIT_ALONG else []) + [lists, third]
