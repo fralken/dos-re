@@ -274,6 +274,19 @@ The pictures in the archives, the EGA graphics driver, the scene engine of the g
 
 
 
+## The cockpit against the original frame (`tests/cockpit_oracle.py`)
+- The five live snapshots (`work/indy500/snap/`, taken at 6AFF in a race) give the oracle: the rest of the frame and one whole frame of the original run in
+  Unicorn; `Cockpit.render` draws the memory at the start of that frame and the pages are compared where the original wrote. Result: the scene (rows
+  24-147, about 34 000 pixels in each snapshot) identical in all five, and what the original redrew of the bar and the dashboard identical too (2 pixels
+  of a needle in one: the byte was written through the bit mask, the measure counts the whole byte).
+- Left out: the rectangles of the tyres and of the upper edge of the dashboard. 427C draws a sprite in two passes: the edges pixel by pixel from the
+  main memory (segment `[DS:2]`), then the solid runs copied in write mode 1 (`rep movsb`) from the off-screen memory at A600h, where the count of the
+  runs, their skips and lengths are too; the driver puts them there at its start (0380-0525) and a snapshot of the main memory does not have them. Against
+  the screenshots of the snapshots the three sprites are identical (the colours 1-3 of the tread taken as one: they turn in the palette), with one
+  snapshot whose screen shows the tyre a row lower (the frame before: the suspension moved). The bar is identical to the screenshots but for the digits
+  of the running time; the flag is drawn only when it changes, so a new `Cockpit` on a memory where it was shown leaves it out (the program keeps one).
+- Earlier results (95.9 %, 97 %, 96.3 %) were before the exact lines, polygons, edges and sky disc.
+
 ## The tyres and the upper edge of the dashboard (`gfx_driver.draw_tyres`)
 - The driver compiles 33 sprites at start-up (0380-0525): 0-29 are the 30 bitmaps stored one after the other in
   INDY.2 item 12 (`bitmap.split`), 30-32 are items 5, 6 and 7 (the 189x16 upper edge of the dashboard, red, blue and
