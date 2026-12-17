@@ -115,6 +115,11 @@ The sound devices and the launch options, and the sound system of the game (the 
   physics/engine.py), the engine and other cars sound in A4C0-A622 (uses the per-car table at 2F4C and
   the distance to the viewed car), 3380-339A (`A86A`, `A87D`), 2815 (`A880`), the effects in
   C8D1.. (`A882`) and the initial values in A0FE-A11F.
+- From the game to the chip (`tests/test_sound_chip.py`): a race driven by the rebuilt game (the engine and the nearby cars every step, the
+  effects of the hits) and then its Instant Replay, with the layer ticked four times a step; every call to the driver goes to the original AdLib driver in
+  Unicorn and to the rebuilt one: 2400 steps and 600 frames of the replay, three seeds, about 120 000 writes to the chip each, identical (updates, resets,
+  crashes, effects 8 and 9; effect 7 did not occur, it is in the random sequences of `test_adlib`). The game and the layer are compared with the original
+  in their own tests; here they give real values.
 - The chip: `indy500/hardware/opl2.py` is a software OPL2 written from the published description
   (not bit-exact: the envelope is computed in dB in blocks of 64 samples; the rhythm mode is
   absent because the game does not use it). The tremolo (210 steps of 64 samples, 1.1 or 4.9 dB) and the vibrato (8 steps of 1024

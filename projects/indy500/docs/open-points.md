@@ -27,7 +27,7 @@ Graphics
 - The end-of-tape wipe is checked against the game byte for byte; the frame that the first row reveals is the one the loop draws after the step that ended the tape (checked in the pages, not in the rebuilt picture).
 
 Sound
-- The sound of the replay was listened to by the user (ok) and compared in the data with Unicorn (1000 races) and with Spice86 (the variables that the timer does not move); not compared on the sound chip itself.
+- The sound of the replay was listened to by the user (ok), compared in the data with Unicorn (1000 races) and with Spice86 (the variables that the timer does not move), and on the writes to the chip (`test_sound_chip`); the software chip that turns the writes into samples (`hardware/opl2.py`) is not bit-exact.
 
 Not checked
 - The liveries of the red and the yellow car (`car_choice.LIVERY`): assumed from the blue one (0909h measured in the game).
