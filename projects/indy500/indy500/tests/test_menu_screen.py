@@ -59,11 +59,18 @@ def main():
     assert keys(screen, "return") is None and screen.stage == "main" and screen.m[0x3202] == 1
     screen.say(0x38A3, after="resume")
     assert keys(screen, "return") == ("resume",)
+    screen.say(0x38A3, after=1)                                                      # SETTINGS LOADED before any session: the main menu on the number of the file
+    assert keys(screen, "return") is None and screen.stage == "main" and screen.m[0x3202] == 1
     screen.open_main(7)                                                              # Setup: sound off, then the detail
     keys(screen, "return")
     assert keys(screen, "down", "down", "return") == ("sound", 2)
-    assert keys(screen, "down", "down", "return") is None and screen.detail == 1
+    assert screen.stage == "main" and screen.m[0x3202] == 7, "one choice closes Setup: the main menu on Setup"
+    keys(screen, "return")
+    assert screen.stage == "setup" and screen.m[0x3202] == 2, "Setup opens on the sound in force"
+    assert keys(screen, "down", "down", "return") is None and screen.detail == 1 and screen.stage == "main"
+    keys(screen, "return")
     keys(screen, "escape")
+    assert screen.stage == "main" and screen.m[0x3202] == 7, "Escape in Setup: the main menu on Setup"
     screen.open_main(8)                                                              # Quit
     keys(screen, "return")
     assert screen.stage == "quit"

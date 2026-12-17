@@ -132,7 +132,7 @@ class MenuScreen:
                     return ("resume",)
                 if after == "replay":                              # a replay was loaded: back to the main menu on Instant Replay
                     return self.open_main(REPLAY)
-                self.open_main(FILE)
+                self.open_main(FILE if after is None else after)
             return None
         if self.stage == "quit":
             if name == "y":
@@ -200,23 +200,21 @@ class MenuScreen:
         return None
 
     def say(self, text, after=None):
-        """A message box of the File menu (0C0ED); Enter closes it and goes back to the main menu, or to the car when `after` is 'resume'."""
+        """A message box of the File menu (0C0ED); Enter closes it and goes back to the main menu (on File, or on the item `after` when it is a
+        number), to the car when `after` is 'resume', or to the main menu on Instant Replay when it is 'replay'."""
         self.stage, self.after = "message", after
         screens.message_box(self.menu, text)
         self.changed = True
 
     def choose_setup(self):
-        """The first three items are the sound (on, engine only, off), the next four the detail of the graphics (automatic, low, medium, high);
-        the detail has no effect here. The menu is drawn again with the new marks."""
+        """B97E-B99C: the first three items are the sound (on, engine only, off: C32D), the next four the detail of the graphics (automatic,
+        low, medium, high: 102A; it has no effect here). One choice closes the menu: the main menu comes back on Setup (`3202` = 7)."""
         item = self.m[engine.SELECTED]
         if item < 3:
             self.sound = item
         else:
             self.detail = item - 3
-        screens.setup(self.menu, self.sound, self.detail)
-        self.menu.m[engine.SELECTED] = item
-        self.menu.draw_frame()
-        self.menu.draw_items()
+        self.open_main(SETUP)
         return ("sound", self.sound) if item < 3 else None
 
     def ppm(self):

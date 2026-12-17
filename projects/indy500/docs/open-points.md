@@ -7,8 +7,7 @@ Not done yet, planned to complete the work: nothing of the planned list (the men
 Menus (details in `menu.md`)
 - The copy-protection question is **not rebuilt on purpose** (user's decision): the credits go straight to the main menu.
 - The File items of the instant replay are rebuilt from the code but not compared with the running game (a file written by the original was not made). Where the original returns after
-  Enter is read for Teams and for loading a settings file (back to driving, or the main menu before any session: B316) and for Race (back to driving); for Setup it was not read, and
-  the item that the main menu selects after loading a settings file before any session (the rebuild: File) neither. The graphics detail of Setup has no effect.
+  Enter is read for every item (`menu.md`); none of it was tried in the running game. The graphics detail of Setup has no effect.
 - The item selected when the main menu opens is read in B226: Practice before any session, Instant Replay after Escape while driving, Resume Driving if bit 1 of `986D`
   (the replay is running) is set; whether the menu can open with that bit set was not seen.
 - The demo: at the counter 798 three dark dashes of the effects of the crash differ from a screenshot of the game (579 pixels, not studied); what happens when the demo restarts after 900 frames was not compared.
@@ -25,7 +24,6 @@ Gameplay and physics
 Graphics
 - Replay, Sky view: 54-70 pixels of 47360 differ in the frames the game displayed: two dark dashes (colour 8) on the road that the rebuild does not draw. Excluded: the camera matrix, the colour of the dashes 806F/827B, the polyline 7FFF, the static objects of colour 8, the effects. Next try: stop the game at each call of the line entry 25h of the driver (one breakpoint at a time: more of them make the Spice86 server time out) and read the points.
 - The pixel comparison with the game was done on the replay (all views but Sky agree, besides the crowd texture whose base the timer changes while a frame is drawn); the cockpit view was compared with the oracle before the exact lines, polygons and sky disc (97-99 %) and not again.
-- Near sprites of the cars (entry 4Ch, routines 1234 and 1333): rebuilt only in part.
 - The screen message of the pause key of the replay (4F52, 3811) and Ctrl-S (the tape saved to disk) are not rebuilt.
 - The end-of-tape wipe is checked against the game byte for byte; the frame that the first row reveals is the one the loop draws after the step that ended the tape (checked in the pages, not in the rebuilt picture).
 

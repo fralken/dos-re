@@ -208,23 +208,28 @@ class GameView(TopView):
             self.toggle_replay()
 
     def settings_file(self, kind, number):
-        """The File menu: SETTING.n loaded into the car (and back to driving) or saved from it, with the messages of the game."""
+        """The File menu: SETTING.n loaded into the car (and back to driving) or saved from it, with the messages of the game.
+        After a load, whether it worked or not, B804 and B316 go back to driving, or before any session to the main menu with the
+        item of the number of the file selected (`3202` keeps 0 to 2: Resume Driving, Instant Replay or Practice)."""
         name = f"SETTING.{number}"
+        after_load = "resume" if self.menus.has_session() else number - 1
         try:
             if kind == "load":
                 data = gamefiles.read(name)
                 if len(data) < 2 * s.FILE_WORDS:
-                    return self.menus.say(screens.READ_ERROR)
+                    return self.menus.say(screens.READ_ERROR, after=after_load)
                 self.car.load_settings(data[:2 * s.FILE_WORDS])
                 self.car.setup.changed.clear()                  # what was changed by hand is in the new settings now
                 self.keys.clear()
-                # B804 then B316, as for a team: back to driving, or to the main menu if no session has started yet
-                self.menus.say(screens.SETTINGS_LOADED, after="resume" if self.menus.has_session() else None)
+                self.menus.say(screens.SETTINGS_LOADED, after=after_load)
             else:
                 gamefiles.RUN.joinpath(name).write_bytes(s.save_settings(self.car.m))
                 self.menus.say(screens.SETTINGS_SAVED)
         except (OSError, gamefiles.GameFilesMissing):
-            self.menus.say(screens.OPEN_ERROR if kind == "load" else screens.WRITE_ERROR)
+            if kind == "load":
+                self.menus.say(screens.OPEN_ERROR, after=after_load)
+            else:
+                self.menus.say(screens.WRITE_ERROR)
         self.draw()
 
     def replay_file(self, load):
