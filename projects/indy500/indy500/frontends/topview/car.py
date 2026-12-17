@@ -1,7 +1,7 @@
 """The car of the programs that show the game: a `Game` with the settings panel, the messages and results, and the sound."""
 
 
-from indy500.core import car_state
+from indy500.core import car_state, messages
 from indy500.core.car_state import ALONG_LAP, LATERAL
 from indy500.core.fixed_math import signed
 from indy500.engine.game import Game, STEPS_PER_SECOND
@@ -15,8 +15,6 @@ from indy500.track.track_limits import LAP_LENGTH
 
 
 MPH = 15 * 3600 / (128 * 6 * 5280)          # speed units to miles per hour
-EVENTS = {0x04: "speed hold off", 0x08: "speed hold on", 0x1C: "out of fuel",
-          0x20: "engine failure", 0x24: "damage", 0x28: "the damaged car has stopped"}
 DAMAGE = ("rear left", "rear right", "front left", "front right", "engine", "no drive")
 SESSION_NAMES = ("practice", "qualifying", "race")
 
@@ -34,6 +32,7 @@ class Car(Game):
         self.setup = Setup()
         self.driver = self.layer = None            # the sound, once the program wants it
         self.message, self.message_until, self.result, self.flags = "", 0, None, 0
+        self.message_is_event = False
         self.won = False                           # the player's car won the race (the winner effect C4AF): the program starts the music
         super().__init__(image, s.PRACTICE, 10)
 
@@ -46,10 +45,10 @@ class Car(Game):
             self.driver, self.layer = audio.new_driver_and_layer(self.m, self.driver)
         self.flags = 0
         self.result = None
-        self.message, self.message_until = "", 0
+        self.message, self.message_until, self.message_is_event = "", 0, False
 
-    def say(self, text, seconds=2):
-        self.message = text
+    def say(self, text, seconds=2, event=False):
+        self.message, self.message_is_event = text, event
         self.message_until = self.steps + seconds * STEPS_PER_SECOND
 
     def step(self, keys):
@@ -62,8 +61,9 @@ class Car(Game):
         for kind, number in calls:
             if (kind, number) in (g.LAP_INFO, g.STANDINGS):
                 self.setup.function_key(m, number)            # 3B89: the game presses F1 or F2 itself
-            if kind == "event" and number in EVENTS:
-                self.say(EVENTS[number])
+            if kind == "event":                                # 4F52: the message of the event (the cockpit shows it in the status bar)
+                messages.post(m, number)
+                self.say(messages.text(m, number), event=True)
             elif (kind, number) == rules.EFFECT_WINNER:
                 self.won = True
             elif (kind, number) == c.PIT_BOARD:

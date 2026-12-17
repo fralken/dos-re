@@ -8,7 +8,7 @@ import numpy as np
 
 from indy500.replay import draw
 from indy500.render3d import views
-from indy500.core import fixed_math
+from indy500.core import fixed_math, messages
 from indy500.core import archive, gamefiles, shapes
 from indy500.drivers import palette
 from indy500.drivers import gfx
@@ -73,8 +73,10 @@ class Cockpit:
 
     def advance(self, m, ticks):
         """The timer interrupt of the game, `ticks` times (60 a second): the colours 1-3 (the tread of the tyres) and the
-        texture of the crowd turn with the speed of the wheel. The steps of the colour cycle are counted for `show_colours`."""
+        texture of the crowd turn with the speed of the wheel, and the tick counter of the game goes on (1196: the messages of the status bar count
+        their time with it). The steps of the colour cycle are counted for `show_colours`."""
         gfx.initialise_memory(m)
+        m[messages.TICKS] = m[messages.TICKS] + ticks
         for _ in range(ticks):
             calls = gfx.timer_tick(m)
             self.pending += calls
@@ -117,6 +119,7 @@ class Cockpit:
             bar.update(item)
         self.flag = status_bar.flag_state(m, self.flag)
         status_bar.draw_flag(self.ega, m, self.code, self.flag)
+        status_bar.messages(self.ega, m, self.code)              # A046 at the end of the frame: the message of an event over the bar
         self.convert()
 
     def render_replay(self, m, stack=None, prepared=False, demo=False):
@@ -128,6 +131,8 @@ class Cockpit:
         (replay_screen.draw_demo_header if demo else replay_screen.draw_header)(self.ega, m, self.code)
         gfx.blit_picture(self.ega, gfx.TV_BAND_OFFSET)      # entry 55h: the band of the TV view, as the replay shows it from its start (0C87)
         self.colour, self.needles_for = None, None           # the band replaced the dashboard: the view of the car loads it and draws the needles again
+        if not demo:                                         # A046: not in the demo (0272 = 1); PAUSED when the tape is paused
+            status_bar.messages(self.ega, m, self.code)
         self.convert()
 
     def render_ceremony(self, m, screen):

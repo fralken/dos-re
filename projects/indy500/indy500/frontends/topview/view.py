@@ -29,7 +29,7 @@ import sys
 import time
 import tkinter
 
-from indy500.core import car_state
+from indy500.core import car_state, messages
 from indy500.core.fixed_math import WORD, cos_sin, signed
 from indy500.core.memory import Memory
 from indy500.drivers import palette
@@ -192,7 +192,9 @@ class TopView:
             self.quit()
         elif name == "m":
             self.audio.muted = not self.audio.muted
-            self.car.say("sound off" if self.audio.muted else "sound on", 2)
+            event = 0x10 if self.audio.muted else 0x0C                 # the messages of the game's sound key (C37C-C39F): SOUND OFF, SOUND ON
+            messages.post(self.car.m, event)
+            self.car.say(messages.text(self.car.m, event), 2, event=True)
             self.draw()
         elif name == "k":                       # the car: its dashboard in the cockpit and the engine of the sound
             model = (self.car.model + 1) % 3     # as in the garage: its setup and its engine, a new session
@@ -211,7 +213,7 @@ class TopView:
                 self.car.session = {"t": s.PRACTICE, "q": s.QUALIFYING}.get(name, s.RACE)
             self.keys.clear()
             self.car.reset(on_straight=name == "p")
-        elif name in ("h", "f1"):
+        elif name == "h":                        # (F1 is the lap information of the status bar, as in the game)
             self.help_open = not self.help_open
             self.draw()
         elif name == "g":

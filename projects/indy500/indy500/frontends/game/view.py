@@ -30,7 +30,7 @@ import sys
 import time
 import tkinter
 
-from indy500.core import gamefiles
+from indy500.core import gamefiles, messages
 from indy500.core.memory import Memory
 from indy500.engine.demo import Demo
 from indy500.replay import demo as replay_demo
@@ -424,6 +424,9 @@ class GameView(TopView):
         self.timer_owed = owed - ticks
         if self.cockpit is not None:
             self.cockpit.advance(self.car.m, min(ticks, 12))
+            if self.tape is not None:                          # the copy of the replay counts the ticks too (its PAUSED blinks with them)
+                m = self.tape[0]
+                m[messages.TICKS] = m[messages.TICKS] + min(ticks, 12)
 
     def draw_cockpit(self):
         """The view from the car: the scene of the game at 320x200, three times larger."""
@@ -445,7 +448,8 @@ class GameView(TopView):
         self.cockpit_item = canvas.create_image(width / 2, height / 2, tags="cockpit")
         self.cockpit_state = None
         self.show_palette()
-        text = self.car.error or (self.car.message if self.car.steps < self.car.message_until else "")
+        shown = self.car.steps < self.car.message_until and not self.car.message_is_event    # the events are in the status bar
+        text = self.car.error or (self.car.message if shown else "")
         canvas.create_text(width / 2, 24, text=text, fill="yellow", font=("sans", 16, "bold"), tags="panel")
         canvas.create_text(width / 2, height - 6, anchor="s", fill="white", font=("sans", 9), tags="panel",
                            text=FOOTER.format(extra=self.EXTRA_HELP))
