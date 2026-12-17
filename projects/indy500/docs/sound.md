@@ -80,7 +80,7 @@ The sound devices and the launch options, and the sound system of the game (the 
 - The game's layer over the driver (C2E7-C640) is rebuilt in `indy500/sound/layer.py` and compared
   with the original code in Unicorn (`indy500/tests/test_sound_layer.py`: 3000 random cases,
   calls to the driver and the whole data segment identical; 21 of 21 planted errors detected).
-  The flags `A886` (bit 0 engine level muted, 1 option, 2 music running, 3 music wanted),
+  The flags `A886` (bit 0 engine level muted, 1 sound off, 2 music running, 3 music wanted),
   the counters `A887`/`A888` (nested requests to stop and start) and the dispatch word `A822`
   (idle C2E6, music tick C3B4, car sounds C3B9) are changed by the routines C4AF (to music), C4C2,
   C4CD, C4DD (start the music when the counter reaches 0), C4FD, C52A, C540 (leave the music and
@@ -91,6 +91,10 @@ The sound devices and the launch options, and the sound system of the game (the 
   driver update with the three positions (limited to 0800h-7FFFh), the sum limited to
   1C00h-2400h, the levels `A87D` (0 when `A886` bit 0), `A87C`, `A87E`, `A87F`; then the one-shot
   effects `A882` (crash), `A884`, `A883`, `A885` are passed to the driver and cleared.
+- The options of the sound (in the same test, with the real 4F52): Ctrl+S while driving (C368-C3A2) goes from on to low (bit 0: the engine
+  muted, SOUND LOW), from low to off (bit 1, SOUND OFF, the car sounds stopped: C5B2, one more stop in `A887`), from off to on (SOUND ON, C540);
+  C360 gives the option (`A886` & 3: 0 on, 1 low, 2 off) and the item of the Setup menu (C32D, AX the option) presses Ctrl+S until it is in force.
+  In the programs the option stays from a session to the next (the layer of a new session starts with it); M is the program's own switch.
 - The engine of the player and the two nearest cars (3360-362F, every frame, rebuilt in
   `indy500/sound/car_sound.py`, compared with the original in Unicorn on 3000 random fields with
   the cars at the limits of the hearing range: whole data segment identical; 22 of 24 planted

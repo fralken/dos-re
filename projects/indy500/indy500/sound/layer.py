@@ -8,9 +8,10 @@ the rest of the rebuild (sim/Memory); the calls to the driver go to `driver`, an
 object with the methods of indy500.drivers.adlib.AdlibDriver (start_music needs the music data:
 `music`).
 
-Not rebuilt: the loader of the drivers (C1ED), the release of the memory (C310) and the toggling
-of the sound options (C32D-C39F, which waits with the event routine 4F52).
+The options of the sound (C32D-C3A2: Ctrl+S and the Setup menu) post the messages of the events (4F52, core/messages.py).
+Not rebuilt: the loader of the drivers (C1ED) and the release of the memory (C310).
 """
+from indy500.core import messages
 from indy500.core.memory import Memory
 from indy500.field import behaviour
 from indy500.core.fixed_math import MAX_SIGNED, SIGN, WORD, signed
@@ -22,7 +23,10 @@ WANDER_COUNT, WANDER, WANDER_BASE = 0xA881, 0xA878, 0xA876
 ENGINE_LEVEL, CAR_LEVELS = 0xA87D, (0xA87C, 0xA87E)   # bytes: the engine (the bass) and the two cars near (car_sound: SLOT_LEVEL + slot)
 SQUEAL_LEVEL, SQUEAL_STEP = 0xA87F, 0xA880          # bytes: the fourth voice (the tyres; the far car in the replay) and the step added at each tick
 CRASH, EFFECT_7, EFFECT_8, EFFECT_9 = 0xA882, 0xA885, 0xA883, 0xA884
-FLAGS, WAITING, COUNTDOWN = 0xA886, 0xA887, 0xA888   # bit 0 engine muted, 1, 2 music running, 3 music wanted
+FLAGS, WAITING, COUNTDOWN = 0xA886, 0xA887, 0xA888   # bit 0 the engine muted (SOUND LOW), 1 the sound off, 2 music running, 3 music wanted
+ENGINE_MUTED, SOUND_OFF = 0x01, 0x02
+SOUND_ON_EVENT, SOUND_OFF_EVENT, SOUND_LOW_EVENT = 0x0C, 0x10, 0x14
+ON, LOW, OFF = 0, 1, 2                              # the options of the sound, as the Setup menu numbers them (C360)
 IDLE, MUSIC_TICK, CAR_SOUND = 0xC2E6, 0xC3B4, 0xC3B9
 DEFAULT_POSITION, DEFAULT_WANDER_BASE = 0x800, 0x2000
 SLOT = 0xA87A                                       # the slot of the car being worked out (car_sound.ACTIVE, replay_sound.SLOT)
@@ -139,6 +143,38 @@ class SoundLayer:
             m[DISPATCH] = IDLE
             self.driver.stop()
         self.set_byte(WAITING, self.byte(WAITING) + 1)
+
+    def sound_option(self):                      # C360
+        """The option in force: ON, LOW (the engine muted) or OFF."""
+        return self.byte(FLAGS) & (ENGINE_MUTED | SOUND_OFF)
+
+    def sound_key(self):                         # C368-C3A2: Ctrl+S
+        """The next option: on, low, off, on again, with the message of each; off stops the cars' sounds, on starts them again."""
+        flags = self.byte(FLAGS)
+        if flags & ENGINE_MUTED:
+            self.set_byte(FLAGS, flags & ~ENGINE_MUTED | SOUND_OFF)
+            messages.post(self.m, SOUND_OFF_EVENT)
+            return self.stop_car_sounds()
+        if flags & SOUND_OFF:
+            self.set_byte(FLAGS, flags & ~SOUND_OFF)
+            messages.post(self.m, SOUND_ON_EVENT)
+            return self.start_car_sounds()
+        self.set_byte(FLAGS, flags | ENGINE_MUTED)
+        messages.post(self.m, SOUND_LOW_EVENT)
+
+    def set_sound_option(self, option):          # C32D-C35F: the item of the Setup menu
+        """Press Ctrl+S until the option is the one asked: ON (0), LOW (1) or OFF (anything else)."""
+        if option == ON:
+            if self.byte(FLAGS) & ENGINE_MUTED:
+                self.sound_key()
+            if self.byte(FLAGS) & SOUND_OFF:
+                self.sound_key()
+        elif option == LOW:
+            while not self.byte(FLAGS) & ENGINE_MUTED:
+                self.sound_key()
+        else:
+            while not self.byte(FLAGS) & SOUND_OFF:
+                self.sound_key()
 
     def switch_to_music(self):                   # C4AF
         if self.m[MUSIC_SEGMENT]:
