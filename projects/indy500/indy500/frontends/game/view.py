@@ -37,7 +37,8 @@ from indy500.replay import demo as replay_demo
 from indy500.replay import file as replay_file
 from indy500.engine.game import STEPS_PER_SECOND, TAPE_SEGMENT, starting_state
 from indy500.frontends.game.cockpit import Cockpit
-from indy500.frontends.game.menu_screen import MenuScreen
+from indy500.frontends.game.menu_screen import KEY_LOOP_STAGES, MenuScreen
+from indy500.sound import layer as sound
 from indy500.menus import screens
 from indy500.race import settings as s
 from indy500.gameplay import recording
@@ -117,6 +118,12 @@ class GameView(TopView):
             self.ceremony_key()
             return True
         if self.in_menu:
+            if name == "s" and self.control and self.menus.stage in KEY_LOOP_STAGES:   # B51E: Ctrl+S in the menus too
+                self.car.sound_key()
+                self.sound_changed()
+                self.menus.sound_key(self.car.sound_option)
+                self.draw()
+                return True
             self.menu_key(name)
             return True
         if self.tape is not None and self.replay_key(name):
@@ -184,9 +191,12 @@ class GameView(TopView):
             return self.draw()
         if action[0] == "quit":
             return self.quit()
-        if action[0] == "sound":                           # C32D: the option of the sound (off also stops the music: C5B2 with bit 3 of A886)
+        if action[0] == "sound":                           # C32D: the option of the sound, with the message of the last step (each C368 posts one)
+            before = self.car.sound_option
             self.car.set_sound_option(action[1])
-            self.audio.muted = self.car.sound_option == 2
+            self.sound_changed()
+            if self.car.sound_option != before:
+                self.menus.post(sound.SOUND_EVENTS[self.car.sound_option])
             return self.draw()
         if action[0] == "car":                             # B8A8 then B316: with `3227` set the menu loop goes back to driving,
             session = self.menus.has_session()             # unless no session has started yet (bit 0 of `3226`): then the main menu stays
@@ -430,8 +440,10 @@ class GameView(TopView):
                 m[messages.TICKS] = m[messages.TICKS] + min(ticks, 12)
 
     def sound_changed(self):
+        """Off also stops the music (C5B2 with bit 3 of A886): the program is muted; the mark of the Setup menu follows (C360)."""
+        self.audio.muted = self.car.sound_option == sound.OFF
         if self.menus is not None:
-            self.menus.sound = self.car.sound_option             # the mark of the Setup menu (C360)
+            self.menus.sound = self.car.sound_option
 
     def draw_cockpit(self):
         """The view from the car: the scene of the game at 320x200, three times larger."""

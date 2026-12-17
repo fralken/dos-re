@@ -20,9 +20,6 @@ DAMAGE = ("rear left", "rear right", "front left", "front right", "engine", "no 
 SESSION_NAMES = ("practice", "qualifying", "race")
 
 
-SOUND_EVENTS = {sound.ON: sound.SOUND_ON_EVENT, sound.LOW: sound.SOUND_LOW_EVENT, sound.OFF: sound.SOUND_OFF_EVENT}
-
-
 class NoDriver:
     """The driver of a program without sound: the layer keeps its variables, nothing is played."""
     def __getattr__(self, name):
@@ -70,7 +67,7 @@ class Car(Game):
         layer = self.sound_layer()
         layer.sound_key()
         self.sound_option = layer.sound_option()
-        self.say(messages.text(self.m, SOUND_EVENTS[self.sound_option]), event=True)
+        self.say(messages.text(self.m, sound.SOUND_EVENTS[self.sound_option]), event=True)
 
     def set_sound_option(self, option):
         """The item of the Setup menu (C32D): Ctrl+S until the option is the one asked."""

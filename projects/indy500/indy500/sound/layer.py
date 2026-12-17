@@ -27,6 +27,7 @@ FLAGS, WAITING, COUNTDOWN = 0xA886, 0xA887, 0xA888   # bit 0 the engine muted (S
 ENGINE_MUTED, SOUND_OFF = 0x01, 0x02
 SOUND_ON_EVENT, SOUND_OFF_EVENT, SOUND_LOW_EVENT = 0x0C, 0x10, 0x14
 ON, LOW, OFF = 0, 1, 2                              # the options of the sound, as the Setup menu numbers them (C360)
+SOUND_EVENTS = {ON: SOUND_ON_EVENT, LOW: SOUND_LOW_EVENT, OFF: SOUND_OFF_EVENT}   # the message that C368 posts when it reaches each
 IDLE, MUSIC_TICK, CAR_SOUND = 0xC2E6, 0xC3B4, 0xC3B9
 DEFAULT_POSITION, DEFAULT_WANDER_BASE = 0x800, 0x2000
 SLOT = 0xA87A                                       # the slot of the car being worked out (car_sound.ACTIVE, replay_sound.SLOT)

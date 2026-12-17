@@ -3,6 +3,7 @@
 The strings and the attributes are in the data segment of the game; the boxes and the numbers of items are constants of the original's code
 (0B287 the main menu, 0B6FF Race, 0B859 Teams, 0B7B5 File, 0B8BE Setup, 0B99D Quit)."""
 from indy500.drivers import gfx
+from indy500.menus.menu import SELECTED, TITLE
 
 MAIN = dict(title=0x3228, box=(4, 4, 35, 21), count=9, strings=0x3247, attributes=0x323E)
 RACE = dict(title=0x32D0, box=(9, 6, 30, 20), count=4, strings=0x32E7, attributes=0x32E3)
@@ -25,6 +26,18 @@ def setup(menu, sound, detail):
         m.data[address] = MARKED if number == sound else 0
     for number, address in enumerate(DETAIL_MARKS):
         m.data[address] = MARKED if number == detail else 0
+
+
+def sound_key(m, option):
+    """B529-B574, in the key loop of the menus after Ctrl+S (C368) has changed the option of the sound (`option` as C360 gives it): if the Setup menu is
+    open, its mark and its selection go to the option in force (anything above 1 is off). True if so: the items are then drawn again (B475)."""
+    if m[TITLE] != SETUP["title"]:
+        return False
+    item = min(option, len(SOUND_MARKS) - 1)
+    for number, address in enumerate(SOUND_MARKS):
+        m.data[address] = MARKED if number == item else 0
+    m[SELECTED] = item
+    return True
 
 
 # Quit: the question, a box of its own (pen coordinates) over the menu

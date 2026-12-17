@@ -8,14 +8,16 @@ import time
 
 import numpy as np
 
-from indy500.core import archive, bitmap, gamefiles
+from indy500.core import archive, bitmap, gamefiles, messages
 from indy500.core.memory import Memory
 from indy500.drivers import gfx, palette
+from indy500.drivers.text import Text
 from indy500.engine.boot import data_image
 from indy500.hardware.ega import Ega
 from indy500.menus import menu as engine, opening, screens
 from indy500.drivers.adlib import AdlibDriver
 from indy500.race import settings as s
+from indy500.render3d import status_bar
 from indy500.sound import layer as sound
 from indy500.core.fixed_math import WORD
 
@@ -26,6 +28,7 @@ SCAN_CODES = {"escape": engine.ESCAPE, "return": engine.ENTER, "kp_enter": engin
 RACE_LAPS = (10, 30, 60, 200)               # the four items of the Race menu
 TEAM_MODELS = (1, 0, 2)                     # the car (0 red, 1 blue, 2 yellow) of each item of Teams: blue, red, yellow (as the user says the game has them)
 RESUME, REPLAY, PRACTICE, QUALIFY, RACE, TEAMS, FILE, SETUP, QUIT = range(9)
+KEY_LOOP_STAGES = ("main", "race", "teams", "file", "setup")   # the menus that wait in the key loop B4CB (it prints the messages, it takes Ctrl+S)
 AVAILABLE = 7                               # the attribute of an item that can be chosen (8 is dim)
 
 
@@ -96,8 +99,31 @@ class MenuScreen:
         self.menu.draw_items()
         self.changed = True
 
+    def post(self, event):
+        """4F52 in the menus: the message of an event, printed by the key loop."""
+        messages.post(self.m, event)
+
+    def sound_key(self, option):
+        """B529-B577 after Ctrl+S, whose C368 changed the option of the sound to `option` (the program's car keeps it): its message, and in the
+        Setup menu the mark and the selection on it."""
+        self.post(sound.SOUND_EVENTS[option])
+        if screens.sound_key(self.m, option):
+            self.sound = option
+            self.menu.draw_items()
+            self.changed = True
+
+    def show_messages(self):
+        """B4CB: each turn of the key loop of a menu prints the message of an event (4F84) at row 1, column 3, over the black screen."""
+        self.m[messages.TICKS] = int((time.monotonic() - self.started) * TICKS_PER_SECOND) & WORD
+        address = status_bar.message_text(self.m)
+        if address is not None:
+            Text(self.ega, self.m, self.code).run(address)
+            self.changed = True
+
     def step(self):
-        """The credits follow the clock (60 ticks a second); when the script is over, the demo."""
+        """The credits follow the clock (60 ticks a second); when the script is over, the demo. The menus print the messages of the events."""
+        if self.stage in KEY_LOOP_STAGES:
+            return self.show_messages()
         if self.stage != "credits":
             return
         self.m[opening.TICKS] = int((time.monotonic() - self.started) * TICKS_PER_SECOND) & WORD

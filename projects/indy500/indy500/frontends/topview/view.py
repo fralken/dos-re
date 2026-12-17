@@ -147,6 +147,7 @@ class TopView:
 
     def __init__(self, car, no_sound=False):
         self.car, self.scale = car, 0.35
+        self.control = False                     # Ctrl is held with the key being handled
         self.keys, self.releases = {}, {}
         self.help_open = False
         self.root = tkinter.Tk()
@@ -182,9 +183,10 @@ class TopView:
             self.root.after_cancel(self.releases.pop(name))
         if name in self.keys:                   # still held, even if a panel has opened
             return
+        self.control = bool(event.state & CONTROL)
         if self.extra_key(name):
             return
-        if name == "s" and event.state & CONTROL:  # Ctrl+S: the sound on, low (no engine), off, as in the game
+        if name == "s" and self.control:  # Ctrl+S: the sound on, low (no engine), off, as in the game
             self.keys.clear()
             self.car.sound_key()
             self.sound_changed()
