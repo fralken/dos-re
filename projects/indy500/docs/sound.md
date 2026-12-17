@@ -108,9 +108,8 @@ The sound devices and the launch options, and the sound system of the game (the 
   level is `7D64h / (|d| + |x| + 1)` (6Ch if close).
 - In the driving program (`indy500/frontends/platform/audio.py`) the frame calls `car_sound.engine_and_nearby`
   after the field step, a timer of 60 Hz runs `SoundLayer.timer`, and a second thread renders the
-  writes of the driver with the software OPL2 and pipes the samples to aplay or pw-play. Not yet
-  heard against the real game: the sounds that the program lacks are those of the effects
-  (C8D1) and the options of the sound menu.
+  writes of the driver with the software OPL2 and pipes the samples to aplay or pw-play. The effects
+  of the hits (C8D1, `gameplay/effects.py`) and the options of the sound (Ctrl+S, the Setup menu) are in.
 - Who sets the sound variables (the rest is not rebuilt): `A876` and `A87F`/`A880`
   tyre squeal (physics/tyre_forces.py), `A882` (crash, blowout and failure marks, in physics/tyres.py and
   physics/engine.py), the engine and other cars sound in A4C0-A622 (uses the per-car table at 2F4C and

@@ -379,6 +379,8 @@ class GameView(TopView):
             self.driving_sound = None
             if self.car.layer is not None:
                 self.car.driver, self.car.layer = audio.new_driver_and_layer(self.car.m, self.car.driver, self.car.sound_option)
+            else:
+                audio.new_driver_and_layer(self.car.m, sound.NoDriver(), self.car.sound_option)
 
     def cockpit_stack(self):
         if self.cockpit is None:
@@ -390,6 +392,10 @@ class GameView(TopView):
         Right/full stop forward fast (a step when paused), Left/comma backward, P pause, Escape (or I) leave. They reach the next frame of the tape."""
         if name in ("h", "f1"):
             self.help_open = not self.help_open
+            return True
+        if name == "s" and self.control:                     # Ctrl-S: the sound (C368)
+            self.tape_keys.add("s")
+            self.tape_down.add("ctrl")
             return True
         key = self.REPLAY_KEYS.get(name)
         if key:
@@ -403,7 +409,12 @@ class GameView(TopView):
         if self.cockpit is None:
             self.cockpit = Cockpit()
         if self.wipe is None:
-            left = replay_play.step(m, buffer, stack, self.tape_keys, self.tape_down)
+            layer = self.car.layer if self.car.driver is not None else sound.SoundLayer(m, sound.NoDriver())   # the layer on the tape's memory
+            ctrl_s = "s" in self.tape_keys and "ctrl" in self.tape_down
+            left = replay_play.step(m, buffer, stack, self.tape_keys, self.tape_down, layer)
+            if ctrl_s:
+                self.car.sound_option = layer.sound_option()     # it stays when the replay is left (the game has one memory)
+                self.sound_changed()
             self.tape_keys, self.tape_down = set(), set()
             if left:
                 self.leave_replay()

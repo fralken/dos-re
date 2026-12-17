@@ -13,8 +13,18 @@ from unicorn import UcError
 from indy500.gameplay import recording
 from indy500.replay import cars as cars, play as rp
 from indy500.core.memory import Memory
+from indy500.sound import layer as sound
 from indy500.tests.machine import DATA_IMAGE, PRISTINE, header, image, machine
 from indy500.tests.test_replay_cars import SEGMENT, run
+
+
+class QuietLayer(sound.SoundLayer):
+    """The layer with C5B2 and C540 as `ret`, as in the machine."""
+    def stop_car_sounds(self):
+        pass
+
+    def start_car_sounds(self):
+        pass
 
 
 def main():
@@ -37,7 +47,8 @@ def main():
             buffer[entry] = rng.choice(frames + [0xFFFF])
         m[rp.PREVIOUS_ALONG], m[rp.REFERENCE_ALONG] = rng.randrange(0x10000), rng.randrange(0x10000)
         m[0xA8A4] = 0
-        pressed = {k for k in rp.KEYS if k not in ("s", "ctrl", "lshift", "rshift") and rng.random() < 0.25}
+        pressed = {k for k in rp.KEYS if k not in ("ctrl", "lshift", "rshift") and rng.random() < 0.25}
+        m.data[sound.FLAGS] = rng.randrange(256)                                  # Ctrl-S: C368
         for address in (0x1650, 0x167C, 0x167E, 0x1680, 0x96FE):                 # the messages and the pause (P: 4F52, 3811)
             m[address] = rng.choice((0, rng.randrange(0x10000)))
         m.data[0x986D] = rng.randrange(256)
@@ -60,7 +71,7 @@ def main():
                     machine.mem_write(address, PRISTINE[address:address + 1])
             got = Memory(bytearray(m.data))
             {"move": lambda: rp.move(got, buffer), "end": lambda: rp.end_of_tape(got), "speed": lambda: rp.speed(got),
-             "keys": lambda: rp.keys(got, pressed, down)}[label]()
+             "keys": lambda: rp.keys(got, pressed, down, QuietLayer(got, None))}[label]()
             if bytes(got.data) != expected:
                 where = [f"{i:04X}: {expected[i]:02X} != {got.data[i]:02X}" for i in range(0x10000) if expected[i] != got.data[i]]
                 sys.exit(f"case {case} {label} (state {m.data[rp.STATE]}, keys {sorted(pressed)} {sorted(down)}): {where[:10]}")

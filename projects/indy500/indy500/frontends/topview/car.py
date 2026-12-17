@@ -20,12 +20,6 @@ DAMAGE = ("rear left", "rear right", "front left", "front right", "engine", "no 
 SESSION_NAMES = ("practice", "qualifying", "race")
 
 
-class NoDriver:
-    """The driver of a program without sound: the layer keeps its variables, nothing is played."""
-    def __getattr__(self, name):
-        return lambda *arguments: None
-
-
 def lap_time(m, text):
     """One of the game's time texts as m:ss.hh."""
     digits = m.data[text:text + 5].decode("ascii", "replace")
@@ -53,14 +47,14 @@ class Car(Game):
         if self.driver is not None:
             self.driver, self.layer = audio.new_driver_and_layer(self.m, self.driver, self.sound_option)
         else:
-            audio.new_driver_and_layer(self.m, NoDriver(), self.sound_option)
+            audio.new_driver_and_layer(self.m, sound.NoDriver(), self.sound_option)
         self.driving_paused = False
         self.flags = 0
         self.result = None
         self.message, self.message_until, self.message_is_event = "", 0, False
 
     def sound_layer(self):
-        return self.layer or sound.SoundLayer(self.m, NoDriver())
+        return self.layer or sound.SoundLayer(self.m, sound.NoDriver())
 
     def sound_key(self):
         """Ctrl+S (C368): the next option of the sound, with its message."""

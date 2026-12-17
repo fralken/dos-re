@@ -36,6 +36,12 @@ CLEARED_BYTES = (ENGINE_LEVEL, SQUEAL_LEVEL, SQUEAL_STEP, *CAR_LEVELS, CRASH, EF
 STOP_ENGINE_LIMITS = (7168, 9216)
 
 
+class NoDriver:
+    """The driver of a program without sound: the layer keeps its variables, nothing is played."""
+    def __getattr__(self, name):
+        return lambda *arguments: None
+
+
 class SoundLayer:
     def __init__(self, m, driver, music=b""):
         self.m, self.driver, self.music = m, driver, music

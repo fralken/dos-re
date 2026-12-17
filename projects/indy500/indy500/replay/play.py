@@ -7,7 +7,7 @@ state of the tape (bit 0 pause, 1 one step, 2 forward fast, 3 backward), `2F4D` 
 from indy500.gameplay import effects, recording
 from indy500.field.behaviour import distance_between
 from indy500.replay import cars as cars
-from indy500.sound import replay_sound
+from indy500.sound import layer as sound, replay_sound
 from indy500.replay import camera as replay_camera
 from indy500.core import messages
 from indy500.core.fixed_math import WORD
@@ -180,11 +180,11 @@ def change_view(m, step):
     m.data[REDRAW_MARK] = 1
 
 
-def keys(m, pressed, down=()):
+def keys(m, pressed, down=(), layer=None):
     """A798: what the keys do. `pressed` are the keys pressed (or repeated) since the last frame, `down` the ones held (Ctrl, the Shifts). Space, Down, Tab: the next
     view (Shift Tab, Backspace, Up: the previous one); Right or full stop: forward (a step if the tape is paused, else fast), Left or comma: backward; P: pause;
-    Escape or Ctrl-C: leave (`986F` bit 0 and the wheel word cleared). Ctrl-S (the tape saved to disk) is not rebuilt; the sound of the pause
-    (C5B2 and C540 in 3811) is the program's. Returns True if the replay is left."""
+    Escape or Ctrl-C: leave (`986F` bit 0 and the wheel word cleared); Ctrl-S: the option of the sound (C368, on `layer`, a sound layer on the memory of the
+    tape: by default one without a driver). The sound of the pause (C5B2 and C540 in 3811) is the program's. Returns True if the replay is left."""
     m.data[HELD] = 0
     state = m.data[STATE]
     shifted = bool({"lshift", "rshift"} & set(down))
@@ -200,8 +200,8 @@ def keys(m, pressed, down=()):
         messages.pause(m)
     elif "c" in pressed and "ctrl" in down:
         return leave()
-    elif "s" in pressed and "ctrl" in down:
-        pass
+    elif "s" in pressed and "ctrl" in down:                                      # A7FC
+        (layer or sound.SoundLayer(m, sound.NoDriver())).sound_key()
     elif "space" in pressed or "down" in pressed or ("tab" in pressed and not shifted):
         change_view(m, 1)
     elif "tab" in pressed:
@@ -218,13 +218,13 @@ def keys(m, pressed, down=()):
     return False
 
 
-def step(m, buffer, stack, pressed=(), down=()):
+def step(m, buffer, stack, pressed=(), down=(), layer=None):
     """A05C (the keys, A798, are the caller's: they set `2F4C`, `2F4E` and the view `2F4F`): the end of the tape, the frame, the cameras."""
     if m.data[OVER]:
         return
     end_of_tape(m, stack)
     m.data[STATE] &= 1
-    if keys(m, pressed, down):
+    if keys(m, pressed, down, layer):
         return True
     speed(m)
     m[PREVIOUS_ALONG] = m[REFERENCE_ALONG]
