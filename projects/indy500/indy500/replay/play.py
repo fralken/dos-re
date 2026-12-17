@@ -9,6 +9,7 @@ from indy500.field.behaviour import distance_between
 from indy500.replay import cars as cars
 from indy500.sound import replay_sound
 from indy500.replay import camera as replay_camera
+from indy500.core import messages
 from indy500.core.fixed_math import WORD
 
 FRAME, OLDEST, NEWEST = 0x2E8E, 0x2E90, 0x2E92
@@ -182,7 +183,8 @@ def change_view(m, step):
 def keys(m, pressed, down=()):
     """A798: what the keys do. `pressed` are the keys pressed (or repeated) since the last frame, `down` the ones held (Ctrl, the Shifts). Space, Down, Tab: the next
     view (Shift Tab, Backspace, Up: the previous one); Right or full stop: forward (a step if the tape is paused, else fast), Left or comma: backward; P: pause;
-    Escape or Ctrl-C: leave (`986F` bit 0 and the wheel word cleared). Ctrl-S (the tape saved to disk) is not rebuilt. Returns True if the replay is left."""
+    Escape or Ctrl-C: leave (`986F` bit 0 and the wheel word cleared). Ctrl-S (the tape saved to disk) is not rebuilt; the sound of the pause
+    (C5B2 and C540 in 3811) is the program's. Returns True if the replay is left."""
     m.data[HELD] = 0
     state = m.data[STATE]
     shifted = bool({"lshift", "rshift"} & set(down))
@@ -193,7 +195,9 @@ def keys(m, pressed, down=()):
         return True
 
     if "p" in pressed:
-        m.data[STATE] = (state & ~1) | ((state & 1) ^ 1)                      # (and the message of 4F52/3811, the screen of the game)
+        m.data[STATE] = (state & ~1) | ((state & 1) ^ 1)
+        messages.post(m, messages.PAUSED_EVENT)                                 # A7C0, then the pause of the game (3811): PAUSED blinks
+        messages.pause(m)
     elif "c" in pressed and "ctrl" in down:
         return leave()
     elif "s" in pressed and "ctrl" in down:

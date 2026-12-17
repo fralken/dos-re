@@ -13,7 +13,7 @@ from unicorn import UcError
 from indy500.gameplay import recording
 from indy500.replay import cars as cars, play as rp
 from indy500.core.memory import Memory
-from indy500.tests.machine import DATA_IMAGE, PRISTINE, machine
+from indy500.tests.machine import DATA_IMAGE, PRISTINE, header, image, machine
 from indy500.tests.test_replay_cars import SEGMENT, run
 
 
@@ -37,17 +37,27 @@ def main():
             buffer[entry] = rng.choice(frames + [0xFFFF])
         m[rp.PREVIOUS_ALONG], m[rp.REFERENCE_ALONG] = rng.randrange(0x10000), rng.randrange(0x10000)
         m[0xA8A4] = 0
-        pressed = {k for k in rp.KEYS if k not in ("p", "s", "ctrl", "lshift", "rshift") and rng.random() < 0.25}
+        pressed = {k for k in rp.KEYS if k not in ("s", "ctrl", "lshift", "rshift") and rng.random() < 0.25}
+        for address in (0x1650, 0x167C, 0x167E, 0x1680, 0x96FE):                 # the messages and the pause (P: 4F52, 3811)
+            m[address] = rng.choice((0, rng.randrange(0x10000)))
+        m.data[0x986D] = rng.randrange(256)
         down = {k for k in ("ctrl", "lshift", "rshift") if rng.random() < 0.4}
         m.data[0x30AC] = rng.choice((5, 6))
         m.data[0x2F4F] = rng.randrange(m.data[0x30AC])
         for key, address in rp.KEYS.items():                  # the keyboard table in the code segment: 0xFF a key just pressed, 1 one that is down
             machine.mem_write(address, bytes([0xFF if key in pressed else 1 if key in down else 0]))
         for routine, label in ((0xA623, "move"), (0xA75E, "end"), (0xAFAE, "speed"), (0xA798, "keys")):
+            if label == "keys":                               # P: the real 4F52 (machine.py makes it a `ret`), without the sound of the pause
+                machine.mem_write(0x4F52, image[header + 0x4F52:header + 0x4F53])
+                machine.mem_write(0xC5B2, b"\xc3")
+                machine.mem_write(0xC540, b"\xc3")
             try:
                 expected = run(routine, m, buffer)
             except (UcError, RuntimeError) as error:
                 sys.exit(f"case {case} {label}: {error}")
+            finally:
+                for address in (0x4F52, 0xC5B2, 0xC540):
+                    machine.mem_write(address, PRISTINE[address:address + 1])
             got = Memory(bytearray(m.data))
             {"move": lambda: rp.move(got, buffer), "end": lambda: rp.end_of_tape(got), "speed": lambda: rp.speed(got),
              "keys": lambda: rp.keys(got, pressed, down)}[label]()

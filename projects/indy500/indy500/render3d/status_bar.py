@@ -6,6 +6,7 @@ The original paints it only when something changes (5A8E and the flag 95C5) and 
 the other; this paints all of it every time, which gives the same picture.
 """
 from indy500.drivers.text import Text
+from indy500.core import messages as e
 from indy500.render3d import gauges
 from indy500.core.fixed_math import WORD
 from indy500.field.cars import FLAGS, LAP_GAP, LAPS_LEFT, LINE_CLOCK, LINE_TIME
@@ -239,3 +240,55 @@ def draw_flag(ega, m, code, shown, page=0):
         Text(ega, m, code, page).run(BLANK_FLAG)
     elif shown is not None:
         gauges.draw_flag(ega, shown, page)
+
+
+def messages(ega, m, code, page=0):
+    """4F84-5049, at the end of a frame (A046) and in the key loop of the menus (B4CB): the message of an event over the status bar."""
+    address = message_text(m)
+    if address is not None:
+        Text(ega, m, code, page).run(address)
+
+
+def message_text(m):
+    """4F84-5049 without the printing: the text to print now, or None. The timer of the message shown is counted down by the ticks since the last
+    call; the urgent messages (04h-14h) come first, then PAUSED while the game is paused (`986D` bit 0; it blinks: blank when bit 5 of the ticks
+    is clear), then the others (18h-28h), which stay until their time is over. When a message is over, or the pause, the blank text is printed twice
+    (once for each page)."""
+    current = m[e.CURRENT]
+    if current:
+        elapsed = abs((m[e.TICKS] - m[e.LAST_TICKS] + 0x8000 & WORD) - 0x8000)      # cwd, xor, sub: the absolute value of the difference
+        timer = (m[e.TABLE + current] - elapsed) & WORD
+        m[e.TABLE + current] = timer
+        if timer & 0x8000:
+            m[e.TABLE + current] = m[e.CURRENT] = 0
+            m[e.BLANKS] = 2
+    for event in range(e.URGENT_FIRST, e.URGENT_END, 4):
+        if m[e.TABLE + event]:
+            return _shown(m, event)
+    state = m.data[e.MENU_STATE]
+    if state & (e.PAUSED | e.PAUSE_ENDED):
+        if not state & e.PAUSE_ENDED:
+            m[e.CURRENT], m[e.BLANKS] = 0, 0
+            return _shown(m, None)
+        m[e.CURRENT], m[e.BLANKS] = 0, 2
+        m.data[e.MENU_STATE] = state & ~e.PAUSE_ENDED & 0xFF
+    if m[e.CURRENT]:
+        return _shown(m, None)
+    for event in range(e.URGENT_END, e.OTHERS_END, 4):
+        if m[e.TABLE + event]:
+            return _shown(m, event)
+    if m[e.BLANKS]:
+        m[e.BLANKS] -= 1
+        return e.BLANK_TEXT
+    return None
+
+
+def _shown(m, event):
+    """500B-5037: the event becomes the one shown (None: the one in `167C` stays) and its text is the one to print; PAUSED is blank half of the time."""
+    if event is not None:
+        m[e.CURRENT], m[e.BLANKS] = event, 0
+    address = m[e.TABLE + m[e.CURRENT] + e.TEXT]
+    if address == e.PAUSED_TEXT and not m[e.TICKS] & 0x20:
+        address = e.BLANK_TEXT
+    m[e.LAST_TICKS] = m[e.TICKS]
+    return address

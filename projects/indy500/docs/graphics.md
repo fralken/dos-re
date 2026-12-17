@@ -317,6 +317,25 @@ The pictures in the archives, the EGA graphics driver, the scene engine of the g
 - `9560` is the session, not a property of the view: `draw_cockpit` used to set it to 2, which turned a practice into a race for the
   rules of the rebuild; it does not any more (the scene reads it to decide which polygons are textured).
 
+## The messages of the events (`core/messages.py`, `status_bar.messages`)
+- 4F52 records an event (BX, the number that the rebuilt routines return as `("event", n)`): it clears the timers of the urgent messages 04h-14h and
+  sets its own, in the table of two words at `1650` (the timer, the text), to 180 ticks (300 from 18h, 3600 for 28h). The texts: 0 PAUSED, 04h CRUISE OFF,
+  08h CRUISE ON, 0Ch SOUND ON, 10h SOUND OFF, 14h SOUND LOW, 18h YOU WON!, 1Ch NO FUEL, 20h ENG BLEW, 24h TIRE BLEW, 28h PRESS ESC; all at row 1, column 3
+  of the bar, in white.
+- 4F84-5049, at the end of each frame (A046; not in the demo, `0272` = 1) and in the key loop of the menus (B4CB): the timer of the message shown (`167C`)
+  goes down by the ticks of the game's timer (`9865`, 60 a second) since the last call (`167E`); an urgent message is shown first, then PAUSED while
+  the game is paused (`986D` bit 0; it is blank when bit 5 of the ticks is clear, so it blinks), then the others, which stay until their time is over.
+  When a message or the pause ends (`986D` bit 3, set by the pause key 3811), the blank text `1688` is printed twice (`1680`: once for each page).
+- The pause key (3811; P while driving, P in the replay at A7C0): 4F52 with 0, bit 0 of `986D` turns; a pause clears `96FE` and stops the cars' sounds
+  (C5B2), its end starts them (C540) and sets bit 3.
+- `tests/test_messages.py`: 3000 cases of the three routines, whole data segment and the text printed identical to the original in Unicorn (5FDE, C5B2 and
+  C540 replaced by `ret`); planted errors in the blinking, the blanks, the length of a message and the order of the pause are found. `test_replay_play`
+  now presses P too (500 cases identical).
+- In the program: the events of a step are recorded, the cockpit and the replay print the message after the bar (the rebuild draws the whole bar again
+  at each frame, so the lap information comes back as soon as the message is blank; the original prints only what changed: whether it leaves the place
+  blank was not seen); the view from above shows the same texts. M (the program's mute key) posts SOUND OFF / SOUND ON. Not rebuilt: P as the pause
+  of the driving (P starts a practice on the straight in the programs), the sound key S of the game (SOUND LOW), the messages in the menus.
+
 ## The views of the function keys in the status bar (`render3d/setup_bar.py`, `drivers/gfx/panel.py`)
 - The key selects an item (`9851`), copied at every frame to the view `9578` (0CDB). 4E4C prints the title (PRACTICE, QUALIFY, RACE) and calls the routine of the view in the table at `15E0`; 4E7C calls at every frame the one in the table at `1618`. Views: 0 lap information (`status_bar`), 1 standings (F2, 53D7), 2 fuel (F3, 55B9/5BA8), 3-4 wings (F4, 55E2), 5-8 compounds (F5, 5646/5C09), 9 stagger (F6, 5718), 10-13 pressures (F7, 578E/5CB7), 14-17 shock absorbers (F8, 587F), 18-21 camber (F9, 593E/5E21), 22 gears (F10, 5A3D), 23-27 the pit board (5081/5090).
 - Settings that cannot be changed now are written in dark grey (504A, 5062): outside practice away from the box, and for shocks, camber and gears always in a race.

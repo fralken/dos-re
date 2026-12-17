@@ -24,7 +24,7 @@ Gameplay and physics
 Graphics
 - Replay, Sky view: 54-70 pixels of 47360 differ in the frames the game displayed: two dark dashes (colour 8) on the road that the rebuild does not draw. Excluded: the camera matrix, the colour of the dashes 806F/827B, the polyline 7FFF, the static objects of colour 8, the effects. Next try: stop the game at each call of the line entry 25h of the driver (one breakpoint at a time: more of them make the Spice86 server time out) and read the points.
 - The pixel comparison with the game was done on the replay (all views but Sky agree, besides the crowd texture whose base the timer changes while a frame is drawn); the cockpit view was compared with the oracle before the exact lines, polygons and sky disc (97-99 %) and not again.
-- The screen message of the pause key of the replay (4F52, 3811) and Ctrl-S (the tape saved to disk) are not rebuilt.
+- Ctrl-S of the replay (the tape saved to disk) is not rebuilt; nor P as the pause of the driving (the programs use P for a practice on the straight), the sound key S of the game and the messages in the menus (`graphics.md`, the messages of the events).
 - The end-of-tape wipe is checked against the game byte for byte; the frame that the first row reveals is the one the loop draws after the step that ended the tape (checked in the pages, not in the rebuilt picture).
 
 Sound
