@@ -333,8 +333,8 @@ The pictures in the archives, the EGA graphics driver, the scene engine of the g
   now presses P too (500 cases identical).
 - In the program: the events of a step are recorded, the cockpit and the replay print the message after the bar (the rebuild draws the whole bar again
   at each frame, so the lap information comes back as soon as the message is blank; the original prints only what changed: whether it leaves the place
-  blank was not seen); the view from above shows the same texts. M (the program's mute key) posts SOUND OFF / SOUND ON. Not rebuilt: P as the pause
-  of the driving (P starts a practice on the straight in the programs), the sound key S of the game (SOUND LOW), the messages in the menus.
+  blank was not seen); the view from above shows the same texts. P pauses the driving (3811: the steps wait, the cars' sounds stop; the practice on the straight of the
+  programs moved to O), Ctrl+S changes the sound (`sound.md`). Not rebuilt: the messages in the menus (B4CB).
 
 ## The views of the function keys in the status bar (`render3d/setup_bar.py`, `drivers/gfx/panel.py`)
 - The key selects an item (`9851`), copied at every frame to the view `9578` (0CDB). 4E4C prints the title (PRACTICE, QUALIFY, RACE) and calls the routine of the view in the table at `15E0`; 4E7C calls at every frame the one in the table at `1618`. Views: 0 lap information (`status_bar`), 1 standings (F2, 53D7), 2 fuel (F3, 55B9/5BA8), 3-4 wings (F4, 55E2), 5-8 compounds (F5, 5646/5C09), 9 stagger (F6, 5718), 10-13 pressures (F7, 578E/5CB7), 14-17 shock absorbers (F8, 587F), 18-21 camber (F9, 593E/5E21), 22 gears (F10, 5A3D), 23-27 the pit board (5081/5090).

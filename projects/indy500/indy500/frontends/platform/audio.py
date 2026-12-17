@@ -136,11 +136,12 @@ class AudioOutput:
         self.keys_off()
 
 
-def new_driver_and_layer(m, driver=None):
-    """A sound layer on the memory of a car that has just started; car sounds on."""
+def new_driver_and_layer(m, driver=None, option=sound.ON):
+    """A sound layer on the memory of a car that has just started, with the option of the sound in force (Ctrl+S: on, low, off);
+    the car sounds start unless it is off (C368 left one more stop for it)."""
     driver = driver or AdlibDriver()
-    m.data[sound.FLAGS] = 4
-    m.data[sound.WAITING] = 1
+    m.data[sound.FLAGS] = 4 | (sound.SOUND_OFF if option == sound.OFF else sound.ENGINE_MUTED if option == sound.LOW else 0)
+    m.data[sound.WAITING] = 2 if option == sound.OFF else 1
     layer = sound.SoundLayer(m, driver)
     layer.start_car_sounds()
     return driver, layer

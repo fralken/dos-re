@@ -33,7 +33,7 @@ Sessions (`session.py`, `laps.py`): practice starts in the pit box, qualifying f
 rolling start; lap times, qualifying average and ranking and the pit box are the rebuilt
 ones, and the pit board opens on the calls of 3B89. Additions: the plane position at a
 start (7B25 not rebuilt; the drawing inverse gives the four positions recorded in `live23`
-exactly), the practice start on the straight (P), the result box. `laps_and_pit` runs after
+exactly), the practice start on the straight (O; P is the pause of the game), the result box. `laps_and_pit` runs after
 `world_step`: 30B2-312E, between the two in the original, writes only 9586-9590 and 9596
 (read in the code). Checked without the window: pit board, fuel change kept over a restart,
 panels locked outside the box in qualifying, and a whole qualifying attempt by a simple

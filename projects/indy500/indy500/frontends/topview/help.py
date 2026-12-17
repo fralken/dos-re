@@ -6,12 +6,13 @@ DRIVING = """DRIVING
   Space, B or S         brake
   Down or X             reverse (when the pedals are at rest)
   C                     hold the speed (cruise control)
+  P                     pause (P again goes on)
   G                     damage on / off"""
 
 SESSIONS = """SESSIONS
   T practice from the pit    Q qualifying (average of 4 laps)
   E race (32 other cars)     L length of the next race: 10, 30, 60, 200
-  R start the session again  P practice on the main straight
+  R start the session again  O practice on the main straight
   K the car: red, blue, yellow (dashboard, setup, engine; a new session)"""
 
 SETTINGS = """SETTINGS (as in the game; outside practice only in the pit box)
@@ -28,7 +29,8 @@ SETTINGS = """SETTINGS (as in the game; outside practice only in the pit box)
 
 VIEW = """WINDOW
   PgUp / PgDn           zoom the map
-  M                     sound on / off
+  Ctrl+S                the sound: on, low (no engine), off, as in the game
+  M                     the program's sound on / off (music included)
   H                     this help
   Esc                   close the result panel, then quit"""
 
@@ -46,8 +48,8 @@ REPLAY = """INSTANT REPLAY
   H                     this help
   Esc or I              leave the replay"""
 
-FOOTER = ("arrows drive · Space brake · C hold · R restart · P straight · T practice · Q qualify · E race · L race length · K car\n"
-          "F3-F10 setup · 1-9 boost · - = [ ] anti-roll bars · G damage · M sound{extra} · PgUp/PgDn zoom · H all keys · Esc quit")
+FOOTER = ("arrows drive · Space brake · C hold · P pause · R restart · O straight · T practice · Q qualify · E race · L race length · K car\n"
+          "F3-F10 setup · 1-9 boost · - = [ ] anti-roll bars · G damage · Ctrl+S/M sound{extra} · PgUp/PgDn zoom · H all keys · Esc quit")
 
 
 def help_text(game=False, replay=False):

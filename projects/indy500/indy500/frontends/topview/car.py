@@ -11,12 +11,22 @@ from indy500.gameplay import rules
 from indy500.frontends.topview.setup import Setup, bar_position, boost_level
 from indy500.physics import controls as c, engine as e
 from indy500.race import laps as g, settings as s
+from indy500.sound import layer as sound
 from indy500.track.track_limits import LAP_LENGTH
 
 
 MPH = 15 * 3600 / (128 * 6 * 5280)          # speed units to miles per hour
 DAMAGE = ("rear left", "rear right", "front left", "front right", "engine", "no drive")
 SESSION_NAMES = ("practice", "qualifying", "race")
+
+
+SOUND_EVENTS = {sound.ON: sound.SOUND_ON_EVENT, sound.LOW: sound.SOUND_LOW_EVENT, sound.OFF: sound.SOUND_OFF_EVENT}
+
+
+class NoDriver:
+    """The driver of a program without sound: the layer keeps its variables, nothing is played."""
+    def __getattr__(self, name):
+        return lambda *arguments: None
 
 
 def lap_time(m, text):
@@ -33,6 +43,8 @@ class Car(Game):
         self.driver = self.layer = None            # the sound, once the program wants it
         self.message, self.message_until, self.result, self.flags = "", 0, None, 0
         self.message_is_event = False
+        self.sound_option = sound.ON                 # Ctrl+S and the Setup menu: on, low (the engine muted), off; it stays from a session to the next
+        self.driving_paused = False                  # P (3811): the steps wait
         self.won = False                           # the player's car won the race (the winner effect C4AF): the program starts the music
         super().__init__(image, s.PRACTICE, 10)
 
@@ -42,10 +54,35 @@ class Car(Game):
     def session_started(self):
         self.setup.close_pit()
         if self.driver is not None:
-            self.driver, self.layer = audio.new_driver_and_layer(self.m, self.driver)
+            self.driver, self.layer = audio.new_driver_and_layer(self.m, self.driver, self.sound_option)
+        else:
+            audio.new_driver_and_layer(self.m, NoDriver(), self.sound_option)
+        self.driving_paused = False
         self.flags = 0
         self.result = None
         self.message, self.message_until, self.message_is_event = "", 0, False
+
+    def sound_layer(self):
+        return self.layer or sound.SoundLayer(self.m, NoDriver())
+
+    def sound_key(self):
+        """Ctrl+S (C368): the next option of the sound, with its message."""
+        layer = self.sound_layer()
+        layer.sound_key()
+        self.sound_option = layer.sound_option()
+        self.say(messages.text(self.m, SOUND_EVENTS[self.sound_option]), event=True)
+
+    def set_sound_option(self, option):
+        """The item of the Setup menu (C32D): Ctrl+S until the option is the one asked."""
+        layer = self.sound_layer()
+        layer.set_sound_option(option)
+        self.sound_option = layer.sound_option()
+
+    def pause(self):
+        """P (3811): the message PAUSED, the steps wait and the cars' sounds stop (C5B2); P again starts them (C540)."""
+        self.driving_paused = messages.pause(self.m)
+        layer = self.sound_layer()
+        (layer.stop_car_sounds if self.driving_paused else layer.start_car_sounds)()
 
     def say(self, text, seconds=2, event=False):
         self.message, self.message_is_event = text, event

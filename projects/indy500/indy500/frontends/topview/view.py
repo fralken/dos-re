@@ -10,7 +10,7 @@ docs/README.md).
 
 Keys:  H shows the list of all the keys over the window. Arrows or A/D steer, Up/W/N throttle, Space/B/S brake, Down/X reverse (pedals at
        rest), C hold speed, T practice from the pit, Q qualifying, R start the session
-       again, P practice standing on the main straight, G damage on/off, PageUp/PageDown
+       again, O practice standing on the main straight, P pause, Ctrl+S the sound (on, low, off), G damage on/off, PageUp/PageDown
        zoom, K the car (red, blue or
        yellow: its dashboard and its engine), Esc quit.
 Sessions: as in the game. E starts a race with the 32 other cars; L chooses its length: 10,
@@ -51,6 +51,7 @@ from indy500.track.track_limits import LAP_LENGTH
 SCANCODES = {"left": 0x4B, "right": 0x4D, "up": 0x48, "down": 0x50, "a": 0x1E, "d": 0x20,
              "w": 0x11, "n": 0x31, "x": 0x2D, "s": 0x1F, "b": 0x30, "space": 0x30,
              "c": 0x2E}
+CONTROL = 0x04                              # the bit of Ctrl in the state of a key event of tkinter
 CORNER_MIDDLE = 300                         # a lateral inside the asphalt
 CAR_NAMES = ("red", "blue", "yellow")      # the value of 348Ah: the dashboard and the engine
 RACE_LENGTHS = (10, 30, 60, 200)            # laps, as in the game
@@ -139,7 +140,7 @@ class TopView:
 
     def paused(self):
         """True if the simulation must not step (a program that shows something else than the driving)."""
-        return False
+        return self.car.driving_paused
 
     def idle(self):
         """Called by the loop when no step was due."""
@@ -168,6 +169,9 @@ class TopView:
         self.draw_world()
         self.next_step = time.monotonic()
 
+    def sound_changed(self):
+        """The option of the sound changed (the game view also marks it in the Setup menu)."""
+
     def quit(self):
         self.audio.stop()
         self.root.destroy()
@@ -180,6 +184,12 @@ class TopView:
             return
         if self.extra_key(name):
             return
+        if name == "s" and event.state & CONTROL:  # Ctrl+S: the sound on, low (no engine), off, as in the game
+            self.keys.clear()
+            self.car.sound_key()
+            self.sound_changed()
+            self.draw()
+            return
         if self.car.result and name in ("escape", "return", "kp_enter"):
             self.car.result = None
             self.draw()
@@ -191,10 +201,12 @@ class TopView:
         elif name == "escape":
             self.quit()
         elif name == "m":
-            self.audio.muted = not self.audio.muted
-            event = 0x10 if self.audio.muted else 0x0C                 # the messages of the game's sound key (C37C-C39F): SOUND OFF, SOUND ON
-            messages.post(self.car.m, event)
-            self.car.say(messages.text(self.car.m, event), 2, event=True)
+            self.audio.muted = not self.audio.muted    # the program's own switch, music included (Ctrl+S is the game's)
+            self.car.say("sound off" if self.audio.muted else "sound on", 2)
+            self.draw()
+        elif name == "p":                       # the pause of the game (3811)
+            self.keys.clear()
+            self.car.pause()
             self.draw()
         elif name == "k":                       # the car: its dashboard in the cockpit and the engine of the sound
             model = (self.car.model + 1) % 3     # as in the garage: its setup and its engine, a new session
@@ -208,11 +220,11 @@ class TopView:
                 if self.car.laps in lengths else lengths[0]
             self.car.say(f"next race: {self.car.laps} laps", 3)
             self.draw()
-        elif name in ("r", "p", "t", "q", "e"):
+        elif name in ("r", "o", "t", "q", "e"):
             if name in ("t", "q", "e"):
                 self.car.session = {"t": s.PRACTICE, "q": s.QUALIFYING}.get(name, s.RACE)
             self.keys.clear()
-            self.car.reset(on_straight=name == "p")
+            self.car.reset(on_straight=name == "o")
         elif name == "h":                        # (F1 is the lap information of the status bar, as in the game)
             self.help_open = not self.help_open
             self.draw()
@@ -360,8 +372,8 @@ class TopView:
             self.box(width - 16, height - 85, "se", panel, "#ffd23f")
         if self.car.result:
             self.box(width / 2 - 100, height - 180, "center", self.car.result, "#ffd23f")
-        text = self.car.error or (
-            self.car.message if self.car.steps < self.car.message_until else "")
+        text = self.car.error or ("PAUSED" if self.car.driving_paused else
+                                  self.car.message if self.car.steps < self.car.message_until else "")
         canvas.create_text(width / 2, 40, text=text, fill="yellow",
                            font=("sans", 16, "bold"), tags="panel")
         canvas.create_text(width / 2, height - 6, anchor="s", justify="center", fill="white", font=("sans", 9), tags="panel",

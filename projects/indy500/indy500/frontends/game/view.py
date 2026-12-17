@@ -11,7 +11,7 @@ docs/README.md).
 
 Keys:  H shows the list of all the keys over the window. Arrows or A/D steer, Up/W/N throttle, Space/B/S brake, Down/X reverse (pedals at
        rest), C hold speed, T practice from the pit, Q qualifying, R start the session
-       again, P practice standing on the main straight, G damage on/off, PageUp/PageDown
+       again, O practice standing on the main straight, P pause, Ctrl+S the sound (on, low, off), G damage on/off, PageUp/PageDown
        zoom, V toggles the view from the cockpit (the scene of the game, 320x200: where the game starts with the menus) and the view from above (where --no-menu starts), K the car (red, blue or
        yellow: its dashboard and its engine), Esc the menus (the credits and the main menu, as in the game; --no-menu starts driving at once; --won pretends that the player has won, two seconds into every session, to see the ceremony: Esc).
 Sessions: as in the game. E starts a race with the 32 other cars; L chooses its length: 10,
@@ -146,7 +146,7 @@ class GameView(TopView):
         return False
 
     def paused(self):
-        return self.tape is not None or self.in_menu or self.ceremony is not None
+        return self.tape is not None or self.in_menu or self.ceremony is not None or self.car.driving_paused
 
     def start_ceremony(self):
         """BECD: the title music, then three screens of pictures with the bar of the standings, each until a key."""
@@ -184,8 +184,9 @@ class GameView(TopView):
             return self.draw()
         if action[0] == "quit":
             return self.quit()
-        if action[0] == "sound":
-            self.audio.muted = action[1] == 2
+        if action[0] == "sound":                           # C32D: the option of the sound (off also stops the music: C5B2 with bit 3 of A886)
+            self.car.set_sound_option(action[1])
+            self.audio.muted = self.car.sound_option == 2
             return self.draw()
         if action[0] == "car":                             # B8A8 then B316: with `3227` set the menu loop goes back to driving,
             session = self.menus.has_session()             # unless no session has started yet (bit 0 of `3226`): then the main menu stays
@@ -349,7 +350,7 @@ class GameView(TopView):
         self.wipe = None
         self.driving_sound = (self.car.driver, self.car.layer)
         if self.car.driver is not None:                          # the sound of the replay: the same sound layer on the memory of the tape
-            self.car.driver, self.car.layer = audio.new_driver_and_layer(m, self.car.driver)
+            self.car.driver, self.car.layer = audio.new_driver_and_layer(m, self.car.driver, self.car.sound_option)
         if m.data[replay_file.LOADED] == 1:                      # a replay of a file: its own kind of session (0B68B)
             m.data[replay_file.SESSION] = m.data[replay_file.FILE_SESSION]
         replay_play.start(m)
@@ -367,7 +368,7 @@ class GameView(TopView):
             self.car.driver, self.car.layer = self.driving_sound
             self.driving_sound = None
             if self.car.layer is not None:
-                self.car.driver, self.car.layer = audio.new_driver_and_layer(self.car.m, self.car.driver)
+                self.car.driver, self.car.layer = audio.new_driver_and_layer(self.car.m, self.car.driver, self.car.sound_option)
 
     def cockpit_stack(self):
         if self.cockpit is None:
@@ -427,6 +428,10 @@ class GameView(TopView):
             if self.tape is not None:                          # the copy of the replay counts the ticks too (its PAUSED blinks with them)
                 m = self.tape[0]
                 m[messages.TICKS] = m[messages.TICKS] + min(ticks, 12)
+
+    def sound_changed(self):
+        if self.menus is not None:
+            self.menus.sound = self.car.sound_option             # the mark of the Setup menu (C360)
 
     def draw_cockpit(self):
         """The view from the car: the scene of the game at 320x200, three times larger."""
